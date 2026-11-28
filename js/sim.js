@@ -127,9 +127,12 @@
       if (fx.range) u.rangeUp = fx.range; // 鷹の目の羽かざり：射る・凍らせる・発破の届く距離+1
       st.units.push(u);
     });
-    // 同行のゲスト：選んだ二人に加えて、その仲間が最初から4人目として出る（ふつうに歩ける。v0.3）
+    // 同行のゲスト：選んだ二人に加えて、その仲間が4人目として出る（ふつうに歩ける。v0.3）
+    // まだ出会っていないとき（初めての依頼。carry.met でない）は、def.meet の升に「まだ仲間でない人」として立っていて、
+    // そばへ行くと、会話のあとで4人目に加わる（meetCheck。v0.3.2）。出会ったあとの受けなおしは、はじめから4人目
     if (def.guest && !party.includes(def.guest) && def.start && def.start[party.length]) {
-      const p = def.start[party.length], id = def.guest;
+      const meet = def.meet && !carry.met ? def.meet : null;
+      const p = meet ? [meet.x, meet.y, meet.face] : def.start[party.length], id = def.guest;
       const cid = charms[id] && CHARM_FX[charms[id]] ? charms[id] : null;
       const fx = cid ? CHARM_FX[cid] : {};
       const hp = HERO[id].hp + st.hpb + (fx.hp || 0), mov = HERO[id].mov + (fx.mov || 0);
@@ -137,6 +140,11 @@
       if (cid) u.charm = cid;
       if (fx.endure) u.tag = 1;
       if (fx.range) u.rangeUp = fx.range;
+      if (meet) {
+        // まだ仲間でない：選べない・動かない・働きかけの相手にならない（救助の人とも別。rescue なし）
+        Object.assign(u, { team: 'n', meet: true, guestHero: false, rescue: false, found: false, safe: false, acted: true, mv: 0 });
+        st.meet = clone(meet);
+      } else if (def.meet) st.flags.met = true;   // 出会ったあとの受けなおし（flags.met：もう一緒にいる）
       st.units.push(u);
     }
     for (const n of def.npcs || []) {
@@ -772,6 +780,7 @@
     const I = p.intent;
     if (I.k === 'move') {
       collectAt(st, u, evs);
+      if (!combat) meetCheck(st, evs);
       if (!combat) triggersAt(st, evs);
       postCheck(st, evs, before, null);
       return evs;
@@ -845,7 +854,7 @@
     let cut = path.length;
     for (let k = 1; k < path.length; k++) {
       const x = path[k] % W, y = (path[k] / W) | 0;
-      if (wakeCheck(st, x, y)) { cut = k + 1; break; }
+      if (wakeCheck(st, x, y) || meetAt(st, x, y)) { cut = k + 1; break; }
     }
     path = path.slice(0, cut);
     const xyz = cellsXYZ(st, path);
@@ -888,6 +897,54 @@
     if (woke) startCombat(st, woke, evs);
   }
 
+  // ---------- まだ出会っていない同行のゲスト（v0.3.2） ----------
+  // 地図の上に立っている「まだ仲間でない人」。st.meet = { x, y, face, band: [x0, y0, x1, y1], say }
+  function meetPending(st) { return st.units.find(u => u.meet && !u.ko) || null; }
+  // (x, y) に立つと出会うか：その人のとなり、または band の範囲（ここを通らずに奥へは行けない、という帯）
+  function meetAt(st, x, y) {
+    const m = meetPending(st);
+    if (!m || !st.meet) return false;
+    if (Math.abs(x - m.x) + Math.abs(y - m.y) <= 1) return true;
+    const b = st.meet.band;
+    return !!b && x >= b[0] && y >= b[1] && x <= b[2] && y <= b[3];
+  }
+  function meetCheck(st, evs) {
+    if (st.mode !== 'explore' || st.lost) return;
+    const m = meetPending(st);
+    if (!m) return;
+    const h = heroes(st).find(q => !q.ko && !q.fixed && meetAt(st, q.x, q.y));
+    if (!h) return;
+    // 仲間に加わる：ここで初めて選べる・動ける・あおげる（札が一枚ふえる）
+    m.team = 'h'; m.guestHero = true; m.acted = false; m.mv = movOf(m);
+    delete m.meet; delete m.rescue; delete m.found; delete m.safe;
+    // 声をかけた人のとなりまで、歩いてくる（もう、となりにいれば、そのまま）
+    if (Math.abs(m.x - h.x) + Math.abs(m.y - h.y) > 1) {
+      const W = st.W;
+      const dist = reach(st, m, { ignoreUnits: true });
+      let goal = -1, gc = 1e9;
+      for (const [dx, dy] of DIRS) {
+        const x = h.x + dx, y = h.y + dy;
+        if (!inside(st, x, y)) continue;
+        const i = idx(st, x, y);
+        if (!dist.has(i) || !surface(st, x, y).stand || unitAt(st, x, y, m)) continue;
+        if (st.objs.some(o => !o.gone && o.x === x && o.y === y && (PUSHABLE.includes(o.k) || o.k === 'anchor' || o.k === 'chest'))) continue;
+        if (dist.get(i).c < gc) { gc = dist.get(i).c; goal = i; }
+      }
+      if (goal >= 0) {
+        const pth = pathTo(st, dist, goal);
+        if (pth.length > 1) {
+          const pxyz = cellsXYZ(st, pth);
+          evs.push({ k: 'walk', id: m.id, path: pxyz, follow: true });
+          m.x = goal % W; m.y = (goal / W) | 0; m.z = standZ(st, m.x, m.y, m);
+        }
+      }
+    }
+    m.face = faceTo(m.x, m.y, h.x, h.y, m.face);
+    st.said.meet = 1; st.flags.met = true;
+    sayLines(st, st.meet.say, evs);
+    evs.push({ k: 'meet', id: m.id, by: h.id, banner: st.meet.banner || null, after: clone(st.meet.after || []) });
+  }
+
   function wakeCheck(st, x, y) {
     for (const e of enemies(st)) {
       if (e.ko || e.active) continue;
@@ -911,14 +968,16 @@
       if (!sayOk(st, s[2])) continue;
       const who = speaker(st, s[0]);
       if (!who) continue;
-      if (who !== 'narr' && HERO[who] && !unitById(st, who)) continue;
+      if (who !== 'narr' && HERO[who] && !(unitById(st, who) && !unitById(st, who).meet)) continue;
       evs.push({ k: 'say', who, text: sayText(s, who) });
     }
   }
   // 台詞の出る条件（3つめの要素）。ifObj：その物がまだある／ifDown・ifUp：はね橋が下りている・上がっている（v0.3）
   function sayOk(st, c) {
     if (!c) return true;
-    if (c.ifHero && !unitById(st, c.ifHero)) return false;
+    if (c.ifHero && !(unitById(st, c.ifHero) && !unitById(st, c.ifHero).meet)) return false;
+    // ifMeet：true なら、まだ同行のゲストに出会っていない間だけ／false なら、出会ったあと（受けなおしで、はじめからいるときも）だけ（v0.3.2）
+    if (c.ifMeet !== undefined && !!meetPending(st) !== c.ifMeet) return false;
     if (c.ifObj) { const o = objById(st, c.ifObj); if (!o || o.gone) return false; }
     if (c.ifDown && !(objById(st, c.ifDown) || {}).down) return false;
     if (c.ifUp && (objById(st, c.ifUp) || {}).down) return false;
@@ -928,7 +987,7 @@
   // 'gard|tobi' のように書いた話し手は、編成にいる最初の一人（だれもいなければ出さない）
   function speaker(st, who) {
     if (who.indexOf('|') < 0) return who;
-    for (const w of who.split('|')) { const u = unitById(st, w); if (u && !u.ko) return w; }
+    for (const w of who.split('|')) { const u = unitById(st, w); if (u && !u.ko && !u.meet) return w; }
     return null;
   }
   // 台詞は文字列か、話し手ごとの言いまわし { gard: '…', tobi: '…' }
@@ -1706,7 +1765,7 @@
     if (st.mode !== 'explore') return;
     const O = st.obj;
     for (const n of st.units) {
-      if (n.ko || !(isNpc(n) || n.guest) || n.safe) continue;
+      if (n.ko || !(isNpc(n) || n.guest) || n.safe || n.meet) continue;
       if (!n.found) {
         const near = heroes(st).some(h => !h.ko && !h.guest && Math.abs(h.x - n.x) + Math.abs(h.y - n.y) <= 1 && Math.abs(h.z - n.z) <= 2);
         if (!near) continue;
@@ -1761,6 +1820,7 @@
 
   // ---------- 行動のあと ----------
   function postCheck(st, evs, before, credit) {
+    meetCheck(st, evs);
     if (st.mode === 'explore' && !st.lost && !evs.some(e => e.k === 'combat')) { const woke = wakeCheck(st); if (woke) startCombat(st, woke, evs); }
     if (st.mode === 'combat') {
       const live = liveEnemies(st).filter(e => e.active);
@@ -2118,6 +2178,7 @@
     plan, apply, preview, options, intents, endPlayerPhase, startCombat, wakeCheck, triggersAt, objective, nextWave, runeCount,
     unitById, objById, unitAt, heroes, npcs, enemies, liveEnemies, freezeCells, pushInfo, objName, whyNot, isHero, isNpc, isFoe, fly, faceTo,
     can, heroWith, blastSet, rescueCheck, rescuees, pendingWaves, info,
+    sayOk, sayLines, meetPending, meetAt,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.S21 = api;

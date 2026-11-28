@@ -91,7 +91,7 @@
     })()];
     G.camLooks = looks.filter(Boolean).map(p => ({ x: p[0], y: p[1], z: S.surface(G.st, p[0], p[1]).void ? 0 : S.surface(G.st, p[0], p[1]).z, t: 0, life: 2.2, intro: true }));
     G.camLook = G.camLooks.shift() || null;
-    if (def.enterSay) for (const s of def.enterSay) say(s[0], s[1]);
+    if (def.enterSay) for (const s of def.enterSay) if (S.sayOk(G.st, s[2])) say(s[0], s[1]);
     A.bgm(def.music || 'field');
     if (def.startFight) {
       const prev = S.clone(G.st);
@@ -109,7 +109,7 @@
     R.hubPick = false;
     G.vs = S.clone(G.st);
     G.disp = {}; G.odisp = {}; G.queue = []; G.cur = null; G.busy = false;
-    G.undo = []; G.fx = []; G.lines = []; G.pops = []; G.bloom = null; G.poi = []; G.caption = null; G.bubbles = []; G.narr = [];
+    G.undo = []; G.fx = []; G.lines = []; G.pops = []; G.bloom = null; G.poi = []; G.caption = null; G.bubbles = []; G.narr = []; G.talkQ = [];
     G.loseMenu = false; G.menu = false; G.camOff = [0, 0]; G.hintMark = null; G.bannerQ = []; G.stampNotes = [];
     R.resetCache(G.st);
     R.goalLit = 0; R.starsLit = 0;
@@ -372,6 +372,21 @@
         const u = U(e.id); if (u) { u.team = 'h'; u.k = 'tobi'; u.fixed = true; }
         setBanner({ text: 'トビが手を貸してくれる', sub: '足をくじいて歩けない。その場から、発破を投げられる（札の「4」）', t: 0, life: 3.0, col: HC.tobi, prio: true });
         A.sfx('win');
+        break;
+      }
+      case 'meet': {
+        // まだ仲間でなかった同行のゲストが、4人目に加わる（札が一枚ふえ、その力が使えるようになる。v0.3.2）
+        // 知らせは、出会いの会話（吹き出し）を見終えてから出す。そのあとに語り（e.after）
+        const u = U(e.id);
+        if (u) { u.team = 'h'; u.guestHero = true; delete u.meet; }
+        const id = e.id, bn = e.banner || {};
+        G.talkQ.push(() => {
+          const v = U(id);
+          if (v) { burst(v.x, v.y, v.z + 1, 18, '#d8f4ff', 1.8, true); popup(v.x, v.y, v.z + 3, nameOf(id) + 'が一緒に行く！', HC[id] || '#fff', true); }
+          setBanner({ text: bn.text || (nameOf(id) + 'が一緒に来てくれる'), sub: bn.sub || '', t: 0, life: 3.6, col: HC[id] || '#fff', prio: true });
+          A.sfx('win');
+        });
+        for (const t of e.after || []) G.talkQ.push(() => say(t[0], t[1]));
         break;
       }
       case 'safe': { const u = U(e.id); if (u) popup(u.x, u.y, u.z + 3, (e.name || '') + ' 救出！', '#a8ffb0', true); A.sfx('bloom', { size: 2 }); break; }
@@ -893,6 +908,9 @@
     if (G.busy || !G.undo.length) { A.sfx('deny'); return; }
     G.st = keepMeta(G.st, G.undo.pop());
     G.st.stats.undo++;
+    // 戻した先で、選んでいた人がまだ仲間でない（出会う前のナギ・見つける前のトビ）なら、リコを選ぶ（v0.3.2）
+    { const su = S.unitById(G.st, G.sel); if (!su || su.team !== 'h') G.sel = 'riko'; }
+    G.talkQ = [];
     G.vs = S.clone(G.st);
     G.disp = {}; G.odisp = {}; G.bloom = null; G.poi = [];
     G.cleared = !!G.st.flags.cleared;
@@ -1147,6 +1165,19 @@
       }
       hv.intent = { k: 'select', id: hv.unit.id }; return;
     }
+    if (hv.unit && hv.unit.team === 'n' && hv.unit.meet) {
+      // まだ出会っていない同行のゲスト（v0.3.2）：押すと、選んでいる人が、となりへ歩いて声をかける
+      const n = hv.unit;
+      hv.target = n;
+      let best = null;
+      if (!combat && selU && !selU.ko) for (const [dx, dy] of S.DIRS) {
+        const q = S.plan(st, actor, { k: 'move', x: n.x + dx, y: n.y + dy });
+        if (q.ok && (!best || (q.path || []).length < (best.path || []).length)) best = q;
+      }
+      if (best) { hv.plan = best; hv.actor = actor; hv.meetTalk = true; finishPlan(hv); }
+      else hv.why = nameOf(n.id) + '：となりへ行くと、声をかけられる';
+      return;
+    }
     if (hv.unit && hv.unit.team === 'n') {
       const n = hv.unit;
       hv.target = n;
@@ -1327,6 +1358,8 @@
       if (G.bubbles[0].t >= G.bubbles[0].life) G.bubbles.shift();
     }
     if (G.narr.length && !(G.banner && !G.banner.small && G.banner.t < G.banner.life - 0.3)) { G.narr[0].t += dt; if (G.narr[0].t >= G.narr[0].life) G.narr.shift(); }
+    // 会話のあとに出すもの（出会いの知らせなど。v0.3.2）：吹き出し・語り・大きな見出しが終わってから、一つずつ
+    if (G.talkQ && G.talkQ.length && !G.bubbles.length && !G.narr.length && !(G.banner && !G.banner.small && G.banner.t < G.banner.life - 0.3)) G.talkQ.shift()();
     if (G.caption) G.caption.t += dt;
     if (G.caption2) { G.caption2.t += dt; if (G.caption2.t > 3) G.caption2 = null; }
     if (G.stampNotes && G.stampNotes.length) { G.stampNotes[0].t += dt; if (G.stampNotes[0].t > 3.4) G.stampNotes.shift(); }
@@ -2180,6 +2213,8 @@
       const verb = I.k === 'move' ? (st.mode === 'explore' ? 'ここへ歩く' : 'ここへ動く') : (p.make ? '氷のかたまりをつくる' : VERBNAME[I.k]);
       lines.push([nameOf(who) + '：' + verb, colorOf(who)]);
       if (hv.pv && hv.pv.cap) lines.push(['▶ ' + fut(hv.pv.cap.text), '#ffe9a0']);
+      const meetE = hv.pv && st.mode === 'explore' && hv.pv.evs.find(e => e.k === 'meet');
+      if (meetE) lines.push([hv.meetTalk ? '▶ ' + nameOf(meetE.id) + 'に声をかける' : '！歩く途中で、' + nameOf(meetE.id) + 'に会う（そこで止まる）', '#d8f4ff']);
       if (hv.pv && st.mode === 'explore' && hv.pv.evs.some(e => e.k === 'combat') && I.k === 'move') lines.push(['！近くの敵に気づかれ、戦いになる', '#ff9a80']);
       else if (hv.pv && st.mode === 'explore' && hv.pv.evs.some(e => e.k === 'combat')) lines.push(['！途中で敵に気づかれ、戦いになる（' + verb + 'のは取りやめ）', '#ff9a80']);
       if (I.k === 'push' && (hv.pushValid || []).length > 1) lines.push(['押す向きは太い矢印。物の別の側へマウスを寄せると変わる', '#bfe0ff']);
@@ -2343,7 +2378,7 @@
     y += 96;
     button('sound', '音：' + (G.opt.on ? 'あり' : 'なし'), bx, y, 180, 44, toggleSound);
     txt('マウスで遊ぶ。キーボードも使える（遊んでいる間に ？ で操作の一覧）', 114, 690, 15, '#a8a0c8', 'left', 'normal');
-    txt('BEYOND ONE PROMPT 02　v0.3.1', 1260, 700, 14, '#8a84a8', 'right', 'normal');
+    txt('BEYOND ONE PROMPT 02　v0.3.2', 1260, 700, 14, '#8a84a8', 'right', 'normal');
   }
   let titleDirty = false;
   function resumeSave(sv) {

@@ -85,7 +85,9 @@
     const r = reqId ? D.req(reqId) : null;
     const guest = r && r.guest && !party.includes(r.guest) ? [r.guest] : [];   // 同行のゲスト（m8 のナギ）にも、持たせたお守り
     for (const id of ['riko'].concat(party, guest)) { const c = p.equip && p.equip[id]; if (c && (p.charms || []).includes(c)) charms[id] = c; }
-    return { party: ['riko'].concat(party), up: Object.assign({}, p.up), hpb: rankIndex(p.merit), charms, taken: reqId && p.chests ? (p.chests[reqId] || []).slice() : [] };
+    // met：同行のゲストに、もう出会っている（仲間になっている）。初めては、地図の上で出会ってから加わる（v0.3.2）
+    const met = !!(r && r.guest && (p.roster || []).includes(r.guest));
+    return { party: ['riko'].concat(party), up: Object.assign({}, p.up), hpb: rankIndex(p.merit), charms, taken: reqId && p.chests ? (p.chests[reqId] || []).slice() : [], met };
   }
 
   // ---------- 腕だめしの印 ----------
@@ -226,6 +228,10 @@
     return { ok: true, item: s };
   }
 
+  // 同行のゲストに、まだ出会っていない（初めての m8）。出会う前は、その人の札も力の話も出さない（v0.3.2）
+  function guestUnmet(p, r) { return !!(r && r.guest && !(p.roster || []).includes(r.guest)); }
+  function needText(p, r) { return guestUnmet(p, r) && r.needFirst ? r.needFirst : r.need; }
+
   // 依頼板の「おすすめ」：同行できる仲間の力で、どの装置・手だてが使えるか
   function verbsOf(party, up) {
     const v = new Set(['shoot', 'rope']);
@@ -236,7 +242,7 @@
 
   root.C21 = {
     SAVE_V, newProfile, fillProfile, migrate, chestIdsOf, rankIndex, rankInfo, nextRank, reqState, board, freshCount,
-    pairKey, fixedParty, pickable, pairs, carry, complete, shop, buy, verbsOf,
+    pairKey, fixedParty, pickable, pairs, carry, complete, shop, buy, verbsOf, guestUnmet, needText,
     stampCount, stampLive, stampInfo, pairImpossible, ledgerOpen, ledger, ledgerReady, claim, nextLedger, equipCharm, holder,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

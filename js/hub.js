@@ -373,7 +373,7 @@
       txt('目的', dx, yy, 16, '#ffe08a'); txt(r.goal, dx + 60, yy, 16, '#f4ecd8', 'left', 'normal'); yy += 28;
       txt('見どころ', dx, yy, 16, '#ffe08a'); txt(r.features.join('・'), dx + 80, yy, 16, '#f4ecd8', 'left', 'normal'); yy += 28;
       txt('手がかり', dx, yy, 16, '#ffe08a');
-      wrap(r.need, 34).forEach((l, k) => { txt(l, dx + 80, yy, 16, '#bfe0ff', 'left', 'normal'); if (k) void k; yy += 22; }); yy += 6;
+      wrap(C.needText(G.prof, r), 34).forEach((l, k) => { txt(l, dx + 80, yy, 16, '#bfe0ff', 'left', 'normal'); if (k) void k; yy += 22; }); yy += 6;
       const rw = r.reward;
       txt('報酬', dx, yy, 16, '#ffe08a');
       txt(state === 'done' ? '銀貨 ' + Math.round(rw.coins / 4) + '（2回目からは少なめ。功績はなし。持ち帰った宝箱は空）' : '銀貨 ' + rw.coins + (rw.perSack ? '（＋守った米俵ひと俵ごとに ' + rw.perSack + '）' : '') + '　功績 +' + rw.merit + (rw.item ? '　' + D.ITEM[rw.item] : ''), dx + 60, yy, 16, '#ffe6a0', 'left', 'normal'); yy += 30;
@@ -447,6 +447,7 @@
     // 仲間が4人になったら（第二章）、札を細くして5枚並べる（v0.3）
     const slots = S.COMPANIONS.length, CW = slots >= 4 ? 210 : 250, GAP = slots >= 4 ? 12 : 20;
     const wrapN = CW < 240 ? 11 : 13;
+    const unmet = C.guestUnmet(p, r);   // 同行のゲストに、まだ出会っていない（初めての m8。v0.3.2）
     const card = (id, x, y, on, lock, fixed, note) => {
       const w = CW, h = CH;
       const col = S.HERO[id].color;
@@ -464,7 +465,7 @@
       const gear = D.SHOP.filter(s => s.who === id && p.up[s.id]).map(s => s.name).concat(id === 'riko' && p.up.rope2 ? ['長い鉤縄'] : []).concat(id === 'riko' && p.up.hook ? ['引き鉤'] : []);
       const gtxt = gear.length ? '道具：' + gear.join('・') : '道具：なし';
       txt(gtxt, x + w / 2, y + 216, gtxt.length > 14 && w < 240 ? 11 : 13, gear.length ? '#ffe6a0' : '#8a84a8', 'center', 'normal');
-      const say = note || (id === 'riko' ? (fixed ? 'ぼくは、いつも行くよ！' : '') : (r.say && r.say[id]) || '');
+      const say = note || (id === 'riko' ? (fixed ? 'ぼくは、いつも行くよ！' : '') : (unmet && r.sayFirst && r.sayFirst[id]) || (r.say && r.say[id]) || '');
       if (say && (on || id !== 'riko')) {
         const ls = wrap(say, wrapN);
         const warnNote = note && fixed !== 'guest';
@@ -491,9 +492,10 @@
     all.forEach((id, k) => {
       const x = 90 + (k + 1) * (CW + GAP), y = CY;
       const have = p.roster.includes(id);
-      // 同行のゲスト（m8 のナギ）：選ばない。いつも4人目として同行する（05 5.2）
-      if (r.guest === id) {
-        card(id, x, y, true, false, 'guest', have ? 'この依頼では、いつも同行する（選ばない）' : (r.say && r.say[id]) || '里の子。この依頼に同行する');
+      // 同行のゲスト（m8 のナギ）：選ばない。出会ったあとの受けなおしでは、いつも4人目として同行する（05 5.2）
+      // 初めて（まだ出会っていない）は札を出さない。里で出会ってから加わる（v0.3.2）
+      if (r.guest === id && have) {
+        card(id, x, y, true, false, 'guest', 'この依頼では、いつも同行する（選ばない）');
         charmSlot(id, x);
         return;
       }
@@ -512,16 +514,16 @@
     });
     // この編成でできること
     const ty = showCharm ? CY + CH + 70 : CY + CH + 40;
-    const goers = H.pick.concat(r.guest && !H.pick.includes(r.guest) ? [r.guest] : []);
+    const goers = H.pick.concat(r.guest && !H.pick.includes(r.guest) && !unmet ? [r.guest] : []);
     const v = C.verbsOf(goers, p.up);
     const names = { push: '押す', freeze: '凍らせる', blast: '発破', shoot: '射る', rope: '鉤縄', pull: '引く', waft: 'あおぐ' };
     const can = ['shoot', 'rope', 'pull', 'push', 'freeze', 'blast', 'waft'].filter(k => v.has(k)).map(k => names[k]);
     // できないこと：いまの仲間（と、この依頼のゲスト）が持つ力のうち、連れていかないもの
-    const known = ['push', 'freeze', 'blast'].concat(p.roster.includes('nagi') || r.guest === 'nagi' ? ['waft'] : []);
+    const known = ['push', 'freeze', 'blast'].concat(p.roster.includes('nagi') ? ['waft'] : []);
     const cant = known.filter(k => !v.has(k)).map(k => names[k]);
     txt('この' + (goers.length >= 3 ? '四' : '三') + '人でできること：' + can.join('・'), 90, ty, 18, '#a8ffb0', 'left');
     if (cant.length && p.roster.length > 2) txt('できないこと：' + cant.join('・'), 90, ty + 26, 16, '#ffb0a0', 'left', 'normal');
-    txt('手がかり：' + r.need, 90, ty + 52, 16, '#bfe0ff', 'left', 'normal');
+    txt('手がかり：' + C.needText(p, r), 90, ty + 52, 16, '#bfe0ff', 'left', 'normal');
     if (fixedNow) txt('はじめての依頼は、いまギルドで手の空いている二人が同行する（達成したあとは、だれとでも受けなおせる）', 90, ty + 78, 15, '#a8a0c8', 'left', 'normal');
     else if (locked && p.roster.length > 2) txt('この依頼で選べるのは、この二人だけ', 90, ty + 78, 15, '#a8a0c8', 'left', 'normal');
     else if (p.roster.length > 2) txt('札を押して、同行する二人を選ぶ（いま ' + H.pick.length + ' / 2 人）' + (showCharm ? '。お守りは、札の下の枠で一人に一つ' : ''), 90, ty + 78, 15, '#c8c0e0', 'left', 'normal');

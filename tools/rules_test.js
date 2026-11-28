@@ -931,16 +931,96 @@ const fight = (st) => { st.mode = 'combat'; st.grp = 1; st.turn = 1; for (const 
   const hit = rec.filter(r => r.target === 'riko').map(r => r.dmg);
   ok(hit.length && hit.some(d => d === 3), '群れ：となりにほかの雪狼がいれば、かみつく傷が3 → ' + hit.join(','));
 }
-// ---- 05 5.2 同行のゲスト（m8） ----
+// ---- 05 5.2 同行のゲスト（m8）：出会ったあとの受けなおし（はじめから4人目） ----
 {
-  const st = S.create(D.MAPS.m8, { party: ['riko', 'gard', 'sena'], up: { rope2: true, hook: true }, hpb: 3 });
+  const st = S.create(D.MAPS.m8, { party: ['riko', 'gard', 'sena'], up: { rope2: true, hook: true }, hpb: 3, met: true });
   const hs = S.heroes(st).map(h => h.id);
-  ok(hs.join() === 'riko,gard,sena,nagi', 'ナギが4人目として出る → ' + hs.join());
+  ok(hs.join() === 'riko,gard,sena,nagi', '受けなおし：ナギが4人目として出る → ' + hs.join());
   const n = S.unitById(st, 'nagi');
-  ok(n.x === 7 && n.y === 12 && n.hp === 9 && n.guestHero && !n.fixed, 'ナギはゲストの升 (7,12) に、体力6＋ランク、ふつうに歩ける');
+  ok(n.x === 7 && n.y === 12 && n.hp === 9 && n.guestHero && !n.fixed && !n.meet, '受けなおし：ナギはゲストの升 (7,12) に、体力6＋ランク、ふつうに歩ける');
   ok(st.party.join() === 'riko,gard,sena', '編成（印の「別の二人」）は、選んだ二人のまま');
+  ok(!S.meetPending(st) && st.flags.met, '受けなおし：出会いの場面はない（もう一緒にいる）');
   const r = D.req('m8');
   ok(r.guest === 'nagi' && (r.noPick || []).includes('nagi'), 'm8 の受けなおしでも、ナギは選ぶ側に出ない');
+}
+// ---- m8 の初めて：ナギとは里で出会ってから、4人目に加わる（v0.3.2） ----
+{
+  const fresh = () => S.create(D.MAPS.m8, { party: ['riko', 'gard', 'sena'], up: { rope2: true, hook: true }, hpb: 3 });
+  let st = fresh();
+  const n = S.unitById(st, 'nagi');
+  ok(S.heroes(st).map(h => h.id).join() === 'riko,gard,sena', '初めて：出発は三人（ナギは仲間の札にいない）');
+  ok(n && n.team === 'n' && n.meet && n.x === 7 && n.y === 9 && !n.guestHero, '初めて：ナギは里の道 (7,9) に、まだ仲間でない人として立っている');
+  ok(!S.can(st, 'nagi', 'waft') && !S.heroWith(st, 'waft'), '出会う前は「あおぐ」を使えない');
+  ok(!S.plan(st, 'nagi', { k: 'move', x: 7, y: 8 }).ok, '出会う前のナギは選べない・動かせない');
+  ok(!S.plan(st, 'riko', { k: 'pull', ref: { u: 'nagi' } }).ok, '出会う前のナギを、引き鉤で引けない');
+  ok(S.rescuees(st).length === 0, '出会う前のナギは、救助の人のあつかいにならない');
+  // 南の列を横に歩くだけでは、出会わない
+  let r = act(st, 'riko', { k: 'move', x: 12, y: 11 });
+  ok(r.ok && !r.evs.some(e => e.k === 'meet') && S.meetPending(st), '南の列を歩くだけでは、まだ出会わない');
+  // 奥へ歩こうとすると、帯（y≦10）へ入った升で止まって出会う。ナギは、声をかけた人のとなりまで歩いてくる
+  st = fresh();
+  r = act(st, 'riko', { k: 'move', x: 3, y: 7 });
+  const R0 = S.unitById(st, 'riko'), N0 = S.unitById(st, 'nagi');
+  ok(r.ok && R0.y === 10, '奥へ歩くと、出会いの帯で止まる（敵に気づかれたときと同じ）→ ' + R0.x + ',' + R0.y);
+  ok(r.evs.some(e => e.k === 'meet') && N0.team === 'h' && N0.guestHero && !N0.meet && st.flags.met, '出会うと、ナギが同行のゲスト（4人目）になる');
+  ok(Math.abs(N0.x - R0.x) + Math.abs(N0.y - R0.y) === 1, '出会ったナギは、声をかけた人のとなりへ歩いてくる → ' + N0.x + ',' + N0.y);
+  ok(S.heroes(st).map(h => h.id).join() === 'riko,gard,sena,nagi', '出会ったあとの並び：札の「4」がナギ');
+  ok(S.can(st, 'nagi', 'waft') && N0.hp === 9 && N0.mv === 4, '出会ったあとは「あおぐ」を使える。体力6＋ランク、移動4');
+  const says = r.evs.filter(e => e.k === 'say').map(e => e.who);
+  ok(says[0] === 'nagi' && says.includes('riko') && r.evs.findIndex(e => e.k === 'meet') > r.evs.findIndex(e => e.k === 'say'), '出会いの会話（ナギ → リコ）のあとで、加わった知らせ → ' + says.join(','));
+  const nb = r.evs.find(e => e.k === 'meet');
+  ok(nb.banner && /あおぐ/.test(nb.banner.sub), '加わった知らせに、新しい力「あおぐ」の説明');
+  ok(nb.after.length === 1 && nb.after[0][0] === 'narr' && /石は三つ/.test(nb.after[0][1]) && !r.evs.some(e => e.k === 'say' && e.who === 'narr'), '石は三つ、の語りは、加わった知らせのあとに出す（画面で順に出す）');
+  r = act(st, 'riko', { k: 'move', x: 7, y: 8 });
+  ok(r.ok && !r.evs.some(e => e.k === 'meet'), '出会いは一度きり');
+  // 出会ったあとは、いままでの手順どおり：リコを (3,7) へ → ナギが西へあおぐ
+  r = act(st, 'riko', { k: 'move', x: 3, y: 7 });
+  r = act(st, 'nagi', { k: 'waft', ref: { u: 'riko' }, dir: 2 });
+  ok(r.ok && S.unitById(st, 'riko').x === 1, '出会ったあと：ナギがリコを西の岸へ運べる');
+  // となりへ行っても出会う。会話のきっかけ（西の谷の前）の台詞は、出会ったあとにだけ
+  st = fresh();
+  r = act(st, 'riko', { k: 'move', x: 7, y: 10 });
+  ok(r.ok && r.evs.some(e => e.k === 'meet') && !r.evs.some(e => e.k === 'walk' && e.id === 'nagi'), 'となりへ行くと出会う（ナギはその場のまま）');
+  // 出会う前は、ナギの台詞を出さない（話し手がまだいない）
+  st = fresh();
+  const evs0 = []; S.sayLines(st, [['nagi', 'テスト'], ['riko', 'テスト2']], evs0);
+  ok(evs0.length === 1 && evs0[0].who === 'riko', '出会う前のナギの台詞は出ない');
+  ok(S.sayOk(st, { ifMeet: true }) && !S.sayOk(st, { ifMeet: false }), '入口の台詞：出会う前（ifMeet）の行だけ');
+  // 見こみ（歩く前の写しで試す）と、実際の結果
+  st = fresh();
+  const pl = S.plan(st, 'riko', { k: 'move', x: 12, y: 5 });
+  const pv = S.preview(st, pl);
+  ok(pv.evs.some(e => e.k === 'meet'), '見こみ：歩くと、途中でナギに会う');
+  const cp = S.clone(st); const ev2 = flat(S.apply(cp, S.plan(cp, 'riko', { k: 'move', x: 12, y: 5 })));
+  ok(ev2.some(e => e.k === 'meet') && S.unitById(cp, 'riko').y === 10 && st.units.find(u => u.id === 'nagi').meet, '結果も同じ。見こみは元の地図を変えない');
+  // 保存（JSON）から戻しても、出会いの前後がそのまま
+  const saved = JSON.parse(JSON.stringify(cp));
+  ok(!S.meetPending(saved) && S.unitById(saved, 'nagi').team === 'h' && S.can(saved, 'nagi', 'waft'), '保存から戻す（出会いのあと）：ナギは4人目のまま');
+  const saved0 = JSON.parse(JSON.stringify(st));
+  ok(S.meetPending(saved0) && act(saved0, 'riko', { k: 'move', x: 7, y: 10 }).evs.some(e => e.k === 'meet'), '保存から戻す（出会いの前）：もう一度出会える');
+  // 印の「別の二人」の編成は、選んだ二人のまま
+  ok(cp.party.join() === 'riko,gard,sena', '出会っても、編成（印の「別の二人」）は選んだ二人のまま');
+  // ガルド＋トビ・セナ＋トビでも同じ
+  for (const pr of [['gard', 'tobi'], ['sena', 'tobi']]) {
+    const s2 = S.create(D.MAPS.m8, { party: ['riko'].concat(pr), up: { rope2: true, hook: true }, hpb: 3 });
+    const r2 = act(s2, 'riko', { k: 'move', x: 7, y: 10 });
+    ok(r2.ok && r2.evs.some(e => e.k === 'meet') && S.heroes(s2).length === 4, pr.join('+') + '：出会って4人になる');
+  }
+}
+// ---- 出会いとギルド：初めての m8 は、ナギの札・力の話を出さない（v0.3.2） ----
+{
+  const p = C.newProfile();
+  for (const id of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7']) { const st = S.create(D.MAPS[D.req(id).map], C.carry(p, ['gard', 'sena'], id)); st.flags.cleared = true; C.complete(p, id, st); }
+  const r = D.req('m8');
+  ok(C.guestUnmet(p, r) && !C.carry(p, ['gard', 'sena'], 'm8').met, '初めての m8：まだ出会っていない（地図の上で出会う）');
+  ok(C.needText(p, r) === r.needFirst && !/あおぐ/.test(C.needText(p, r)), '初めての m8 の手がかりに、ナギの力の説明は出ない');
+  const st = S.create(D.MAPS.m8, C.carry(p, ['gard', 'sena'], 'm8'));
+  ok(S.meetPending(st), 'ギルドから出発しても、里で出会う');
+  act(st, 'riko', { k: 'move', x: 7, y: 10 }); st.flags.cleared = true;
+  const out = C.complete(p, 'm8', st);
+  ok(out.joined.includes('nagi') && p.roster.includes('nagi'), '帰ると、ナギが正式に仲間になる（いままでどおり）');
+  ok(!C.guestUnmet(p, r) && C.carry(p, ['gard', 'sena'], 'm8').met && C.needText(p, r) === r.need, '加入のあと：m8 の受けなおしは、はじめから4人目・手がかりも元のまま');
+  ok(C.pickable(p, D.req('m4')).includes('nagi') && !C.pickable(p, r).includes('nagi'), '加入のあと：ほかの依頼ではナギを選べる（m8 では選ばない）');
 }
 // ---- お守り：鷹の目の羽かざり（射る・凍らせる・発破の届く距離+1） ----
 {
@@ -999,7 +1079,7 @@ const fight = (st) => { st.mode = 'combat'; st.grp = 1; st.turn = 1; for (const 
   ok(JSON.stringify(d.hmap) === JSON.stringify(m.hmap) && JSON.stringify(d.tmap) === JSON.stringify(m.tmap), 'm8：高さと地面は下書きのとおり');
   for (const q of d.objs) ok(m.objs.some(o => o.k === q.k && (q.k === 'deco' ? o.sub === q.sub : true) && o.x === q.x && o.y === q.y && (!q.id || o.id === q.id)), 'm8：下書きの ' + (q.id || q.sub || q.k) + ' (' + q.x + ',' + q.y + ') がある');
   ok(JSON.stringify(d.enemies) === JSON.stringify(m.enemies) && JSON.stringify(d.start) === JSON.stringify(m.start) && m.guest === d.guest, 'm8：敵・出発の升・ゲストは下書きのとおり');
-  const mk = () => { const st = S.create(m, { party: ['riko', 'gard', 'sena'], up: { rope2: true, hook: true }, hpb: 3 }); return st; };
+  const mk = () => { const st = S.create(m, { party: ['riko', 'gard', 'sena'], up: { rope2: true, hook: true }, hpb: 3, met: true }); return st; };   // 仕掛けの確かめは、ナギが一緒にいる形で（出会いは上の項目）
   // A：仲間を運ぶ → 鉤縄で戻る → ナギが縄を渡って石を鳴らす
   let st = mk();
   ok(!S.plan(st, 'riko', { k: 'move', x: 1, y: 7 }).ok, 'm8 A：西の岸へは歩いて行けない');
