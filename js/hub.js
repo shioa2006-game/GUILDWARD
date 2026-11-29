@@ -126,6 +126,7 @@
   }
 
   HUB.busy = () => !!H.pending;
+  HUB.openParty = (reqId) => openParty(reqId);   // 確かめ用（v0.6）：「だれと行く？」をひらく
   // 確かめ用（開発者向け）：画面をひらく（'ledger'・'records'・'board'・'shop'）
   HUB.open = (panel) => { if (panel === 'ledger') openLedger(); else if (panel === 'shop') openShop(); else if (panel === 'board') openBoard(); else H.panel = panel; };
   HUB.debug = () => ({ panel: H.panel, pick: H.pick.slice(), selReq: H.selReq, count: H.count, ending: H.ending ? { k: H.ending.k, final: H.ending.final } : null, seq: H.seq.length,
@@ -454,9 +455,10 @@
       yy += 4;
       // 編成の記録（いまの仲間で組める二人を全部）
       if (state === 'done' || !r.fixed) {
-        txt('攻略した編成', dx, yy, 16, '#ffe08a');
+        txt('編成の記録', dx, yy, 16, '#ffe08a');   // v0.6（U-9）：「攻略した編成」から
         const log = G.prof.partyLog[r.id] || [];
         let xx = dx + 120;
+        let anyX = false;
         for (const c of C.pairs(G.prof, r)) {
           const key = C.pairKey(c);
           const ok = log.includes(key);
@@ -467,8 +469,13 @@
           // 仲間が4人（6組）になると一行に収まらないので、二行に折り返す（v0.3.3）
           if (xx + wd > dx + dw + 10 && xx > dx + 120) { xx = dx + 120; yy += 22; }
           txt((ok ? '✓ ' : can ? '・ ' : '× ') + lab, xx, yy, 15, ok ? '#a8ffb0' : can ? '#8a84a8' : '#5a5478', 'left', ok ? 'bold' : 'normal');
+          if (!can) anyX = true;
           xx += wd;
         }
+        // 凡例（v0.6・U-9）
+        const legend = '✓ こなした　・ まだ' + (anyX ? '　× 出発できない' : '');
+        if (xx + legend.length * 13 > dx + dw + 10) { xx = dx + 120; yy += 22; }
+        txt(legend, xx, yy, 13, '#6a6488', 'left', 'normal');
         yy += 28;
       }
       // 腕だめしの印（条件は最初から見える）
@@ -523,7 +530,9 @@
     panel(60, 40, 1160, 650, 0.95, '#8fd45e');
     txt('だれと行く？', 100, 88, 32, '#f6eed8');
     txt(r.title + '　―　' + r.goal, 330, 86, 17, '#e8c860', 'left', 'normal');
-    const CY = 108, CH = 296;
+    // 札の高さ（v0.6・U-5）：仲間のひとことを五行まで、字を小さくせずに描けるように 296 → 342
+    const CY = 108, CH = 342;
+    let fullSay = null;   // 六行以上のひとことは、札を指すと全文を大きめの板で出す（いまはない。先の章のための決まり）
     // 仲間が4人になったら（第二章）、札を細くして5枚並べる（v0.3）
     const slots = S.COMPANIONS.length, CW = slots >= 4 ? 210 : 250, GAP = slots >= 4 ? 12 : 20;
     const wrapN = CW < 240 ? 11 : 13;
@@ -553,7 +562,9 @@
       if (say && (on || id !== 'riko')) {
         const ls = wrap(say, wrapN);
         const warnNote = note && fixed !== 'guest';
-        ls.slice(0, 3).forEach((l, k) => txt(l, x + 14, y + 240 + k * 19, 14, warnNote ? '#ffb0a0' : on ? '#f4ecd8' : '#a8a0c8', 'left', 'normal'));
+        const shown = ls.length > 5 ? ls.slice(0, 4).concat(['…（指すと全文）']) : ls;
+        shown.forEach((l, k) => txt(l, x + 14, y + 240 + k * 19, 14, warnNote ? '#ffb0a0' : on ? '#f4ecd8' : '#a8a0c8', 'left', 'normal'));
+        if (ls.length > 5 && G.mouse[0] >= x && G.mouse[0] < x + w && G.mouse[1] >= y && G.mouse[1] < y + h) fullSay = { text: say, x, y };
       }
       if (fixed) txt(fixed === 'guest' ? '同行のゲスト・選ばない' : '主人公・いつも行く', x + w / 2, y + h - 8, 13, fixed === 'guest' ? col : '#8fd45e', 'center', 'normal');
       // 同行の条件を満たす力を持つ仲間に、小さな印（出発できない組があるときだけ。v0.3.3）
@@ -599,7 +610,7 @@
       if (!locked && ok) G.buttons.push({ key: 'pick_' + id, label: S.HERO[id].name, x, y, w: CW, h: CH, fn: () => togglePick(id) });
     });
     // この編成でできること
-    const ty = showCharm ? CY + CH + 70 : CY + CH + 40;
+    const ty = showCharm ? CY + CH + 66 : CY + CH + 40;
     const goers = H.pick.concat(r.guest && !H.pick.includes(r.guest) && !unmet ? [r.guest] : []);
     const v = C.verbsOf(goers, p.up);
     const names = { push: '押す', freeze: '凍らせる', blast: '発破', shoot: '射る', rope: '鉤縄', pull: '引く', waft: 'あおぐ' };
@@ -625,6 +636,7 @@
       a.startMission(H.selReq, party);
     }, { pulse: H.pick.length === 2 && chk.ok && !H.charmFor, size: 24, bg: 'rgba(60,110,50,0.95)', off: H.pick.length !== 2 || !chk.ok });
     button('backboard', 'もどる', 1080, 620, 120, 56, () => { H.panel = 'board'; H.charmFor = null; });
+    if (fullSay && !H.charmFor) { const ls = wrap(fullSay.text, 26); const pw = 26 * 17 + 28, ph = ls.length * 24 + 24; const px = Math.min(1270 - pw, fullSay.x), py = fullSay.y + 200; panel(px, py, pw, ph, 0.97, '#e8c860'); ls.forEach((l, k) => txt(l, px + 14, py + 30 + k * 24, 16, '#f4ecd8', 'left', 'normal')); }
     if (H.charmFor) drawCharmPicker();
   }
   // お守りを選ぶ（持っているお守りの一覧。ほかの人が持っていれば、移しかえる）
@@ -1009,7 +1021,7 @@
     b('hm_resume', '続ける', () => { H.panel = null; });
     b('hm_fast', '演出：' + (G.opt.fast ? 'はやい' : 'ふつう'), () => { G.opt.fast = !G.opt.fast; a.saveOpt(); });
     b('hm_vol', '音量：' + Math.round(G.opt.vol * 10) + '　（押すと変わる）', () => { G.opt.vol = G.opt.vol >= 1 ? 0.2 : Math.round((G.opt.vol + 0.2) * 10) / 10; A.setVol(G.opt.vol); A.sfx('select'); a.saveOpt(); });
-    b('hm_help', 'ギルドでの遊びかた', () => talkTo('mimoza', null, ['依頼板で依頼を選んで、「だれと行く？」で同行する二人を決めて出発よ', '依頼を達成すると、銀貨と功績がもらえるわ。功績がたまると、ランクが上がるの', '銀貨は鍛冶屋のトンボさんへ。道具を鍛えると、次の依頼からすぐ使えるわ', '一度こなした依頼も、だれとでも受けなおせるわよ。依頼板に「攻略した編成」が残るの', '依頼板の札の ◇ は腕だめし。別のやり方でこなすと印がつくわ。印が集まったら、ドーラさんの帳面へ', 'お守りは「だれと行く？」で、一人に一つ持たせられるの。同じ物は二つとないわよ']));
+    b('hm_help', 'ギルドでの遊びかた', () => talkTo('mimoza', null, ['依頼板で依頼を選んで、「だれと行く？」で同行する二人を決めて出発よ', '依頼を達成すると、銀貨と功績がもらえるわ。功績がたまると、ランクが上がるの', '銀貨は鍛冶屋のトンボさんへ。道具を鍛えると、次の依頼からすぐ使えるわ', '一度こなした依頼も、だれとでも受けなおせるわよ。依頼板の「編成の記録」に、こなした組が残るの', '依頼板の札の ◇ は腕だめし。別のやり方でこなすと印がつくわ。印が集まったら、ドーラさんの帳面へ', 'お守りは「だれと行く？」で、一人に一つ持たせられるの。同じ物は二つとないわよ']));
     b('hm_title', 'タイトルへ（保存ずみ）', () => { a.save(); H.panel = null; a.endingDone(); });
   }
 
@@ -1055,7 +1067,7 @@
     txt('― 依頼帳は、まだつづく ―', 640, 310, 26, '#e8e0f8', 'center', 'normal');
     const t = G.prof;
     txt('ここまでの時間 ' + Math.floor(t.time / 60) + '分　達成した依頼 ' + Object.keys(t.done).length + '　連携 ' + t.stats.combos + '回', 640, 370, 18, '#c8c0e0', 'center', 'normal');
-    txt(e.ch === 2 ? 'ギルドにもどると、残した依頼を受けたり、第三章の予告を見たりできる' : 'ギルドにもどると、ほかの仲間と依頼を受けなおしたり、第二章の予告を見たりできる', 640, 410, 16, '#a8a0c8', 'center', 'normal');
+    txt(e.ch === 2 ? 'ギルドにもどると、残した依頼を受けたり、第三章の予告を見たりできる' : 'ギルドにもどると、依頼板に、第二章「北の峠の風」の依頼が並ぶ。ほかの仲間と、依頼を受けなおすこともできる', 640, 410, 16, '#a8a0c8', 'center', 'normal');
     ctx.globalAlpha = 1;
     if (e.t > 1) {
       button('end_guild', 'ギルドにもどる', 420, 460, 210, 54, () => { H.ending = null; H.panel = null; HUB.enter(null); }, { pulse: true, size: 19 });

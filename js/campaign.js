@@ -15,7 +15,7 @@
   }
   // v0.2 で足した記録（印・お守り・持たせ方・持ち帰った宝箱・初回の二人・腕だめし帳の受けとり・称号）
   function fillProfile(p) {
-    const def = { stamps: {}, charms: [], equip: {}, chests: {}, firstParty: {}, ledger: {}, titles: [], partyLog: {}, talked: {}, moments: [], seenReq: {} };
+    const def = { stamps: {}, charms: [], equip: {}, chests: {}, firstParty: {}, ledger: {}, titles: [], partyLog: {}, talked: {}, moments: [], seenReq: {}, tips: {} };   // tips：はじめての案内を出したか（v0.6）
     for (const k in def) if (p[k] === undefined || p[k] === null) p[k] = def[k];
     p.v = SAVE_V;
     p.rank = rankInfo(p).star;
@@ -36,7 +36,7 @@
   // 依頼の途中の保存（play）は、地図の状態の形が変わるので捨てる（ギルドからの再開になる）
   function migrate(sv) {
     if (!sv || !sv.prof) return null;
-    if (sv.v === SAVE_V) { fillProfile(sv.prof); return sv; }
+    if (sv.v === SAVE_V) { fillProfile(sv.prof); return revCheck(sv); }
     if (sv.v !== 1) return null;
     const p = sv.prof;
     fillProfile(p);
@@ -47,6 +47,15 @@
       p.firstParty[id] = log[0] || ((p.done[id].party || []).slice().sort().join('+'));
     }
     return { v: SAVE_V, prof: p, play: null, firstFight: sv.firstFight, migratedPlay: !!sv.play, migratedFrom: 1 };
+  }
+  // 地図の版（v0.6・U-13）：依頼の途中の保存の版（なければ 1）が、いまの地図の版と違えば、依頼の途中の状態だけを捨てて、ギルドから再開にする。
+  // ギルドの記録（銀貨・功績・道具・仲間・お守り・印・攻略の記録など）は、そのまま。「あきらめてギルドへ」と同じ
+  function mapRev(reqId) { const r = D.req(reqId); const def = r && D.map(r.map); return (def && def.rev) || 1; }
+  function revCheck(sv) {
+    if (!sv.play || !sv.play.req) return sv;
+    if ((sv.play.rev || 1) === mapRev(sv.play.req)) return sv;
+    const r = D.req(sv.play.req);
+    return Object.assign({}, sv, { play: null, migratedPlay: true, revDropped: r ? r.title : sv.play.req });
   }
 
   function rankIndex(merit) {

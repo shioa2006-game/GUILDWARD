@@ -28,6 +28,8 @@ const extra = process.argv.find(a => a.startsWith('--up='));
 const HOLD = { m10: Object.assign((x, y) => y <= 4, { label: '関所の段の上' }) };
 // --full：店の品を全部買って、第二章まで進めた持ち物で通す（買った道具で、前の手が使えなくならないか。v0.3.3）
 const FULL = process.argv.includes('--full');
+// --nagi=0|1（v0.6）：S5（ナギが仲間を運んでも行動が残る）を切る／入れる。既定はゲームの定数のまま
+{ const nv = process.argv.find(a => a.startsWith('--nagi=')); if (nv && S.setRule) S.setRule('nagiCarry', nv.slice(7) === '1'); }
 // --calm：敵を消して、探索の道すじだけを見る（ボットの戦いで物の位置がずれるのを、道すじの確かめから切りはなす。v0.3.3）
 const CALM = process.argv.includes('--calm');
 // v0.4：二段目の道具（霜降りの杖・熊の籠手・置き発破）も。買っても、前の手が使えなくならないか（03 4.1）
@@ -53,8 +55,21 @@ for (const id of Object.keys(ROUTES)) {
     if (pk.includes(':fan')) up.fan = true;                       // 大うちわがあるときの別の手
     if (FULL) Object.assign(up, ALL_UP);                           // --full：店の品を全部買った持ち物（v0.3 の人に近い）
     const party = PARTY[pair];   // 'GS:alt' のような別の手も、頭の二文字で編成を決める
-    // ':none'（v0.4。m10）：転がす物（雪玉・大岩・木箱）をのぞいた地図で、仕掛けなしでも勝てるかを見る
-    const def1 = pk.endsWith(':none') ? Object.assign({}, def, { objs: def.objs.filter(o => !['snowball', 'boulder', 'crate'].includes(o.k)) }) : def;
+    // ':none'（v0.4。m10）：転がす物（雪玉・大岩・木箱）をのぞいた地図で、仕掛けなしでも勝てるかを見る。
+    // m12 の ':none' は「近道を一つも作らない」手順なので、木箱・大岩・雪玉は外さない（v0.6。v0.5 の「近道なしで負け」は、三つを外した地図での結果だった）
+    const def1 = pk.endsWith(':none') && id !== 'm12' ? Object.assign({}, def, { objs: def.objs.filter(o => !['snowball', 'boulder', 'crate'].includes(o.k)) }) : def;
+    // m13（v0.6）：一つの巣になったので、ボット（一手番先しか読まない）では倒しきれない組がある。想定攻略手順（tools/v06_plans.js）で通し、
+    // 通らないとき（店の品で敵の倒れる順が変わるなど）は、いままでどおりボットで（m14 の boar_plan と同じ考え）
+    if (id === 'm13' && !CALM && !pk.includes(':')) {
+      const V6 = require('./v06_plans.js');
+      const pl = V6.PLANS.m13[pair];
+      if (pl) {
+        const r = V6.runPlan('m13', pair, pl, { up, hpb: HPB[id] });
+        const g = (r.st.stats.foeKo || []).filter(e => e.k === 'icegolem').map(e => e.how);
+        if (r.ok) { console.log('OK ' + id + ' ' + def.name + ' ' + pk + '\n   想定攻略手順（tools/v06_plans.js）: 戦いの手番 ' + r.turns + ' 受けた傷 ' + r.taken + ' 倒れた ' + r.downs + ' 岩人形 ' + g.join(',')); continue; }
+        console.log('   （' + pk + '：想定攻略手順は、この持ち物では通らなかった → ボットで）');
+      }
+    }
     const st = S.create(def1, { party, up, hpb: nagi ? 4 : HPB[id] });
     if (CALM) { if (!ROUTES[id][pk].length) { console.log('―  ' + id + ' ' + def.name + ' ' + pk + '（戦いだけの依頼。--calm では見ない）'); continue; } for (const e of S.enemies(st)) { e.ko = true; e.gone = true; } st.waves = []; }
     else if (def.startFight) S.startCombat(st, def.startFight, []);

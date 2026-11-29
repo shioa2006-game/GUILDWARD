@@ -718,6 +718,12 @@ def main():
                         reload_and_continue()
                     print(f'第二章 {mid} {pk}')
                     run_mission(20 + j, mid, pk)
+                    # 第二章の結末（v0.6：タイトルからの通しで m14 のあとも続ける）→ ギルドへもどる
+                    if hub()['panel'] == 'ending':
+                        bs = [b['key'] for b in pg.evaluate('G21.buttons()')]
+                        print('  結末の画面のボタン:', bs, ' 第二章の結末を見た:', pg.evaluate('!!G21.prof().chapter2Done'))
+                        if 'end_guild' in bs:
+                            btn('end_guild'); wait(1200); hub_seq(f'{30 + j}_after_end2')
                 print('仲間:', pg.evaluate('G21.prof().roster'), ' ランク★', pg.evaluate('G21.C.rankInfo(G21.prof()).star'), ' 道具', pg.evaluate('JSON.stringify(G21.prof().up)'), ' お守り', pg.evaluate('G21.prof().charms'))
                 btn('h_board'); wait(300)
                 keys = [b['key'] for b in pg.evaluate('G21.buttons()')]

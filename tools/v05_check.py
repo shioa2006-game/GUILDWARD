@@ -80,10 +80,10 @@ with sync_playwright() as p:
             key('Space'); W(200)
         idle()
         dens = pg.evaluate("G21.state().objs.filter(o => o.k === 'den' && !o.gone).map(o => [o.x, o.y])")
-        check(len(dens) == 6 and pg.evaluate("!G21.state().units.some(u => u.grp === 2)"), 'm12：ねぐらの印が六つ。組2は地図にいない')
+        check(len(dens) == 11 and pg.evaluate("!G21.state().units.some(u => u.grp === 2)"), 'm12：ねぐらの印が十一（追っ手5・波6。v0.6）。組2は地図にいない')
         # ねぐらを指すと「雪狼のねぐら。いまは静か」（指した升の文。立てる・ふさがない）
         pg.evaluate("G21.lookAt(4, 10)"); W(500)
-        c = pg.evaluate("G21.cellScreen(3, 8)")
+        c = pg.evaluate("G21.cellScreen(6, 8)")   # v0.6：追っ手のねぐら (6,8)
         hover(c['x'], c['y']); W(200)
         tip = pg.evaluate("(() => { const h = G21.hover(); return h ? JSON.stringify(h) : '' })()")
         shot('m12_01_den_hover')
@@ -96,7 +96,7 @@ with sync_playwright() as p:
         r = act('riko', {'k': 'move', 'x': 11, 'y': 1})
         idle(); W(800); idle()   # 戦いの中の Space は「手番を終える」なので押さない（吹き出しは待てば消える）
         st = pg.evaluate("(() => { const st = G21.state(); return { mode: st.mode, grp: st.grp, found: G21.S.escorts(st).every(n => n.found), foes: st.units.filter(u => u.team === 'e' && !u.ko).length }; })()")
-        check(st['mode'] == 'combat' and st['grp'] == 2 and st['found'] and st['foes'] == 6, 'm12：見つけると、組2（6体）がねぐらから起きて戦い ' + json.dumps(st))
+        check(st['mode'] == 'combat' and st['grp'] == 2 and st['found'] and st['foes'] == 5, 'm12：見つけると、組2「追っ手」（5体。v0.6）がねぐらから起きて戦い ' + json.dumps(st))
         pg.evaluate("G21.lookAt(11, 2)"); W(500)
         shot('m12_02_found_dotted')
         # 白い点線（予告）と、実際の歩み：冒険者は何もせず手番を終える。三手番ぶん、毎回くらべる
@@ -130,7 +130,7 @@ with sync_playwright() as p:
         check(lm and pg.evaluate("G21.state().loseWhy && G21.state().loseWhy.k") == 'escort', 'm12：けが人が倒れると失敗の画面（' + (lb[0] if lb else '') + '）')
         btn('retryFight'); W(800); idle()
         st = pg.evaluate("(() => { const st = G21.state(); return { mode: st.mode, found: G21.S.escorts(st).some(n => n.found), cA: G21.S.objById(st, 'cA').y, dens: st.objs.filter(o => o.k === 'den' && !o.gone).length }; })()")
-        check(st['mode'] == 'explore' and not st['found'] and st['cA'] == 3 and st['dens'] == 6, '「戦いの前にもどる」：見つける直前へ。つくった近道（木箱 (11,3)）は残る ' + json.dumps(st))
+        check(st['mode'] == 'explore' and not st['found'] and st['cA'] == 3 and st['dens'] == 11, '「戦いの前にもどる」：見つける直前へ。つくった近道（木箱 (11,3)）は残る ' + json.dumps(st))
         shot('m12_05_retry')
         # 近道 B も用意（リコの引き鉤）してから、もう一度見つけ、手番を終えつづけて、戦いの途中で二人とも着く
         r3 = act('riko', {'k': 'pull', 'ref': {'o': 'cB'}, 'dir': 3})

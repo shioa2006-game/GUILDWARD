@@ -1576,29 +1576,29 @@ const noFoe = (id, extra) => Object.assign({}, D.MAPS[id], { enemies: [], waves:
   // 合図で起きる組は、見つけるまで地図にいない（ねぐらの印だけ）
   {
     const st = mk('GS');
-    ok(st.hidden && st.hidden.length === 6 && !st.units.some(u => u.grp === 2), 'm12：組2（雪狼5・氷の岩人形1）は、見つけるまで地図にいない');
+    ok(st.hidden && st.hidden.length === 5 && !st.units.some(u => u.grp === 2), 'm12：組2「追っ手」（雪狼4・氷の岩人形1。v0.6）は、見つけるまで地図にいない');
     const dens = st.objs.filter(o => o.k === 'den');
-    ok(dens.length === 6 && dens.every(o => S.surface(st, o.x, o.y).stand), 'm12：ねぐらの印が六つ。印の升には立てる（ふさがない）');
+    ok(dens.length === 11 && dens.every(o => S.surface(st, o.x, o.y).stand), 'm12：ねぐらの印が十一（追っ手5・波6。v0.6）。印の升には立てる（ふさがない）');
     const r = act(st, 'riko', { k: 'move', x: 4, y: 10 });
     ok(r.ok && st.mode === 'explore' && !r.evs.some(e => e.k === 'combat'), 'm12：ねぐらのそばを歩いても、戦いは始まらない');
     ok(r.evs.some(e => e.k === 'say' && /ねぐら/.test(e.text)), 'm12：下の段のねぐらのそばで、リコのひとこと（一度だけ）');
-    ok(S.wakeCheck(st, 5, 9) === 0, 'm12：ねぐらの升に立っても、起きる敵はいない');
+    ok(S.wakeCheck(st, 6, 8) === 0, 'm12：ねぐらの升に立っても、起きる敵はいない');
     // 見つける前は、ねぐらの升を発破しても敵に当たらない
-    const t = S.blastSet(st, 5, 9);
+    const t = S.blastSet(st, 6, 8);
     ok(!t.center && !t.push.some(q => q.ref.u), 'm12：見つける前の発破は、ねぐらの敵に届かない（地図にいない）');
   }
   // 見つける：二人ともそろって見つかり、組2がねぐらの升に起きあがる。ふさがっていれば近くの空いた升
   {
     const st = mk('GS', {}, noFoe12());
     act(st, 'riko', { k: 'move', x: 1, y: 2 });
-    const g = S.unitById(st, 'gard'); g.x = 5; g.y = 9; g.z = 1; g.fixed = true;   // ねぐら (5,9) の上に立っておく（ついて歩かない）
+    const g = S.unitById(st, 'gard'); g.x = 6; g.y = 8; g.z = 1; g.fixed = true;   // ねぐら (6,8) の上に立っておく（ついて歩かない）
     const r = act(st, 'riko', { k: 'move', x: 11, y: 1 });
     const rou = S.unitById(st, 'rou'), kinu = S.unitById(st, 'kinu');
     ok(r.ok && rou.found && kinu.found && st.mode === 'combat' && st.grp === 2, 'm12：ロウのとなりへ行くと、ロウとキヌがそろって見つかり、組2との戦い');
-    ok(r.evs.some(e => e.k === 'spawn' && e.den && e.units.length === 6), 'm12：組2が、ねぐらから起きあがる（6体）');
+    ok(r.evs.some(e => e.k === 'spawn' && e.den && e.units.length === 5), 'm12：組2が、ねぐらから起きあがる（5体。v0.6）');
     const w = st.units.filter(u => u.grp === 2 && u.team === 'e');
     ok(w.every(u => u.active) && !st.hidden, 'm12：起きた組2は戦いに加わる。ねぐらの印は消える');
-    ok(!w.some(u => u.x === 5 && u.y === 9) && w.some(u => Math.abs(u.x - 5) + Math.abs(u.y - 9) === 1), 'm12：ふさがっていたねぐら (5,9) の狼は、となりの空いた升に起きる');
+    ok(!w.some(u => u.x === 6 && u.y === 8) && w.some(u => Math.abs(u.x - 6) + Math.abs(u.y - 8) === 1), 'm12：ふさがっていたねぐら (6,8) の狼は、となりの空いた升に起きる');
     const rs = r.evs.filter(e => e.k === 'say').map(e => e.who + ':' + e.text);
     ok(rs.some(s => s === 'rou:…遅いぞ、ガルド') && rs.some(s => /^gard:口のへらん/.test(s)) && rs.some(s => /^kinu:す、すみません/.test(s)), 'm12：見つけた場面の会話（ガルドがいるとき）');
     const st2 = mk('ST', {}, noFoe12());
@@ -1611,7 +1611,7 @@ const noFoe = (id, extra) => Object.assign({}, D.MAPS[id], { enemies: [], waves:
   {
     const st = mk('GS');
     const rou = S.unitById(st, 'rou');
-    ok(rou.escort && rou.hp === 6 && rou.mhp === 6 && S.movOf(rou) === 2, 'けが人：体力6・移動2（08 の既定）');
+    ok(rou.escort && rou.hp === 8 && rou.mhp === 8 && S.movOf(rou) === 2, 'けが人：m12 のロウは体力8（v0.6）・移動2');
     st.mode = 'combat';
     ok(S.snowCost(st, rou, 1, 1) === 1, 'けが人：深い雪でも歩数1');
     st.mode = 'explore';
@@ -1974,6 +1974,325 @@ const noFoe = (id, extra) => Object.assign({}, D.MAPS[id], { enemies: [], waves:
     const rl = D.RETURN_SAY.m13(q, r13).map(l => l[0] + ':' + l[1]);
     ok(rl.some(l => /^dora:峠越えの星/.test(l)), 'm13 の帰還：★7 に届いたときのドーラの一行');
   }
+}
+
+// ======================================================================
+// v0.6（段階7）
+// ======================================================================
+// ---- S3：「いま転がすと ×N」の札（05 6.1）。札の数＝見こみの数＝動かしたあとの数。1体以下は出さない ----
+{
+  const PARTY = { GS: ['riko', 'gard', 'sena'], GT: ['riko', 'gard', 'tobi'], ST: ['riko', 'sena', 'tobi'], GN: ['riko', 'gard', 'nagi'], SN: ['riko', 'sena', 'nagi'], TN: ['riko', 'tobi', 'nagi'] };
+  let seen3 = 0, seenAt3 = [];
+  for (const pk in PARTY) {
+    const def = D.MAPS.m10;
+    const st = S.create(def, { party: PARTY[pk], up: { rope2: true, hook: true }, hpb: 4 });
+    S.startCombat(st, def.startFight, []);
+    for (let t = 1; t <= 5 && st.mode === 'combat'; t++) {
+      const bs = S.rollBadges(st);
+      ok(bs.every(b => b.n >= 2), 'S3 ' + pk + ' 第' + t + '手番：札は2体以上の物だけ');
+      for (const b of bs) {
+        // 札の手を、見こみ（preview の字幕）と、実際の結果（なぎ倒した数）でたしかめる
+        const p = S.plan(st, b.hero, b.intent);
+        const pv = S.preview(st, p);
+        const capN = pv.cap && /(\d+)体をなぎ倒/.exec(pv.cap.text);
+        const c = S.clone(st); c.stats.bestRoll = 0; S.apply(c, S.plan(c, b.hero, b.intent));
+        ok(p.ok && capN && +capN[1] === b.n && c.stats.bestRoll === b.n, 'S3 ' + pk + ' 第' + t + '手番 ' + b.o + '：札 ×' + b.n + '＝見こみ ' + (capN && capN[1]) + '＝結果 ' + c.stats.bestRoll);
+        if (b.n >= 3) { seen3++; if (t === 3 || t === 4) seenAt3.push(pk + 'T' + t); }
+      }
+      S.endPlayerPhase(st);
+    }
+  }
+  ok(seen3 >= 6 && ['GS', 'GT', 'ST', 'GN', 'TN'].every(pk => seenAt3.some(q => q.startsWith(pk))), 'S3 m10：待つと第3〜4手番に「×3」が出る（' + seenAt3.join(',') + '）');
+  // 印①は3体（v0.6）
+  const T = (id, st) => D.STAMPS.m10.find(q => q.id === id).test(st);
+  const w = (fn) => { const st = S.create(D.MAPS.m10, { party: ['riko', 'gard', 'sena'] }); fn(st); return st; };
+  ok(T('m10a', w(s => { s.stats.bestRoll = 3; })) && !T('m10a', w(s => { s.stats.bestRoll = 2; })), '印 m10①（v0.6）：ひと転がりで3体（2体では付かない）');
+  // 探索中・行動ずみの仲間は数えない
+  const st = S.create(D.MAPS.m10, { party: PARTY.GT, up: {}, hpb: 4 });
+  S.startCombat(st, D.MAPS.m10.startFight, []); S.endPlayerPhase(st); S.endPlayerPhase(st);
+  const b0 = S.rollBadges(st);
+  for (const h of S.heroes(st)) h.acted = true;
+  ok(b0.length > 0 && S.rollBadges(st).length === 0, 'S3：全員が行動ずみなら、札は出ない');
+}
+
+// ---- S1：m12 の波の組の指定（grp）と、波のねぐらの印（05 4.8 の5） ----
+{
+  const P = { GS: ['gard', 'sena'], ST: ['sena', 'tobi'] };
+  const mk = (pk, def) => S.create(def || D.MAPS.m12, { party: ['riko'].concat(P[pk || 'GS']), up: { hook: true, rope2: true }, hpb: 4 });
+  const noFoe12 = () => Object.assign({}, D.MAPS.m12, { enemies: D.MAPS.m12.enemies.filter(e => e.hide) });
+  {
+    const st = mk('GS');
+    const wd = st.objs.filter(o => o.k === 'den' && o.wave);
+    ok(wd.length === 6 && wd.filter(o => o.wave === 1).length === 3 && wd.filter(o => o.wave === 2).length === 3 && wd.every(o => S.surface(st, o.x, o.y).stand), 'S1：波のねぐらの印が、はじめから六つ（一度め3・二度め3）。立てる');
+    ok(wd.some(o => o.x === 0 && o.y === 5 && o.wave === 1 && o.turn === 3) && wd.some(o => o.x === 12 && o.y === 8 && o.wave === 2 && o.turn === 5), 'S1：印の升と、何番めの波か・何手番か');
+    // 見張りの戦い（組1）：波は出ない・数えない
+    act(st, 'riko', { k: 'move', x: 0, y: 9 }); act(st, 'riko', { k: 'move', x: 0, y: 6 });
+    ok(st.mode === 'combat' && st.grp === 1, 'S1：見張りとの戦い（組1）');
+    ok(S.pendingWaves(st) === 0 && S.nextWave(st) === null && !S.fightWaves(st), 'S1：見張りの戦いでは、組2の波を数えない（「つぎの波まで」は出さない）');
+    let sp = 0;
+    for (let k = 0; k < 6 && st.mode === 'combat'; k++) { for (const e of S.liveEnemies(st)) e.frozen = 2; sp += flat(S.endPlayerPhase(st)).filter(e => e.k === 'spawn').length; }
+    ok(sp === 0 && st.waves.every(w => !w.done) && st.objs.filter(o => o.k === 'den' && o.wave && !o.gone).length === 6, 'S1：見張りの戦いが6手番つづいても、波は出ない（印も残る）');
+  }
+  {
+    // 合図の戦い（組2）：第3手番のはじめに西の群れ、第5手番のはじめに待ち伏せ
+    const st = mk('GS', noFoe12());
+    act(st, 'riko', { k: 'move', x: 1, y: 2 });
+    const before = S.clone(st);   // 「戦いの前にもどる」の写し（見つける直前）
+    act(st, 'riko', { k: 'move', x: 11, y: 1 });
+    ok(st.mode === 'combat' && st.grp === 2 && S.nextWave(st) === 2 && S.fightWaves(st) && S.pendingWaves(st) === 2, 'S1：合図の戦い。つぎの波まで 2 手番');
+    for (const e of S.liveEnemies(st)) { e.ko = true; e.gone = true; }   // 追っ手を消して、波だけを見る
+    const g = S.unitById(st, 'gard'); g.x = 8; g.y = 10; g.z = 1; g.fixed = true;   // 待ち伏せのねぐら (8,10) の上に立っておく
+    const log = [];
+    for (let k = 0; k < 4 && st.mode === 'combat' && !st.lost; k++) {
+      const evs = flat(S.endPlayerPhase(st));
+      const sp = evs.filter(e => e.k === 'spawn');
+      log.push('T' + st.turn + ':' + sp.map(e => e.units.length).join(','));
+      if (st.turn === 3) ok(sp.length === 1 && sp[0].units.length === 3 && sp[0].units.every(u => u.x <= 1) && evs.some(e => e.k === 'say' && e.text === '西からも来た！'), 'S1：第3手番のはじめに、西の坂の上で3匹（リコ「西からも来た！」）');
+      if (st.turn === 3) { ok(st.objs.filter(o => o.k === 'den' && o.wave === 1 && !o.gone).length === 0 && st.objs.filter(o => o.k === 'den' && o.wave === 2 && !o.gone).length === 3, 'S1：出た波のねぐらの印は消える（二度めの印は残る）'); ok(S.nextWave(st) === 2, 'S1：第3手番に「つぎの波まで 2 手番」'); for (const e of S.liveEnemies(st)) { e.ko = true; e.gone = true; } }
+      if (st.turn === 5) {
+        ok(sp.length === 1 && sp[0].units.length === 3, 'S1：第5手番のはじめに、荷馬車のそばで3匹');
+        const w = st.units.filter(u => u.team === 'e' && !u.ko && !u.gone);
+        ok(!w.some(u => u.x === 8 && u.y === 10) && w.length === 3, 'S1：ねぐらの升に仲間が立っていれば、その狼は近くの空いた升に出る');
+        ok(evs.some(e => e.k === 'say' && e.text === '帰り道をふさぐ気か'), 'S1：第5手番、ガルド「帰り道をふさぐ気か」');
+        ok(S.nextWave(st) === null && S.pendingWaves(st) === 0, 'S1：最後の波のあとは「最後の波」');
+      }
+    }
+    ok(log.join(' ') === 'T2: T3:3 T4: T5:3', 'S1：波の出る手番 ' + log.join(' '));
+    // 「戦いの前にもどる」：波も印も、はじめに戻る
+    ok(before.waves.every(w => !w.done) && before.objs.filter(o => o.k === 'den' && o.wave && !o.gone).length === 6, 'S1：戦いの前の写しでは、波はどれも出ていない・印は六つ');
+    // 全滅で終わらせるには、まだ出ていない波も倒す
+    const st2 = mk('GS', noFoe12());
+    act(st2, 'riko', { k: 'move', x: 1, y: 2 }); act(st2, 'riko', { k: 'move', x: 11, y: 1 });
+    for (const e of S.liveEnemies(st2)) { e.ko = true; e.gone = true; }
+    S.endPlayerPhase(st2);
+    ok(st2.mode === 'combat', 'S1：追っ手を全滅させても、まだ出ていない波があれば戦いはつづく');
+  }
+  {
+    // 二人とも着いたら、まだ出ていない波は出ない（ねぐらの印も静かになる）
+    const st = mk('GS', noFoe12());
+    act(st, 'riko', { k: 'move', x: 1, y: 2 }); act(st, 'riko', { k: 'move', x: 11, y: 1 });
+    for (const e of S.liveEnemies(st)) { e.ko = true; e.gone = true; }
+    const rou = S.unitById(st, 'rou'), kinu = S.unitById(st, 'kinu');
+    rou.x = 12; rou.y = 11; rou.z = 1; kinu.x = 13; kinu.y = 11; kinu.z = 1;   // 荷馬車のまわりの升（着く）
+    const evs = flat(S.endPlayerPhase(st));
+    ok(st.mode === 'explore' && st.flags.cleared && st.waves.every(w => w.done) && !evs.some(e => e.k === 'spawn') && st.objs.filter(o => o.k === 'den' && o.wave && !o.gone).length === 0, 'S1：二人とも着いたら、まだ出ていない波は出ない（印も消える）');
+  }
+  {
+    // 合図のあとの敵：雪狼10・氷の岩人形1／けが人の体力8
+    const def = D.MAPS.m12;
+    const foes = def.enemies.filter(e => e.hide).concat(...def.waves.map(w => w.units));
+    ok(foes.filter(e => e.k === 'wolf').length === 10 && foes.filter(e => e.k === 'icegolem').length === 1, 'S1：合図のあとの敵は、雪狼10・氷の岩人形1');
+    ok(def.npcs.every(n => n.hp === 8) && def.rev === 2, 'S1：ロウ・キヌは体力8。地図の版は 2');
+  }
+}
+
+// ---- S2：m13 の一つの巣・東の階段・14体・谷のふち（design/data/review_v05_check.js の m13edge を、本体の地図で） ----
+{
+  const PARTY = { GS: ['riko', 'gard', 'sena'], GN: ['riko', 'gard', 'nagi'], SN: ['riko', 'sena', 'nagi'] };
+  const mk = (party) => S.create(D.MAPS.m13, { party, up: { rope2: true, hook: true }, hpb: 5 });
+  const place = (st, id, x, y) => { const u = S.unitById(st, id); u.x = x; u.y = y; u.z = S.standZ(st, x, y, u); return u; };
+  const only = (st, keep) => { for (const e of st.units) if (e.team === 'e' && e !== keep) { e.ko = true; e.gone = true; } };
+  const combat = (st) => { st.mode = 'combat'; st.turn = 1; st.grp = 1; for (const e of st.units) if (e.team === 'e' && !e.ko) e.active = true; for (const h of S.heroes(st)) { h.acted = false; h.mv = S.movOf(h); } };
+  {
+    const st = mk(PARTY.GS);
+    const en = S.enemies(st);
+    ok(en.length === 14 && en.every(e => e.grp === 1) && en.filter(e => e.k === 'icegolem').length === 4 && en.filter(e => e.k === 'wolf').length === 7 && en.filter(e => e.k === 'archer').length === 3, 'S2：敵は14体（岩人形4・雪狼7・射手3）、組はすべて1');
+    ok(st.h[S.idx(st, 10, 10)] === 2 && st.h[S.idx(st, 11, 10)] === 3 && st.t[S.idx(st, 10, 10)] === 'f' && D.MAPS.m13.rev === 2, 'S2：東の階段 (10,10) 高さ2・(11,10) 高さ3。地図の版は 2');
+    const r = S.reach(st, S.unitById(st, 'riko'), { ignoreUnits: true });
+    const steps = (x, y) => { const q = r.get(S.idx(st, x, y)); return q ? q.c : -1; };
+    ok(steps(11, 9) === 5 && steps(1, 9) === 11, 'S2：出発の升から東の階段の上 (11,9) へ5歩・西の坂の上 (1,9) へ11歩（' + steps(11, 9) + '・' + steps(1, 9) + '）');
+    // 一体が起きると、14体すべてが起きる（戦いは一つ）
+    const p = S.plan(st, 'riko', { k: 'move', x: 11, y: 9 });
+    const ev = p.ok ? flat(S.apply(st, p)) : [];
+    ok(st.mode === 'combat' && st.grp === 1 && S.liveEnemies(st).filter(e => e.active).length === 14, 'S2：巣に踏みこむと、14体すべてが起きる');
+    ok(ev.some(e => e.k === 'say' && /巣が、ぜんぶ起きた/.test(e.text)), 'S2：戦いの始め、リコ「巣が、ぜんぶ起きた！…」');
+  }
+  { // ふちの列の岩人形を、籠手なしのガルドが谷へ／一つ北は押せない
+    const st = mk(PARTY.GN), e = st.units.find(u => u.k === 'icegolem'); only(st, e); combat(st);
+    place(st, e.id, 6, 12); place(st, 'gard', 6, 11); place(st, 'riko', 5, 12); place(st, 'nagi', 2, 11);
+    const p = S.plan(st, 'gard', { k: 'push', ref: { u: e.id }, dir: 1 }); if (p.ok) S.apply(st, p);
+    ok(p.ok && e.ko, 'S2：ふちの列 (6,12) の氷の岩人形を、籠手なしのガルドが南へ押す → 谷へ');
+    const st2 = mk(PARTY.GN), e2 = st2.units.find(u => u.k === 'icegolem'); only(st2, e2); combat(st2);
+    place(st2, e2.id, 6, 11); place(st2, 'gard', 6, 10); place(st2, 'riko', 3, 11); place(st2, 'nagi', 2, 11);
+    ok(!S.plan(st2, 'gard', { k: 'push', ref: { u: e2.id }, dir: 1 }).ok, 'S2：一つ北 (6,11) の岩人形は、平らなので押せない');
+  }
+  for (const [who, label] of [['gard', 'ガルドが押す'], ['nagi', 'ナギがあおぐ']]) {
+    const st = mk(PARTY.GN), e = st.units.find(u => u.k === 'wolf'); only(st, e); combat(st);
+    place(st, e.id, 6, 11); place(st, who, 6, 10); place(st, 'riko', 3, 11); place(st, who === 'gard' ? 'nagi' : 'gard', 2, 11);
+    const p = S.plan(st, who, { k: who === 'gard' ? 'push' : 'waft', ref: { u: e.id }, dir: 1 }); if (p.ok) S.apply(st, p);
+    ok(p.ok && e.ko, 'S2：(6,11) の雪狼を、' + label + ' → ふちの氷をすべって谷へ');
+  }
+  { // ナギの木箱：傷3・こわれる
+    const st = mk(PARTY.SN), e = st.units.find(u => u.k === 'icegolem'); only(st, e); combat(st);
+    place(st, e.id, 7, 11); place(st, 'nagi', 4, 11); place(st, 'riko', 2, 11); place(st, 'sena', 2, 12);
+    const c = st.objs.find(o => o.k === 'crate' && o.x === 5 && o.y === 11);
+    const hp0 = e.hp; const p = S.plan(st, 'nagi', { k: 'waft', ref: { o: c.id }, dir: 0 }); if (p.ok) S.apply(st, p);
+    ok(p.ok && hp0 - e.hp === 3 && c.gone, 'S2：ナギが木箱を2升先の岩人形へあおぐ → 傷3。木箱はこわれる');
+  }
+  for (const kind of ['icegolem', 'wolf']) { // えさ：リコをふちの列、ガルドをその北
+    const st = mk(PARTY.GN), e = st.units.find(u => u.k === kind && u.y >= 5 && u.y <= 9); only(st, e); combat(st);
+    place(st, 'riko', 6, 12); place(st, 'gard', 6, 11); place(st, 'nagi', 9, 12); place(st, e.id, kind === 'wolf' ? 3 : 4, 10);
+    let came = false, said = false;
+    for (let t = 1; t <= 4 && !came; t++) { for (const v of flat(S.endPlayerPhase(st))) if (v.k === 'say' && /ふちへ来たな/.test(v.text)) said = true; came = e.y === 12 && Math.abs(e.x - 6) === 1; }
+    const p = came ? S.plan(st, 'gard', { k: 'push', ref: { u: e.id }, dir: 1 }) : { ok: false }; if (p.ok) S.apply(st, p);
+    ok(came && p.ok && e.ko, 'S2：リコ (6,12)・ガルド (6,11) で待つと、' + S.ENEMY[kind].name + 'はとなりのふちの升へ来る → ガルドが南へ押して谷へ');
+    if (kind === 'icegolem') ok(said, 'S2：岩人形がはじめて谷のふちの列へ来ると、ガルド「ふちへ来たな…」（一度だけ）');
+  }
+  { // 印（v0.6）：①三体以上、段から落として／②12手番以内（戦いは一つ）
+    const T = (id, st) => D.STAMPS.m13.find(q => q.id === id).test(st);
+    const st = mk(PARTY.GS);
+    st.stats.foeKo = [{ k: 'icegolem', how: 'fall' }, { k: 'icegolem', how: 'void' }, { k: 'icegolem', how: 'arrow' }];
+    ok(!T('m13a', st), '印 m13①：二体だけでは付かない');
+    st.stats.foeKo.push({ k: 'icegolem', how: 'void' });
+    ok(T('m13a', st), '印 m13①（v0.6）：三体以上、段から落として倒す');
+    st.stats.fightLen = { 1: 12 }; ok(T('m13b', st), '印 m13②（v0.6）：戦いは一つ。12手番以内');
+    st.stats.fightLen = { 1: 13 }; ok(!T('m13b', st), '印 m13②：13手番では付かない');
+  }
+}
+
+// ---- S5：ナギが仲間を運んでも、行動は残る（戦いの中・一手番に一度。05 2.1） ----
+{
+  const mk = () => {
+    const st = mini(['3333333', '3333333', '3333333', '3333333', '3333333'], null, [{ id: 'c1', k: 'crate', x: 2, y: 1 }], [{ k: 'goblin', x: 6, y: 0 }], [[1, 2], [2, 2], [3, 2]], ['riko', 'gard', 'nagi']);
+    st.mode = 'combat'; st.turn = 1; st.grp = 1; for (const e of S.enemies(st)) e.active = true;
+    for (const h of S.heroes(st)) { h.acted = false; h.mv = S.movOf(h); }
+    return st;
+  };
+  const on = S.RULES.nagiCarry;
+  ok(on === true, 'S5：既定は「入」（定数 RULES.nagiCarry）');
+  {
+    const st = mk(), n = S.unitById(st, 'nagi');
+    const mv0 = n.mv;
+    const r = act(st, 'nagi', { k: 'waft', ref: { u: 'riko' }, dir: 1 });
+    ok(r.ok && !n.acted && n.carried, 'S5：仲間（リコ）を運んでも、ナギは行動ずみにならない（運んだ印がつく）');
+    const walked = r.p.cost || 0;
+    ok(n.mv === Math.max(0, mv0 - walked), 'S5：移動は、運ぶ升まで歩いたぶんだけ減る（増えない・戻らない）：' + mv0 + '→' + n.mv);
+    const r2 = S.plan(st, 'nagi', { k: 'waft', ref: { u: 'riko' }, dir: 0 });
+    ok(!r2.ok && /もう仲間を運んだ/.test(r2.why), 'S5：同じ手番に、もう一度仲間は運べない（' + r2.why + '）');
+    const o3 = S.options(st, 'nagi').filter(q => q.intent.k === 'waft' && !(q.intent.ref.u && S.isHero(S.unitById(st, q.intent.ref.u))));
+    if (o3.length) S.apply(st, o3[0]);
+    ok(o3.length > 0 && n.acted, 'S5：運んだあとに、敵・物をあおげる（' + o3.length + '通り）。それで行動ずみ');
+    S.endPlayerPhase(st);
+    ok(!n.carried && !n.acted, 'S5：次の手番の始めに、運んだ印は消える');
+  }
+  {
+    const st = mk(), n = S.unitById(st, 'nagi');
+    act(st, 'nagi', { k: 'waft', ref: { o: 'c1' }, dir: 0 });
+    ok(n.acted && !S.plan(st, 'nagi', { k: 'waft', ref: { u: 'riko' }, dir: 1 }).ok, 'S5：先に通常の行動をしたら、仲間は運べない');
+  }
+  {
+    const st = mk();
+    ok(!S.plan(st, 'nagi', { k: 'waft', ref: { u: 'gard' }, dir: 2 }).ok, 'S5：ガルドは、いままでどおり運べない');
+  }
+  {
+    S.setRule('nagiCarry', false);
+    const st = mk(), n = S.unitById(st, 'nagi');
+    const r = act(st, 'nagi', { k: 'waft', ref: { u: 'riko' }, dir: 1 });
+    ok(r.ok && n.acted && !n.carried, 'S5：切（検証用）のときは、v0.5 と同じく仲間を運ぶと行動ずみ');
+    S.setRule('nagiCarry', true);
+  }
+  {
+    // 探索中は、いままでどおり（行動の数に限りがない）
+    const st = mini(['3333333', '3333333', '3333333', '3333333'], null, [], [], [[1, 1], [3, 3], [5, 3]], ['riko', 'gard', 'nagi']);
+    const r = act(st, 'nagi', { k: 'waft', ref: { u: 'riko' }, dir: 1 });
+    ok(r.ok && !S.unitById(st, 'nagi').carried, 'S5：探索中は、運んだ印をつけない');
+  }
+}
+// ---- S6：連ね押しの印＝見こみの「連ね押し！」（05 2.4・6.1）。m12 の待ち伏せの並び ----
+{
+  const st = S.create(D.MAPS.m12, { party: ['riko', 'gard', 'sena'], up: { hook: true, rope2: true, gauntlet2: true }, hpb: 4 });
+  for (const e of S.enemies(st)) { e.ko = true; e.gone = true; }
+  st.hidden = null;
+  st.mode = 'combat'; st.turn = 1; st.grp = 2;
+  for (const h of S.heroes(st)) { h.acted = false; h.mv = S.movOf(h); }
+  const place = (id, x, y) => { const u = S.unitById(st, id); u.x = x; u.y = y; u.z = S.standZ(st, x, y, u); };
+  place('gard', 8, 8); place('riko', 3, 10); place('sena', 2, 10);
+  const w1 = S.makeEnemy ? null : null; void w1;
+  st.units.push({ id: 'w1', k: 'wolf', team: 'e', x: 8, y: 10, z: 1, hp: 3, mhp: 3, active: true, grp: 2, frozen: 0, ko: false, face: 0 });
+  st.units.push({ id: 'w2', k: 'wolf', team: 'e', x: 8, y: 11, z: 1, hp: 3, mhp: 3, active: true, grp: 2, frozen: 0, ko: false, face: 0 });
+  const m = S.chainMarks(st);
+  const mw = m.find(q => q.ref.u === 'w1');
+  ok(mw && mw.dirs.includes(1), 'S6：待ち伏せの縦の二匹：手前の (8,10) に連ね押しの印（南へ）');
+  ok(!m.some(q => q.ref.u === 'w2'), 'S6：奥の (8,11) の先は谷なので、連ねる相手がない（印なし）');
+  const p = S.plan(st, 'gard', { k: 'push', ref: { u: 'w1' }, dir: 1 });
+  const pv = S.preview(st, p);
+  ok(p.ok && pv.cap && /連ね押し/.test(pv.cap.text), 'S6：印の相手を押す見こみに「連ね押し！」（' + (pv.cap && pv.cap.text) + '）');
+  // ガルドが行動ずみなら出さない／熊の籠手がなければ出さない
+  S.unitById(st, 'gard').acted = true;
+  ok(S.chainMarks(st).length === 0, 'S6：ガルドが行動ずみなら、印は出ない');
+  S.unitById(st, 'gard').acted = false; st.up.gauntlet2 = false;
+  ok(S.chainMarks(st).length === 0, 'S6：熊の籠手がなければ、印は出ない');
+}
+// ---- S4：目を回した理由（flip の why） ----
+{
+  const def = D.MAPS.m14;
+  const st = S.create(def, { party: ['riko', 'gard', 'sena'], up: { hook: true, rope2: true }, hpb: 5 });
+  S.startCombat(st, def.startFight, []);
+  const boar = st.units.find(u => u.k === 'boar');
+  const pil = st.objs.find(o => o.k === 'icepillar' && !o.gone);
+  // 大猪を、柱の西どなりの列に置いて、東へねらわせる → 突進で柱にぶつかる
+  boar.x = pil.x - 3; boar.y = pil.y; boar.z = S.standZ(st, boar.x, boar.y, boar); boar.aim = 0;
+  for (const e of S.liveEnemies(st)) if (e !== boar) { e.ko = true; e.gone = true; }
+  for (const h of S.heroes(st)) { const ok2 = (x, y) => S.surface(st, x, y).stand && !S.unitAt(st, x, y); for (let y = 0; y < st.H; y++) { let done = false; for (let x = 0; x < st.W; x++) if (ok2(x, y) && Math.abs(y - pil.y) > 2) { h.x = x; h.y = y; h.z = S.standZ(st, x, y, h); done = true; break; } if (done) break; } }
+  const evs = flat(S.endPlayerPhase(st));
+  const f = evs.find(e => e.k === 'flip' && e.id === boar.id);
+  ok(f && f.why === 'pillar', 'S4：氷の柱にぶつかって目を回すと、理由 pillar（' + (f && f.why) + '）');
+}
+
+// ---- U-4：もう役に立たない案内を出さない（REVIEW_v0.5_UI_SPEC.md の 4.2） ----
+{
+  const mid = D.MAPS.m3.trig.find(t => t.id === 'mid');
+  const sena = mid.say.find(l => l[0] === 'sena'), gard = mid.say.find(l => l[0] === 'gard');
+  const st = S.create(D.MAPS.m3, { party: ['riko', 'gard', 'sena'], up: { rope2: true } });
+  ok(S.sayOk(st, sena[2]) && S.sayOk(st, gard[2]), 'U-4 m3：いつもの順（トビを見つける前・岩棚へ行けない）では、二行とも出る');
+  // 長い鉤縄で岩棚へ先にのぼった（岩棚の鉄の輪の升 (3,2) へ行ける）
+  for (const h of S.heroes(st)) { h.x = 3; h.y = 2; h.z = S.standZ(st, 3, 2, h); }
+  ok(S.sayOk(st, sena[2]) && !S.sayOk(st, gard[2]), 'U-4 m3：岩棚へもう行けるなら、ガルドの「縄が届きそうだ」は出さない（Dots の場面）');
+  const st2 = S.create(D.MAPS.m3, { party: ['riko', 'gard', 'sena'], up: { rope2: true } });
+  S.unitById(st2, 'tb').found = true;
+  ok(!S.sayOk(st2, sena[2]) && !S.sayOk(st2, gard[2]), 'U-4 m3：トビを見つけていたら、二行とも出さない');
+  // 出さなかった行も「言った」ことになり、あとから出しなおさない（trig は一度きり）
+  const st3 = S.create(D.MAPS.m3, { party: ['riko', 'gard', 'sena'], up: { rope2: true } });
+  S.unitById(st3, 'tb').found = true;
+  for (const h of S.heroes(st3)) { h.x = 5; h.y = 6; h.z = S.standZ(st3, 5, 6, h); }
+  const ev = []; S.triggersAt(st3, ev);
+  S.unitById(st3, 'tb').found = false; const ev2 = []; S.triggersAt(st3, ev2);
+  ok(st3.said.mid && !ev.some(e => e.k === 'say') && !ev2.some(e => e.k === 'say'), 'U-4 m3：出さなかったひとことは、言ったことになる（あとから出しなおさない）');
+  // m4：門がひらいていたら出さない／m12：近道 B がひらいていたら、材料のひとことを出さない
+  const st4 = S.create(D.MAPS.m4, { party: ['riko', 'gard', 'sena'], up: { rope2: true } });
+  const yard = D.MAPS.m4.trig.find(t => t.id === 'yard').say[0];
+  ok(S.sayOk(st4, yard[2]), 'U-4 m4：門が閉じていれば「門の灯は四つ」');
+  S.objById(st4, 'gate').open = true;
+  ok(!S.sayOk(st4, yard[2]), 'U-4 m4：門がもうひらいていたら出さない');
+  const st12 = S.create(D.MAPS.m12, { party: ['riko', 'gard', 'sena'], up: { rope2: true, hook: true } });
+  const mats = D.MAPS.m12.trig.find(t => t.id === 'mats').say;
+  ok(mats.every(l => S.sayOk(st12, l[2])), 'U-4 m12：近道 B が閉じていれば、材料のひとことは出る');
+  S.objById(st12, 'cB').y = 7;
+  ok(mats.every(l => !S.sayOk(st12, l[2])), 'U-4 m12：近道 B がひらいていたら、材料のひとことは出さない');
+}
+
+// ---- U-5：「だれと行く？」の仲間のひとことが、札に収まる（五行まで。細い札＝一行11字。main.js の wrap と同じ折り返し） ----
+{
+  const NOSTART = '、。」』）】！？…ーっゃゅょぁぃぅぇぉッャュョァィゥェォ・：）';
+  const wrapJ = (s0, max) => { const out = []; let line = ''; const chars = Array.from(s0); for (let k = 0; k < chars.length; k++) { line += chars[k]; const nx = chars[k + 1]; if (line.length >= max && nx !== undefined && !NOSTART.includes(nx)) { out.push(line); line = ''; } } if (line) out.push(line); return out; };
+  let n = 0, worst = 0, over = [];
+  for (const r of D.REQUESTS) for (const src of [r.say || {}, r.sayFirst || {}]) for (const id in src) { const L = wrapJ(src[id], 11).length; n++; worst = Math.max(worst, L); if (L > 5) over.push(r.id + ':' + id + '=' + L); }
+  ok(n > 40 && over.length === 0, 'U-5：依頼板・「だれと行く？」の仲間のひとこと ' + n + ' 本が、どれも五行に収まる（いちばん長いもの ' + worst + ' 行）' + (over.length ? ' 収まらない：' + over.join(',') : ''));
+}
+
+// ---- T2：実装の地図（m12・m13）が、設計の下書き（design/data/maps_draft.js）の座標どおり ----
+{
+  const DR = require(path.join(__dirname, '..', 'design', 'data', 'maps_draft.js'));
+  const pos = (l) => (l || []).map(e => e.k + '@' + e.x + ',' + e.y).sort().join(' ');
+  for (const id of ['m12', 'm13']) {
+    const a = D.MAPS[id], b = DR[id];
+    ok(a.hmap.join() === b.hmap.join() && a.tmap.join() === b.tmap.join(), 'T2 ' + id + '：高さと地面が、下書きと同じ');
+    ok(pos(a.enemies) === pos(b.enemies), 'T2 ' + id + '：敵の升が、下書きと同じ');
+    ok(pos(a.objs.filter(o => o.k !== 'wagon')) === pos(b.objs.filter(o => o.k !== 'wagon')), 'T2 ' + id + '：物の升が、下書きと同じ');
+    ok(JSON.stringify(a.start) === JSON.stringify(b.start), 'T2 ' + id + '：出発の升が、下書きと同じ');
+    ok(JSON.stringify((a.waves || []).map(w => [w.turn, w.grp, !!w.den, pos(w.units)])) === JSON.stringify((b.waves || []).map(w => [w.turn, w.grp, !!w.den, pos(w.units)])), 'T2 ' + id + '：波（手番・組・ねぐらの印・升）が、下書きと同じ');
+  }
+  ok(D.MAPS.m12.npcs.map(n => n.id + '@' + n.x + ',' + n.y + ':' + n.hp).join() === DR.m12.npcs.map(n => n.id + '@' + n.x + ',' + n.y + ':' + n.hp).join(), 'T2 m12：けが人の升と体力が、下書きと同じ');
 }
 
 console.log('pass', pass, 'fail', fail);

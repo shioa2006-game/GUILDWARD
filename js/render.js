@@ -357,7 +357,8 @@
     let z = pos.z;
     const [sx, sy] = proj(st, pos.x, pos.y, z);
     const rr = OBJ_RECT[o.k];
-    if (rr && !noRect && !o.hidden && !(o.k === 'chest' && o.open) && !(o.k === 'target' && o.hit)) R.objRects.push({ id: o.id, x: sx + rr[0], y: sy + rr[1], w: rr[2], h: rr[3] });
+    // もう働きかけられない装置（引いたレバー・鳴った風鳴り石・ともった霜の水晶）は、絵の当たりを持たない（v0.6・U-7 の 7.6。升を指せば名前は出る）
+    if (rr && !noRect && !o.hidden && !(o.k === 'chest' && o.open) && !(o.k === 'target' && o.hit) && !(o.k === 'lever' && o.done) && !(o.k === 'chime' && o.rung) && !(o.k === 'crystal' && o.lit)) R.objRects.push({ id: o.id, x: sx + rr[0], y: sy + rr[1], w: rr[2], h: rr[3] });
     const dr = o.k === 'deco' && R.hubPick && DECO_RECT[o.sub];
     if (dr && !noRect) R.objRects.push({ id: o.id, x: sx + dr[0], y: sy + dr[1], w: dr[2], h: dr[3] });
     const sel = R.hi.objs && R.hi.objs[o.id];
@@ -1217,7 +1218,9 @@
         if (R.faded && R.faded.has(i)) continue;
         top = sf.void ? tt : ((st.t[i] === 'w' || st.t[i] === 'r') ? st.h[i] : Math.max(sf.z, tt === null ? -99 : tt));
         // 氷の柱・風の石は、後ろの升を隠さない（働きかける物ではないので、絵の上を指したら奥の升を選ぶ。v0.5）
-        const thin = sf.block && (sf.block.k === 'icepillar' || (sf.block.k === 'statue' && sf.block.sub === 'windstone'));
+        // v0.6（U-7 の 7.6）：もう働きかけられない装置（引いたレバー・鳴った風鳴り石・ともった霜の水晶）も、後ろの升を隠さない（UI-006）
+        const used = sf.block && ((sf.block.k === 'lever' && sf.block.done) || (sf.block.k === 'chime' && sf.block.rung) || (sf.block.k === 'crystal' && sf.block.lit));
+        const thin = sf.block && (sf.block.k === 'icepillar' || (sf.block.k === 'statue' && sf.block.sub === 'windstone') || used);
         if (sf.block && !thin) top = Math.max(top, sf.blockTop);
         const col = columnCanvas(st, x, y);
         const [sx, sy] = proj(st, x, y, top);
