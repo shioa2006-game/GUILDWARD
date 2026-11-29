@@ -48,11 +48,46 @@ module.exports = {
       ['tobi', { k: 'blast', x: 9, y: 2 }],                 // 台の上の木箱の奥で発破 → てっぺんのすぐ下へ
       ['riko', { k: 'move', x: 5, y: 1 }],                  // 角笛
     ],
-    // v0.3：大うちわがあれば、ナギがトビとリコを堀の向こうへ運べる（ナギ自身は残る）
+    // v0.3.3：東の庭の鉄の輪（長い鉤縄だけが南の岸から届く。06 3.3）。凍らせる仲間がいなくても、買い物なしで渡れる
+    GT: [
+      ['riko', { k: 'rope', o: 'anFar' }],                  // 南の岸から東の庭へ（庭の小鬼に気づかれて戦い）
+      ['riko', { k: 'move', x: 6, y: 7 }],                  // 北の岸へ（戦いのあと、どこにいても。縄の道を北の岸から張るため）
+      ['riko', { k: 'rope', o: 'o2' }],                     // 塔の中段へ（縄は、ガルドの道にもなる）
+      ['gard', { k: 'push', ref: { o: 'o1' }, dir: 2 }],    // 台の上の木箱を落として足場に
+      ['gard', { k: 'move', x: 5, y: 1 }],                  // 角笛
+    ],
+    GN: [
+      ['riko', { k: 'rope', o: 'anFar' }],
+      ['riko', { k: 'move', x: 6, y: 7 }],
+      ['riko', { k: 'rope', o: 'o2' }],
+      ['gard', { k: 'push', ref: { o: 'o1' }, dir: 2 }],
+      ['gard', { k: 'move', x: 5, y: 1 }],
+    ],
     TN: [
+      ['riko', { k: 'rope', o: 'anFar' }],
+      ['riko', { k: 'move', x: 6, y: 7 }],
+      ['riko', { k: 'rope', o: 'o2' }],
+      ['tobi', { k: 'blast', x: 9, y: 2 }],                 // 台の上の木箱の奥で発破 → てっぺんのすぐ下へ
+      ['riko', { k: 'move', x: 5, y: 1 }],
+    ],
+    // セナ＋ナギ：堀は凍らせる。台の上の木箱は、リコが中段から引き鉤で4回引いて、てっぺんの足場にする（押す・発破の仲間がいない）
+    SN: [
+      ['sena', { k: 'move', x: 6, y: 11 }],                 // 堀の手前（敵に気づかれて戦い）
+      ['sena', { k: 'freeze', x: 6, y: 9 }, 'ice:6,9'],
+      ['sena', { k: 'move', x: 6, y: 7 }],
+      ['riko', { k: 'rope', o: 'o2' }, 'at:riko:6,5'],
+      ['riko', { k: 'pull', ref: { o: 'o1' }, dir: 1 }],
+      ['riko', { k: 'pull', ref: { o: 'o1' }, dir: 2 }],
+      ['riko', { k: 'pull', ref: { o: 'o1' }, dir: 3 }],
+      ['riko', { k: 'pull', ref: { o: 'o1' }, dir: 2 }],
+      ['riko', { k: 'move', x: 5, y: 1 }],
+    ],
+    // v0.3：大うちわがあれば、ナギがトビとリコを堀の向こうへ運べる（ナギ自身は残る）。v0.3.3 では別の手（--up=fan で通す）
+    'TN:fan': [
       ['nagi', { k: 'waft', ref: { u: 'tobi' }, dir: 3 }],
       ['nagi', { k: 'waft', ref: { u: 'tobi' }, dir: 3 }, 'yle:tobi:7'],   // 歩く途中で敵が起きたら、戦いのあとで
-      ['nagi', { k: 'waft', ref: { u: 'riko' }, dir: 3 }],
+      ['riko', { k: 'move', x: 6, y: 10 }, 'yle:riko:7'],                   // 南の岸のふちへ（戦いのあと、どこにいても）
+      ['nagi', { k: 'waft', ref: { u: 'riko' }, dir: 3 }, 'yle:riko:7'],
       ['riko', { k: 'rope', o: 'o2' }],
       ['tobi', { k: 'blast', x: 9, y: 2 }],
       ['riko', { k: 'move', x: 5, y: 1 }],
@@ -67,9 +102,34 @@ module.exports = {
       ['tb', { k: 'blast', x: 1, y: 6 }],                   // ひび割れた岩 → 鉱夫が帰れる
       ['sena', { k: 'freeze', ref: { o: 'o3' } }],          // 滝を凍らせる → トビが帰れる
     ],
-    // v0.3：セナ＋ナギ（滝を凍らせて台へ。トビは発破、帰りは氷の段）。ガルド＋ナギは、トビが下りる道がない（VERIFICATION_v0.3.md）
-    // ガルド＋ナギ：大うちわ（3升）があれば、木箱を岩棚の下まで運び、トビの発破で足場にできる（滝は凍らせられない）
+    // v0.3.3：先に滝を凍らせてからトビを見つけても、トビは鉱夫が助かるまで帰らない（05 5.4）。滝の氷の段から岩棚へ
+    'GS:early': [
+      ['gard', { k: 'move', x: 7, y: 7 }],
+      ['sena', { k: 'freeze', ref: { o: 'o3' } }],          // 先に滝を凍らせる（v0.3.2 までは、ここで詰んだ）
+      ['riko', { k: 'move', x: 2, y: 3 }],                  // 氷の段から岩棚へ → トビを見つける → 岩人形と戦い
+      ['tb', { k: 'blast', x: 1, y: 6 }],                   // ひび岩 → 鉱夫が帰り、そのあとトビも帰る
+    ],
+    'SN:early': [
+      ['sena', { k: 'move', x: 7, y: 7 }],
+      ['sena', { k: 'freeze', ref: { o: 'o3' } }],
+      ['riko', { k: 'move', x: 2, y: 3 }],
+      ['tb', { k: 'blast', x: 1, y: 6 }],
+    ],
+    // ガルド＋ナギ（v0.3.3）：大うちわは要らない。ナギがリコを台へ運び、リコが岩棚へ。木箱を南へ1回押し、西へ2升ずつ3回あおいで
+    // 岩棚の西の端の下のとなり (0,5) へ。トビが (0,6) で発破すると、木箱が (0,4) へ動いて下りる段になり、ひび岩も砕ける（06 3.4）
     GN: [
+      ['gard', { k: 'move', x: 7, y: 7 }],
+      ['riko', { k: 'move', x: 5, y: 3 }],
+      ['nagi', { k: 'waft', ref: { u: 'riko' }, dir: 3 }],
+      ['riko', { k: 'rope', o: 'o2' }],
+      ['gard', { k: 'push', ref: { o: 'o1' }, dir: 1 }],
+      ['nagi', { k: 'waft', ref: { o: 'o1' }, dir: 2, d: 2 }],
+      ['nagi', { k: 'waft', ref: { o: 'o1' }, dir: 2, d: 2 }],
+      ['nagi', { k: 'waft', ref: { o: 'o1' }, dir: 2, d: 2 }],
+      ['tb', { k: 'blast', x: 0, y: 6 }],
+    ],
+    // ガルド＋ナギ：大うちわ（3升）があれば、あおぐのは2回で済む（v0.3 の手順）
+    'GN:fan': [
       ['gard', { k: 'move', x: 7, y: 7 }],
       ['riko', { k: 'move', x: 5, y: 3 }],
       ['nagi', { k: 'waft', ref: { u: 'riko' }, dir: 3 }],
@@ -79,7 +139,7 @@ module.exports = {
       ['nagi', { k: 'waft', ref: { o: 'o1' }, dir: 2 }],
       ['tb', { k: 'blast', x: 0, y: 6 }],
     ],
-    // 滝を先に凍らせると、見つけたトビがすぐ帰ってしまい、ひび岩を砕けない（v0.1 からの落とし穴。VERIFICATION_v0.3.md）。台へはナギがリコを運ぶ
+    // 台へはナギがリコを運ぶ（v0.3）
     SN: [
       ['sena', { k: 'move', x: 7, y: 7 }],
       ['riko', { k: 'move', x: 5, y: 3 }],
@@ -111,7 +171,22 @@ module.exports = {
       ['tobi', { k: 'blast', x: 12, y: 7 }, 'r3'],                // 石のブロックの奥で発破 → 重さの床へ
       ['riko', { k: 'move', x: 7, y: 1 }],
     ],
-    // v0.3：トビ＋ナギ（的・封印石・重さの床）。ガルド＋ナギは装置が二つまで（VERIFICATION_v0.3.md）
+    // v0.3.3：封印石のとなりのレバー（引き鉤。06 3.5）。ガルド＋ナギ（的・重さの床・レバー）、セナ＋ナギ（的・水晶・レバー）
+    GN: [
+      ['gard', { k: 'move', x: 7, y: 9 }],
+      ['riko', { k: 'shoot', ref: { o: 'o3' } }, 'r1'],
+      ['gard', { k: 'push', ref: { o: 'o5' }, dir: 2 }, 'r3'],
+      ['riko', { k: 'pull', ref: { o: 'lvSeal' } }, 'r4'],
+      ['riko', { k: 'move', x: 7, y: 1 }],
+    ],
+    SN: [
+      ['sena', { k: 'move', x: 7, y: 9 }],
+      ['riko', { k: 'shoot', ref: { o: 'o3' } }, 'r1'],
+      ['sena', { k: 'freeze', ref: { o: 'o4' } }, 'r2'],
+      ['riko', { k: 'pull', ref: { o: 'lvSeal' } }, 'r4'],
+      ['riko', { k: 'move', x: 7, y: 1 }],
+    ],
+    // v0.3：トビ＋ナギ（的・封印石・重さの床）
     TN: [
       ['tobi', { k: 'move', x: 7, y: 9 }],
       ['riko', { k: 'shoot', ref: { o: 'o3' } }, 'r1'],
@@ -159,9 +234,10 @@ module.exports = {
       ['nagi', { k: 'waft', ref: { o: 'chA' } }],
       ['nagi', { k: 'move', x: 0, y: 5 }],                          // 銀貨50
       // B：木箱を、2段上の岩の上の重さの床へ → はね橋 → 雪小鬼（ボット）→ 石
-      ['nagi', { k: 'waft', ref: { o: 'c1' }, dir: 3 }, 'down:br2'],
-      ['nagi', { k: 'waft', ref: { o: 'c1' }, dir: 3 }, 'down:br2'],   // 西の岸から歩く途中で雪狼が起きたら、戦いのあとで
-      ['nagi', { k: 'waft', ref: { o: 'c1' }, dir: 3 }, 'down:br2'],   // ついてくる仲間が橋のたもとで雪小鬼を起こしたら、もう一度
+      // 2升先の岩の上の重さの床へ。大うちわを持っていても、2升に切りかえて（d: 2。v0.3.3。3升だと床を越える）
+      ['nagi', { k: 'waft', ref: { o: 'c1' }, dir: 3, d: 2 }, 'down:br2'],
+      ['nagi', { k: 'waft', ref: { o: 'c1' }, dir: 3, d: 2 }, 'down:br2'],   // 西の岸から歩く途中で雪狼が起きたら、戦いのあとで
+      ['nagi', { k: 'waft', ref: { o: 'c1' }, dir: 3, d: 2 }, 'down:br2'],   // ついてくる仲間が橋のたもとで雪小鬼を起こしたら、もう一度
       ['nagi', { k: 'waft', ref: { o: 'chB' } }, 'c2'],
       ['nagi', { k: 'waft', ref: { o: 'chB' } }, 'c2'],             // 戦いのあとで、もう一度
       // C：坂の下で雪狼が起きる（ボット）→ 丘の上の石

@@ -49,6 +49,8 @@
   // あおぐ（ナギ）：運べる物。距離は2（大うちわで3）
   const WAFTABLE = ['crate', 'iceblock'];
   function waftDist(st) { return st.up && st.up.fan ? 3 : 2; }
+  // あおぐ距離（v0.3.3）：大うちわを持っていれば、行動の d で 2 と 3 を選べる（既定は 3）。持っていなければ 2 だけ（05 2.1）
+  function waftD(st, I) { const D = waftDist(st); return I && I.d === 2 ? 2 : D; }
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function idx(st, x, y) { return y * st.W + x; }
@@ -148,7 +150,7 @@
       st.units.push(u);
     }
     for (const n of def.npcs || []) {
-      st.units.push({ id: n.id, k: n.k, team: 'n', x: n.x, y: n.y, z: 0, hp: 9, mhp: 9, mv: 0, acted: true, frozen: 0, ko: false, face: n.face === undefined ? 1 : n.face, name: n.name || (NPC[n.k] || {}).name, guest: n.guest || null, found: !!n.found, safe: false, rescue: n.rescue !== false, foundSay: n.foundSay || null, safeSay: n.safeSay || null, onFound: n.onFound || null, sit: !!n.sit });
+      st.units.push({ id: n.id, k: n.k, team: 'n', x: n.x, y: n.y, z: 0, hp: 9, mhp: 9, mv: 0, acted: true, frozen: 0, ko: false, face: n.face === undefined ? 1 : n.face, name: n.name || (NPC[n.k] || {}).name, guest: n.guest || null, found: !!n.found, safe: false, rescue: n.rescue !== false, foundSay: n.foundSay || null, safeSay: n.safeSay || null, onFound: n.onFound || null, sit: !!n.sit, waitSay: n.waitSay || null });
     }
     let n = 1;
     for (const e of def.enemies || []) st.units.push(makeEnemy(st, e, 'e' + (n++)));
@@ -168,6 +170,21 @@
     st.raid = def.raid ? { cells: clone(def.raid.cells), sacks: def.raid.sacks, max: def.raid.sacks } : null;
     for (const L of def.links || []) st.links.push(clone(L));
     return st;
+  }
+  // 前の版の「依頼のつづき」（地図の状態）に、あとから地図へ足した物（id を持つ物）がなければ入れる（v0.3.3：m2 の鉄の輪・m4 のレバー）。
+  // その升に人か物がいれば入れない。入れた id の一覧を返す
+  function addNewObjs(st, def) {
+    const added = [];
+    if (!st || !def) return added;
+    for (const o of def.objs || []) {
+      if (!o.id || st.objs.some(q => q.id === o.id) || !inside(st, o.x, o.y)) continue;
+      if (unitAt(st, o.x, o.y) || st.objs.some(q => !q.gone && q.x === o.x && q.y === o.y && q.k !== 'torch' && q.k !== 'plate')) continue;
+      const ob = clone(o);
+      const i = idx(st, ob.x, ob.y);
+      if (ob.z === undefined) ob.z = st.t[i] === 'v' ? 0 : st.h[i];
+      st.objs.push(ob); added.push(ob.id);
+    }
+    return added;
   }
   function makeEnemy(st, e, id) {
     const E = ENEMY[e.k];
@@ -442,13 +459,20 @@
       if (E.heavy && !(ent.frozen > 0)) return { ok: false, why: '重すぎて引けない（凍らせれば、すべって寄ってくる）', heavy: true };
       return { ok: true, ent, isU };
     }
-    if (ent.k === 'lever') return ent.done ? { ok: false, why: 'もう引いた' } : { ok: true, ent, lever: true };
+    if (ent.k === 'lever') {
+      if (ent.done) return { ok: false, why: 'もう引いた' };
+      // ほかの装置の「別の手」のレバー（m4 の封印石。v0.3.3）：その岩がもう砕けていたら、引けない
+      if (ent.breaks && !leverCrack(st, ent)) return { ok: false, why: '封印は、もうとけている' };
+      return { ok: true, ent, lever: true };
+    }
     if (['boulder', 'block', 'pillar', 'icepillar'].includes(ent.k)) return { ok: false, why: '重すぎて引けない', heavy: true };
     if (!PULLABLE.includes(ent.k)) return { ok: false, why: '引けない' };
     for (const o of st.objs) if (!o.gone && o !== ent && o.x === ent.x && o.y === ent.y && o.z > ent.z && !['plate', 'icicle', 'torch'].includes(o.k)) return { ok: false, why: '上に物がのっている' };
     if (unitAt(st, ent.x, ent.y)) return { ok: false, why: '上にだれかが立っている' };
     return { ok: true, ent, isU: false };
   }
+  // レバーの breaks：[x, y] の升の、ひび割れた岩・封印石（まだ砕けていないもの）
+  function leverCrack(st, lv) { const b = lv.breaks; return b ? st.objs.find(o => !o.gone && o.k === 'crack' && o.x === b[0] && o.y === b[1]) || null : null; }
   // 写しの上で、リコを stand に立たせて引いてみる（最初の1升が動くか）
   function pullTrial(st, heroId, ref, d, stand) {
     try {
@@ -544,14 +568,14 @@
       if (i === idx(st, e.x, e.y)) return { ok: false, why: '自分は運べない' };
       // 下りる升（凍った重い敵はすべりだす・飛ぶ敵は流される）
       if (!wi.slide && !wi.flyer) {
-        const dest = waftDest(st, e, wi.kind, intent.dir, waftDist(st), [sx, sy], heroId);
+        const dest = waftDest(st, e, wi.kind, intent.dir, waftD(st, intent), [sx, sy], heroId);
         if (!dest.land) return { ok: false, why: dest.why };
       }
       return res(i, { tx: e.x, ty: e.y, tz: e.z });
     }
     if (intent.k === 'pull') {
       // 引き鉤（05 2.2）：相手と一直線（間の升が1〜3）。相手はリコのほうへ最大2升。レバーは距離1〜4
-      if (!can(st, heroId, 'pull')) return { ok: false, why: u.k === 'riko' ? '引き鉤があれば、引ける' : '引けるのはリコ（引き鉤）', needHook: u.k === 'riko' };
+      if (!can(st, heroId, 'pull')) return { ok: false, why: !(st.up && st.up.hook) ? '引く道具があれば、動かせそうだ' : u.k === 'riko' ? '引き鉤があれば、引ける' : '引けるのはリコ（引き鉤）', needHook: u.k === 'riko' };
       const pi = pullInfo(st, intent.ref);
       if (!pi.ok) return pi;
       const e = pi.ent;
@@ -1033,9 +1057,37 @@
     }
   }
 
+  // ---------- 眠っている敵（v0.3.3。05 4.8） ----------
+  // まだ起きていない敵が、傷を受けるか、動かされたら、その敵の組が起きる。ここでは印をつけるだけで、
+  // 行動のあと（postCheck の rouseCheck）で、探索中なら戦いを始め、戦いの中ならその組を戦いに加える
+  function rouse(st, u) {
+    if (!u || !isFoe(u) || u.active) return;
+    st._rouse = st._rouse || [];
+    if (!st._rouse.includes(u.grp)) st._rouse.push(u.grp);
+  }
+  function rouseCheck(st, evs, credit) {
+    const list = st._rouse; delete st._rouse;
+    if (!list || !list.length || st.lost) return;
+    let note = '';
+    for (const grp of list) {
+      const left = enemies(st).filter(e => e.grp === grp && !e.ko && !e.active);
+      if (!left.length) continue;   // その組は、もう残っていない（気づく者がいない）
+      if (st.mode === 'explore') { startCombat(st, grp, evs); note = note || '戦いになる'; continue; }
+      if (grp === st.grp) { for (const e of left) e.active = true; continue; }
+      for (const e of left) e.active = true;
+      st.joined = (st.joined || []).concat([grp]);
+      evs.push({ k: 'join', grp, ids: left.map(e => e.id) });
+      const def = st.fightSay && st.fightSay[grp];
+      if (def) for (const s of def) { if (!sayOk(st, s[2])) continue; const who = speaker(st, s[0]); if (who) evs.push({ k: 'say', who, text: sayText(s, who) }); }
+      note = '戦いに加わる';
+    }
+    if (note && credit && credit.text) credit.text += '（眠っていた敵に気づかれた。' + note + '）';
+  }
+
   // ---------- 押す・吹き飛ばす ----------
   function hurt(st, u, n, why, evs, credit) {
     if (u.ko || n <= 0) return;
+    rouse(st, u);
     if (isFoe(u) && ENEMY[u.k].armor && why !== 'enemy') {
       if (!(u.flipped > 0)) {
         // drop：つらら・あおいだ物が上から落ちて当たった（05 2.1・3.2）
@@ -1071,6 +1123,7 @@
   }
   function ko(st, u, how, evs, credit) {
     if (u.ko) return;
+    rouse(st, u);
     u.ko = true; u.hp = Math.max(0, u.hp);
     if (how === 'void' || how === 'drown' || how === 'ice' || !isHero(u)) u.gone = true;
     evs.push({ k: 'ko', id: u.id, how });
@@ -1103,6 +1156,7 @@
     const slip = (isU && ent.frozen > 0) || ent.k === 'iceblock';
     const roll = ent.k === 'boulder';
     if (slip && (ent.frozenBy || ent.by) === 'sena') addWho(credit, 'sena');
+    if (isU) rouse(st, ent);   // 動かされた眠っている敵も起きる（v0.3.3）
     if (isU && !opt.noHit) hurt(st, ent, 1, opt.why || 'push', evs, credit);
     if (isU && ent.ko) return { end: 'ko', path: [[ent.x, ent.y, ent.z]], moved: 0 };
     let x = ent.x, y = ent.y, z = ent.z;
@@ -1331,17 +1385,7 @@
       if (c.frozen > 0) { n++; if (c.frozenBy === 'sena') addWho(credit, 'sena'); }
       hurt(st, c, n, 'blast', evs, credit);
     }
-    for (const o of set.cracks) {
-      o.gone = true; shattered++;
-      const out = { k: 'shatter', o: o.id, x: o.x, y: o.y, z: o.z, h: o.h || OBJ_H.crack };
-      if (o.rubble !== false) {
-        const rb = { id: 'o' + (st.seq++), k: 'rubble', x: o.x, y: o.y, z: o.z, rh: o.rh || 1, by: 'tobi' };
-        st.objs.push(rb); out.rb = clone(rb);
-      }
-      evs.push(out);
-      if (o.on) runOn(st, o.on, evs, credit);
-      if (o.label) credit.crackLabel = o.label;
-    }
+    for (const o of set.cracks) { shatterCrack(st, o, evs, credit, 'tobi'); shattered++; }
     // つらら（爆心か上下左右）が落ちる
     const icTexts = [];
     for (const o of set.icicles) {
@@ -1383,6 +1427,19 @@
     if (!tx) tx = set.center ? ENEMY[set.center.k].name + 'に発破が命中した' : '発破した';
     credit.text = tx;
     credit.blast = true;
+  }
+
+  // ひび割れた岩・封印石が砕ける（発破・レバー）。がれきは残す（rubble: false なら残さない）。岩の on を実行する
+  function shatterCrack(st, o, evs, credit, by) {
+    o.gone = true;
+    const out = { k: 'shatter', o: o.id, x: o.x, y: o.y, z: o.z, h: o.h || OBJ_H.crack };
+    if (o.rubble !== false) {
+      const rb = { id: 'o' + (st.seq++), k: 'rubble', x: o.x, y: o.y, z: o.z, rh: o.rh || 1, by: by || 'tobi' };
+      st.objs.push(rb); out.rb = clone(rb);
+    }
+    evs.push(out);
+    if (o.on) runOn(st, o.on, evs, credit);
+    if (o.label && credit) credit.crackLabel = o.label;
   }
 
   // ---------- リコ：射る・鉤縄 ----------
@@ -1447,6 +1504,9 @@
       ent.done = true;
       evs.push({ k: 'lever', o: ent.id });
       credit.text = ent.label || 'レバーを引いた';
+      // 封印石のレバー（v0.3.3）：引くと、その岩が発破で砕けたのと同じになる（岩の on も実行される。05 3.4）
+      const ck = leverCrack(st, ent);
+      if (ck) shatterCrack(st, ck, evs, credit, 'riko');
       runOn(st, ent.on, evs, credit);
       for (const s of ent.say || []) evs.push({ k: 'say', who: s[0], text: s[1] });
       return;
@@ -1488,7 +1548,7 @@
     }
     // 飛ぶ敵：2D 升まで、ぶつかるまで流される。壁・高い物にぶつかれば傷1。地図の外へ出れば飛び去る
     if (wi.flyer) {
-      const D2 = waftDist(st) * 2;
+      const D2 = waftD(st, I) * 2;
       const [dx, dy] = DIRS[dir];
       let x = ent.x, y = ent.y, end = 'stop';
       const path = [[x, y, ent.z]];
@@ -1514,7 +1574,7 @@
       credit.text = ent.ko ? name + 'は風に流されて、ぶつかって倒れた' : end === 'bump' ? name + 'は風に流されて、ぶつかった' : name + 'は風に流された';
       return;
     }
-    const D = waftDist(st);
+    const D = waftD(st, I);
     const dest = waftDest(st, ent, wi.kind, dir, D, [n.x, n.y]);
     if (!dest.land) { credit.text = 'あおげなかった（' + dest.why + '）'; return; }
     const from = [ent.x, ent.y, ent.z];
@@ -1606,7 +1666,6 @@
     const z1 = foe ? foe.z + 1 : sf.void ? o.z - 14 : sf.water ? st.h[i] : sf.z;
     evs.push({ k: 'icicle', o: o.id, x: o.x, y: o.y, z0: o.z + ICICLE_Z, z1 });
     st.stats.icicles = (st.stats.icicles || 0) + 1;
-    const sleeping = foe && !foe.active && st.mode === 'explore';
     let res = null;
     if (foe) {
       hurt(st, foe, 3, 'drop', evs, credit);
@@ -1624,8 +1683,7 @@
       } else { res = 'shatter'; evs.push({ k: 'iceShatter', x: o.x, y: o.y, z: sf.z }); }
     }
     if (res !== 'shatter' && res !== 'lost') for (const s of o.say || []) { const who = speaker(st, s[0]); if (who) evs.push({ k: 'say', who, text: sayText(s, who) }); }
-    // 眠っている敵に当たれば、その組の戦いが始まる
-    if (sleeping && st.mode === 'explore') startCombat(st, foe.grp, evs);
+    // 眠っている敵に当たれば、その組の戦いが始まる（v0.3.3 からは、ほかの手と同じく rouseCheck で。05 4.8）
     return { res, foe, name: foe ? ENEMY[foe.k].name : '' };
   }
   function icicleCaption(r) {
@@ -1642,6 +1700,7 @@
   function doFreeze(st, s, I, evs, credit, p) {
     if (I.ref && I.ref.u) {
       const t = unitById(st, I.ref.u);
+      rouse(st, t);   // 凍らされた眠っている敵も起きる（v0.3.3）
       evs.push({ k: 'act', id: s.id, verb: 'freeze', tx: t.x, ty: t.y, tz: t.z });
       evs.push({ k: 'frost', from: [s.x, s.y, s.z], to: [t.x, t.y, t.z] });
       if (t.k === 'slime') {
@@ -1761,7 +1820,10 @@
   }
 
   // ---------- 救助：見つけて、帰り道ができたら荷馬車へ ----------
-  function rescueCheck(st, evs) {
+  // 手を貸してくれる救助者（地図の npcs で guest を持つ人。m3 のトビ）は、ほかの救助される人が全員着くまで帰らない（v0.3.3。05 5.4）。
+  // 一つの行動で、ほかの人の道と自分の道が同時にひらくこともあるので、二度まわす（ほかの人が着いたあとで、もう一度見る）
+  function rescueCheck(st, evs) { rescuePass(st, evs); rescuePass(st, evs); }
+  function rescuePass(st, evs) {
     if (st.mode !== 'explore') return;
     const O = st.obj;
     for (const n of st.units) {
@@ -1792,6 +1854,13 @@
         if (dist.get(i).c < gd) { gd = dist.get(i).c; goal = i; }
       }
       if (goal === null) continue;
+      // 手を貸してくれる人は、ほかの救助される人が全員着くまで、ここで待つ（下りる道があっても）
+      if (n.guest && st.units.some(u => u !== n && !u.ko && isNpc(u) && u.rescue && !u.guest && !u.safe)) {
+        if (n.waitSay && !st.said['wait_' + n.id]) { st.said['wait_' + n.id] = 1; for (const s of n.waitSay) evs.push({ k: 'say', who: s[0] === 'self' ? n.id : s[0], text: s[1] }); }
+        n.waiting = true;
+        continue;
+      }
+      delete n.waiting;
       const pth = pathTo(st, dist, goal);
       const xyz = cellsXYZ(st, pth);
       if (xyz.length > 1) evs.push({ k: 'walk', id: n.id, path: xyz, follow: true, slow: true });
@@ -1820,6 +1889,7 @@
 
   // ---------- 行動のあと ----------
   function postCheck(st, evs, before, credit) {
+    rouseCheck(st, evs, credit);
     meetCheck(st, evs);
     if (st.mode === 'explore' && !st.lost && !evs.some(e => e.k === 'combat')) { const woke = wakeCheck(st); if (woke) startCombat(st, woke, evs); }
     if (st.mode === 'combat') {
@@ -1887,6 +1957,9 @@
     for (const h of heroes(st)) { h.ko = false; h.hp = h.mhp; h.acted = false; h.mv = h.fixed ? 0 : movOf(h); h.frozen = 0; }
     evs.push({ k: 'win', grp: st.grp, turns: st.stats.fightLen[st.grp] });
     st.flags['won' + st.grp] = true;
+    // 戦いの途中で加わった組（眠っていたところを起こされた。v0.3.3）も、この戦いで片づいた
+    for (const g of st.joined || []) { st.flags['won' + g] = true; if (st.stats.fightLen[g] === undefined) st.stats.fightLen[g] = st.stats.fightLen[st.grp]; }
+    delete st.joined;
     const def = st.winSay && st.winSay[st.grp];
     if (def) for (const s of def) { if (!sayOk(st, s[2])) continue; const who = speaker(st, s[0]); if (who && (who === 'narr' || unitById(st, who))) evs.push({ k: 'say', who, text: sayText(s, who) }); }
     st.grp = 0;
@@ -2123,11 +2196,14 @@
       for (const e of liveEnemies(st)) if (e.active) tryP({ k: 'shoot', ref: { u: e.id } });
     }
     if (vs.includes('waft')) {
+      // 大うちわを持っていれば、3升（既定）と 2升の両方をためす（v0.3.3）
+      const ds = st.up && st.up.fan ? [undefined, 2] : [undefined];
+      const tryW = (ref, dir) => { for (const d of ds) tryP(d ? { k: 'waft', ref, dir, d } : { k: 'waft', ref, dir }); };
       for (const o of st.objs) if (!o.gone && (WAFTABLE.includes(o.k) || (o.k === 'chime' && !o.rung))) {
-        if (o.k === 'chime') tryP({ k: 'waft', ref: { o: o.id } }); else for (let d = 0; d < 4; d++) tryP({ k: 'waft', ref: { o: o.id }, dir: d });
+        if (o.k === 'chime') tryP({ k: 'waft', ref: { o: o.id } }); else for (let d = 0; d < 4; d++) tryW({ o: o.id }, d);
       }
-      if (st.mode === 'combat') for (const e of active) for (let d = 0; d < 4; d++) tryP({ k: 'waft', ref: { u: e.id }, dir: d });
-      for (const h of heroes(st)) if (h.id !== heroId && !h.ko) for (let d = 0; d < 4; d++) tryP({ k: 'waft', ref: { u: h.id }, dir: d });
+      if (st.mode === 'combat') for (const e of active) for (let d = 0; d < 4; d++) tryW({ u: e.id }, d);
+      for (const h of heroes(st)) if (h.id !== heroId && !h.ko) for (let d = 0; d < 4; d++) tryW({ u: h.id }, d);
     }
     if (vs.includes('pull')) {
       for (const o of st.objs) if (!o.gone && (PULLABLE.includes(o.k) || (o.k === 'lever' && !o.done))) {
@@ -2173,8 +2249,8 @@
 
   const api = {
     DIRS, HERO, COMPANIONS, ENEMY, NPC, RANGE, OBJ_H, PUSHABLE, PULLABLE, ICICLE_Z, PULL_MAX, CHARM_FX, STUCK, movOf, speaker,
-    verbsOf, verbLabel, pullInfo, snowCost, waftInfo, waftDest, waftDist, WAFTABLE,
-    clone, idx, inside, inRange, create, surface, standZ, canStep, reach, pathTo, partyReach,
+    verbsOf, verbLabel, pullInfo, snowCost, waftInfo, waftDest, waftDist, waftD, WAFTABLE, leverCrack,
+    clone, idx, inside, inRange, create, addNewObjs, surface, standZ, canStep, reach, pathTo, partyReach,
     plan, apply, preview, options, intents, endPlayerPhase, startCombat, wakeCheck, triggersAt, objective, nextWave, runeCount,
     unitById, objById, unitAt, heroes, npcs, enemies, liveEnemies, freezeCells, pushInfo, objName, whyNot, isHero, isNpc, isFoe, fly, faceTo,
     can, heroWith, blastSet, rescueCheck, rescuees, pendingWaves, info,

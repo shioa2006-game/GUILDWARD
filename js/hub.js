@@ -374,6 +374,9 @@
       txt('見どころ', dx, yy, 16, '#ffe08a'); txt(r.features.join('・'), dx + 80, yy, 16, '#f4ecd8', 'left', 'normal'); yy += 28;
       txt('手がかり', dx, yy, 16, '#ffe08a');
       wrap(C.needText(G.prof, r), 34).forEach((l, k) => { txt(l, dx + 80, yy, 16, '#bfe0ff', 'left', 'normal'); if (k) void k; yy += 22; }); yy += 6;
+      // 同行の条件（v0.3.3。04 6.2）：いまの仲間のどれかの組が出発できないときだけ、依頼人の言葉で出す
+      const blocked = r.cond ? C.blockedPairs(G.prof, r) : [];
+      if (blocked.length) { txt('同行', dx, yy, 16, '#ffe08a'); txt(r.cond.text || '条件のある依頼', dx + 60, yy, 16, '#ffc8a0', 'left', 'normal'); yy += 26; }
       const rw = r.reward;
       txt('報酬', dx, yy, 16, '#ffe08a');
       txt(state === 'done' ? '銀貨 ' + Math.round(rw.coins / 4) + '（2回目からは少なめ。功績はなし。持ち帰った宝箱は空）' : '銀貨 ' + rw.coins + (rw.perSack ? '（＋守った米俵ひと俵ごとに ' + rw.perSack + '）' : '') + '　功績 +' + rw.merit + (rw.item ? '　' + D.ITEM[rw.item] : ''), dx + 60, yy, 16, '#ffe6a0', 'left', 'normal'); yy += 30;
@@ -385,9 +388,14 @@
         for (const c of C.pairs(G.prof, r)) {
           const key = C.pairKey(c);
           const ok = log.includes(key);
+          // 同行の条件に合わず、出発できない組は、うすく × で（数に入れない。v0.3.3）
+          const can = C.partyCheck(G.prof, r, c).ok;
           const lab = c.map(id => S.HERO[id].name).join('＋');
-          txt((ok ? '✓ ' : '・ ') + lab, xx, yy, 15, ok ? '#a8ffb0' : '#8a84a8', 'left', ok ? 'bold' : 'normal');
-          xx += lab.length * 16 + 40;
+          const wd = lab.length * 16 + 40;
+          // 仲間が4人（6組）になると一行に収まらないので、二行に折り返す（v0.3.3）
+          if (xx + wd > dx + dw + 10 && xx > dx + 120) { xx = dx + 120; yy += 22; }
+          txt((ok ? '✓ ' : can ? '・ ' : '× ') + lab, xx, yy, 15, ok ? '#a8ffb0' : can ? '#8a84a8' : '#5a5478', 'left', ok ? 'bold' : 'normal');
+          xx += wd;
         }
         yy += 28;
       }
@@ -448,6 +456,10 @@
     const slots = S.COMPANIONS.length, CW = slots >= 4 ? 210 : 250, GAP = slots >= 4 ? 12 : 20;
     const wrapN = CW < 240 ? 11 : 13;
     const unmet = C.guestUnmet(p, r);   // 同行のゲストに、まだ出会っていない（初めての m8。v0.3.2）
+    // 同行の条件（v0.3.3。04 6.2）：いまの二人で出発できるか。印は、出発できない組があるときだけ
+    const chk = !fixedNow && H.pick.length === 2 ? C.partyCheck(p, r, H.pick) : { ok: H.pick.length === 2 };
+    const anyBlocked = r.cond && C.blockedPairs(p, r).length > 0;
+    const condMark = anyBlocked ? S.COMPANIONS.filter(id => p.roster.includes(id) && C.condHelps(r, id)) : null;
     const card = (id, x, y, on, lock, fixed, note) => {
       const w = CW, h = CH;
       const col = S.HERO[id].color;
@@ -472,6 +484,8 @@
         ls.slice(0, 3).forEach((l, k) => txt(l, x + 14, y + 240 + k * 19, 14, warnNote ? '#ffb0a0' : on ? '#f4ecd8' : '#a8a0c8', 'left', 'normal'));
       }
       if (fixed) txt(fixed === 'guest' ? '同行のゲスト・選ばない' : '主人公・いつも行く', x + w / 2, y + h - 8, 13, fixed === 'guest' ? col : '#8fd45e', 'center', 'normal');
+      // 同行の条件を満たす力を持つ仲間に、小さな印（出発できない組があるときだけ。v0.3.3）
+      if (condMark && condMark.includes(id) && !fixed) txt('◎ この依頼の力', x + w / 2, y + h - 8, 13, '#ffe08a', 'center', 'normal');
     };
     // お守りの枠（同行する三人だけ）
     const charmSlot = (id, x) => {
@@ -527,19 +541,17 @@
     if (fixedNow) txt('はじめての依頼は、いまギルドで手の空いている二人が同行する（達成したあとは、だれとでも受けなおせる）', 90, ty + 78, 15, '#a8a0c8', 'left', 'normal');
     else if (locked && p.roster.length > 2) txt('この依頼で選べるのは、この二人だけ', 90, ty + 78, 15, '#a8a0c8', 'left', 'normal');
     else if (p.roster.length > 2) txt('札を押して、同行する二人を選ぶ（いま ' + H.pick.length + ' / 2 人）' + (showCharm ? '。お守りは、札の下の枠で一人に一つ' : ''), 90, ty + 78, 15, '#c8c0e0', 'left', 'normal');
-    // この二人では目的を果たせない受けなおし（v0.2 の自由編成で生じた組み合わせ）は、出発の前に知らせる
-    // 文か、持っている道具で変わる関数 (p) => 文（v0.3：大うちわ・氷晶の杖があれば渡れる、など）
-    const w0 = !fixedNow && r.replayWarn && H.pick.length === 2 && r.replayWarn[C.pairKey(H.pick)];
-    const warn = typeof w0 === 'function' ? w0(p) : w0;
-    if (warn) txt('！ ' + warn, 90, ty + 106, 16, '#ff9a80', 'left');
+    // 同行の条件に合わない二人は、出発できない（v0.3.3。v0.3.2 までの赤字の知らせ replayWarn は、これに置きかえた）
+    if (!chk.ok && H.pick.length === 2) txt('！ ' + chk.why + '（出発できない）', 90, ty + 106, 16, '#ff9a80', 'left');
+    else if (anyBlocked && chk.have !== null && chk.have !== undefined) txt('この二人で動かせる装置：' + chk.have + '（' + chk.need + ' つ要る）', 90, ty + 106, 15, '#a8ffb0', 'left', 'normal');
     button('depart', '出発！', 840, 620, 220, 56, () => {
-      if (H.pick.length !== 2) return;
+      if (H.pick.length !== 2 || !chk.ok) return;
       // 出発の並び（＝地図の開始位置・札の番号）は、選んだ順ではなく、いつも同じ順（ガルド・セナ・トビ）にする（v0.2。依頼の仕様の開始位置はこの順が前提）
       const party = S.COMPANIONS.filter(id => H.pick.includes(id));
       p.lastParty = party.slice();
       H.panel = null; H.charmFor = null;
       a.startMission(H.selReq, party);
-    }, { pulse: H.pick.length === 2 && !H.charmFor, size: 24, bg: 'rgba(60,110,50,0.95)', off: H.pick.length !== 2 });
+    }, { pulse: H.pick.length === 2 && chk.ok && !H.charmFor, size: 24, bg: 'rgba(60,110,50,0.95)', off: H.pick.length !== 2 || !chk.ok });
     button('backboard', 'もどる', 1080, 620, 120, 56, () => { H.panel = 'board'; H.charmFor = null; });
     if (H.charmFor) drawCharmPicker();
   }

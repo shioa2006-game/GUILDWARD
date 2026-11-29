@@ -112,7 +112,8 @@
   function pairImpossible(p, r) {
     const fp = (p.firstParty || {})[r.id];
     if (!p.done[r.id] || !fp) return false;
-    return !pairs(p, r).some(c => pairKey(c) !== fp);
+    // 出発できる組だけを数える（同行の条件に合わない組は、組めない。v0.3.3）
+    return !pairs(p, r).some(c => pairKey(c) !== fp && partyCheck(p, r, c).ok);
   }
 
   // ---------- ドーラの腕だめし帳 ----------
@@ -240,9 +241,53 @@
     return v;
   }
 
+  // ---------- 同行の条件（v0.3.3。04 6.2・6.4） ----------
+  // 依頼の型：A 自由編成／B 力の条件／C 物語・同行。条件（r.cond）：
+  //   { k: 'ability', any: ['push', 'blast', 'waft'], text }   … その力を持つ仲間が一人いればよい
+  //   { k: 'devices', need: N, list: [{ name, by: [力…] }], text } … その組が動かせる、異なる装置が N 以上（持ち数を足しあわせない）
+  // 力は、リコの手（射る・鉤縄・引く＝引き鉤を持っていれば）と、同行する仲間（出会ったあとのゲストもふくむ）の手。
+  // 店の品・お守りは数えない（条件にしない）
+  const VERB_NAME = { push: '押す', freeze: '凍らせる', blast: '発破', shoot: '射る', rope: '鉤縄', pull: '引く', waft: 'あおぐ' };
+  function partyCheck(p, r, pair) {
+    const out = { ok: true, why: '', have: null, need: null };
+    if (!r) return out;
+    if (!pair || pair.length !== 2) return Object.assign(out, { ok: false, why: '同行する二人を選ぶ' });
+    const bad = pair.find(id => (r.noPick || []).includes(id) || !(p.roster || []).includes(id));
+    if (bad) return Object.assign(out, { ok: false, why: 'この依頼では選べない仲間がいる' });
+    const c = r.cond;
+    if (!c) return out;
+    const goers = pair.concat(r.guest && !pair.includes(r.guest) && !guestUnmet(p, r) ? [r.guest] : []);
+    const v = verbsOf(goers, { hook: !!(p.up && p.up.hook) });   // 引き鉤は物語で必ず手に入る。ほかの道具は見ない
+    if (c.k === 'ability') {
+      const ok = c.any.some(x => v.has(x));
+      if (!ok) Object.assign(out, { ok: false, why: 'この依頼には、' + (c.who || c.any.map(x => VERB_NAME[x]).join('・') + 'の力を持つ仲間') + 'が一人要る' });
+      return out;
+    }
+    if (c.k === 'devices') {
+      const can = c.list.filter(d => d.by.some(x => v.has(x)));
+      out.have = can.length; out.need = c.need;
+      if (can.length < c.need) {
+        const miss = c.list.filter(d => !can.includes(d)).map(d => d.name + '（' + d.by.filter(x => x !== 'shoot' && x !== 'rope' && x !== 'pull').map(x => VERB_NAME[x]).join('・') + '）');
+        Object.assign(out, { ok: false, why: 'この二人で動かせる装置は ' + can.length + ' つ（' + c.need + ' つ要る）。動かせない装置：' + miss.join('・') });
+      }
+      return out;
+    }
+    return out;
+  }
+  // その仲間が、自分の力で条件にかかわれるか（「だれと行く？」の札の印）
+  function condHelps(r, id) {
+    const c = r && r.cond; if (!c) return false;
+    const mine = root.S21.verbsOf({ up: {} }, id);
+    if (c.k === 'ability') return c.any.some(x => mine.includes(x));
+    if (c.k === 'devices') return c.list.some(d => d.by.some(x => mine.includes(x)));
+    return false;
+  }
+  // いまの仲間で組める組のうち、条件に合わず出発できないもの（依頼板の条件の一行は、これがあるときだけ出す）
+  function blockedPairs(p, r) { return pairs(p, r).filter(c => !partyCheck(p, r, c).ok); }
+
   root.C21 = {
     SAVE_V, newProfile, fillProfile, migrate, chestIdsOf, rankIndex, rankInfo, nextRank, reqState, board, freshCount,
-    pairKey, fixedParty, pickable, pairs, carry, complete, shop, buy, verbsOf, guestUnmet, needText,
+    pairKey, fixedParty, pickable, pairs, carry, complete, shop, buy, verbsOf, guestUnmet, needText, partyCheck, blockedPairs, condHelps, VERB_NAME,
     stampCount, stampLive, stampInfo, pairImpossible, ledgerOpen, ledger, ledgerReady, claim, nextLedger, equipCharm, holder,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

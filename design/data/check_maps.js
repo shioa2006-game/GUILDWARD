@@ -27,7 +27,7 @@ function baseDef(id) {            // 第一章の改良：data.js の地図に�
   const d = DRAFT[id], b = D.MAPS[d.base];
   const m = clone({ id: b.id, W: b.W, H: b.H, hmap: b.hmap, tmap: b.tmap, objs: b.objs, start: b.start, enemies: b.enemies, waves: b.waves, raid: b.raid, objective: b.objective, startFight: b.startFight });
   for (const [x, y, c] of d.hmapPatch || []) { const r = m.hmap[y].split(''); r[x] = c; m.hmap[y] = r.join(''); }
-  m.objs = m.objs.filter(o => !(d.objsRemove || []).some(q => q.k === o.k && q.x === o.x && q.y === o.y)).concat(clone(d.objsAdd || []));
+  m.objs = m.objs.filter(o => !(d.objsRemove || []).some(q => q.k === o.k && q.x === o.x && q.y === o.y)).concat(clone(d.objsAdd || []).filter(o => !o.id || !m.objs.some(q => q.id === o.id)));   // v0.3.3：本体にもう入った物（id が同じ）は足さない
   return m;
 }
 function engineDef(id) {

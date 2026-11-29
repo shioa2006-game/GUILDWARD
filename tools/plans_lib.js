@@ -132,6 +132,8 @@ function botPick(st, hero, any) {
   const boss = st.units.find(u => u.boss && !u.ko);
   const allyWaft = (q) => q.intent.k === 'waft' && q.intent.ref && q.intent.ref.u && (S.unitById(st, q.intent.ref.u) || {}).team === 'h';
   const cands = BOT.candidates(st, hero).filter(q => any || ((!boss || (!(q.intent.ref && q.intent.ref.u === boss.id) && !(q.intent.k === 'blast' && Math.abs(q.intent.x - boss.x) + Math.abs(q.intent.y - boss.y) <= 1))) && !allyWaft(q)));
+  // 想定手順は、あおぐ距離2升で書いてある（08 4.1）。大うちわを持っていても、2升に切りかえて同じ手順をたどる（v0.3.3）
+  if (st.up && st.up.fan) for (let k = cands.length - 1; k >= 0; k--) if (cands[k].intent.k === 'waft' && cands[k].intent.dir !== undefined && cands[k].intent.d !== 2) cands.splice(k, 1);
   let best = null, bs = -1e18;
   for (const q of cands) { const c = S.clone(st); S.apply(c, q); const sc = BOT.evalState(c); if (sc > bs) { bs = sc; best = q; } }
   return best;

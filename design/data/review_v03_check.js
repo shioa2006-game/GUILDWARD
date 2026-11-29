@@ -38,7 +38,12 @@ const DRAFT = require('./maps_draft.js');
 const NOW = world(null);
 
 // 案(a)：手を貸してくれる人（ゲストの救助者）は、ほかの助ける人が全員着くまで歩きださない
+// v0.3.3 で、案(a)（救助の順）・地図の差分（m2 の輪・m4 のレバー）・眠っている敵の決まりが、ゲーム本体に入った。
+// そのため：案(a)の写しは、もう入っていればそのまま使う／地図の差分は、もうあれば足さない／
+// 「（現行のルール）…」の項目のうち、v0.3.2 までの不具合を確かめていた四つは、旧ルールの確認として数えない（legacy）
+const IMPL = fs.readFileSync(SIM, 'utf8').includes('function rescuePass(');
 const PATCH_A = (src) => {
+  if (src.includes('function rescuePass(')) return src;
   const a = "      if (!n.found || !n.rescue || !O.to) continue;\n";
   const head = "  function rescueCheck(st, evs) {\n    if (st.mode !== 'explore') return;\n";
   if (!src.includes(a) || !src.includes(head)) throw new Error('sim.js の形が変わった：案(a)の写しを当てられない');
@@ -50,10 +55,11 @@ const WITH_A = world(PATCH_A);
 
 const PARTY = { GS: ['riko', 'gard', 'sena'], GT: ['riko', 'gard', 'tobi'], ST: ['riko', 'sena', 'tobi'], GN: ['riko', 'gard', 'nagi'], SN: ['riko', 'sena', 'nagi'], TN: ['riko', 'tobi', 'nagi'] };
 const clone = (o) => JSON.parse(JSON.stringify(o));
-const mapWith = (id, fn) => { const s = D.MAPS[id]; const d = Object.assign({}, s, { objs: clone(s.objs) }); if (fn) fn(d); return d; };
+const mapWith = (id, fn) => { const s = D.MAPS[id]; const d = Object.assign({}, s, { objs: clone(s.objs) }); if (fn) { const n0 = d.objs.length; fn(d); d.objs = d.objs.filter((o, k) => k < n0 || !o.id || !d.objs.slice(0, n0).some(q => q.id === o.id)); } return d; };
 const N = 3, W = 2, SO = 1;   // 向き（sim.js の DIRS：0 東・1 南・2 西・3 北）
 
-let pass = 0, fail = 0;
+let pass = 0, fail = 0, old = 0;
+const legacy = (cond, label, note) => { if (IMPL) { old++; console.log('  － ' + label + '  ― v0.3.3 で直した不具合（旧ルールの確認なので、いまは数えない）'); return; } ok(cond, label, note); };
 const ok = (cond, label, note) => { if (cond) pass++; else fail++; console.log((cond ? '  ○ ' : '  × ') + label + (note ? '  ― ' + note : '')); };
 
 // 手順を通す。step = [仲間, 行動, とばす条件のフラグ]。戦いになったらボットが戦う
@@ -106,7 +112,7 @@ console.log('\n■ 2. m3 石切り場：救助の順（先に滝を凍らせる�
   const def = D.MAPS.m3;
   const early = (pk, up) => [[pk === 'GS' ? 'gard' : 'sena', { k: 'move', x: 7, y: 7 }], ['sena', { k: 'freeze', ref: { o: 'o3' } }], ['riko', { k: 'move', x: 2, y: 3 }], ['tb', { k: 'blast', x: 1, y: 6 }]];
   let r = run(NOW, def, 'GS', { rope2: true }, early('GS'), { hpb: 1 });
-  ok(!r.done, '（現行のルール）先に滝を凍らせてからトビを見つけると、トビが帰ってしまい達成できない', r.log);
+  legacy(!r.done, '（v0.3.2 のルール）先に滝を凍らせてからトビを見つけると、トビが帰ってしまい達成できない', r.log);
   r = run(WITH_A, def, 'GS', { rope2: true }, early('GS'), { hpb: 1 });
   ok(r.good && r.done, '案(a)の写し：同じ順でも、トビが発破で道をひらいてから帰る（ガルド＋セナ）', r.good ? '' : r.log);
   r = run(WITH_A, def, 'SN', { rope2: true, hook: true }, early('SN'), { hpb: 4 });
@@ -189,11 +195,11 @@ console.log('\n■ 5. 眠っている敵（まだ起きていない組）への�
   const g = S.enemies(st).find(e => e.k === 'golem');
   S.apply(st, S.plan(st, 'gard', { k: 'move', x: 7, y: 7 }));   // コウモリ（組1）との戦い
   const p = S.plan(st, 'riko', { k: 'shoot', ref: { u: g.id } });
-  ok(st.mode === 'combat' && !g.active && p.ok, '（現行のルール）組1との戦いの中で、眠っている組2（合図で起きる岩人形）を射られる');
-  if (p.ok) { const hp = g.hp; S.apply(st, p); ok(g.hp < hp && !g.active, '（現行のルール）傷は入るが、起きない（一方的に削れる）', '体力 ' + hp + ' → ' + g.hp); }
+  legacy(st.mode === 'combat' && !g.active && p.ok, '（v0.3.2 のルール）組1との戦いの中で、眠っている組2（合図で起きる岩人形）を射られる');
+  if (p.ok) { const hp = g.hp; S.apply(st, p); legacy(g.hp < hp && !g.active, '（v0.3.2 のルール）傷は入るが、起きない（一方的に削れる）', '体力 ' + hp + ' → ' + g.hp); }
   const s8 = S.create(D.MAPS.m8, { party: PARTY.GS, up: { rope2: true, hook: true, bow: true }, hpb: 3, met: true });
   let n = 0; for (const w of S.enemies(s8).filter(e => e.k === 'wolf')) { const q = S.plan(s8, 'riko', { k: 'shoot', ref: { u: w.id } }); if (q.ok) { S.apply(s8, q); if (w.ko && s8.mode === 'explore') n++; } }
-  ok(n > 0, '（現行のルール・ルール層だけ）探索中に眠っている雪狼を射ても、戦いが始まらない', '倒せた数 ' + n + '（画面では、探索中の敵は指せないので起きない）');
+  legacy(n > 0, '（v0.3.2 のルール・ルール層だけ）探索中に眠っている雪狼を射ても、戦いが始まらない', '倒せた数 ' + n + '（画面では、探索中の敵は指せないので起きない）');
 }
 
 // =====================================================================
@@ -278,6 +284,6 @@ console.log('\n■ 7. 仲間がふえたとき：地形に働きかけない仲�
   delete S.HERO.kinuX;
 }
 
-console.log('\n確認 ' + (pass + fail) + ' 項目：○ ' + pass + '　× ' + fail);
+console.log('\n確認 ' + (pass + fail) + ' 項目：○ ' + pass + '　× ' + fail + (old ? '（ほかに、旧ルールの確認 ' + old + ' 項目は数えない）' : ''));
 console.log('（○は「REVIEW_v0.3.md に書いた事実・見こみと同じ結果だった」の意味。雪玉・氷の岩人形・護衛など、まだルールにない物は確かめていない）');
 process.exit(fail ? 1 : 0);

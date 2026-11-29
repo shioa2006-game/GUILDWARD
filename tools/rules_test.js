@@ -2,6 +2,7 @@
 'use strict';
 const path = require('path');
 const S = require(path.join(__dirname, '..', 'js', 'sim.js'));
+globalThis.S21 = globalThis.S21 || S;   // campaign.js は、ブラウザと同じく S21 を見る
 require(path.join(__dirname, '..', 'js', 'data.js'));
 require(path.join(__dirname, '..', 'js', 'campaign.js'));
 const D = globalThis.D21, C = globalThis.C21;
@@ -660,7 +661,7 @@ const cost = (st, id, x, y, max) => { const r = S.reach(st, S.unitById(st, id), 
   const base = (up) => mini(['0000000', '0000000'], null, [{ id: 'c', k: 'crate', x: 5, y: 0 }], [], [[1, 0], [0, 1], [1, 1]], ['riko', 'gard', 'sena'], up);
   let st = base({});
   let p = S.plan(st, 'riko', { k: 'pull', ref: { o: 'c' } });
-  ok(!p.ok && /引き鉤があれば/.test(p.why), '引き鉤がないと引けない → ' + p.why);
+  ok(!p.ok && /引く道具があれば/.test(p.why), '引き鉤がないと引けない（v0.3.3：まだ持っていなければ、道具の名前は出さない） → ' + p.why);
   ok(!S.can(st, 'riko', 'pull'), '引き鉤がなければ「引く」はできない');
   st = base({ hook: true });
   ok(S.can(st, 'riko', 'pull') && S.verbLabel('riko', st.up) === '射る・鉤縄・引く', '引き鉤で「引く」が加わる');
@@ -765,7 +766,7 @@ const cost = (st, id, x, y, max) => { const r = S.reach(st, S.unitById(st, id), 
   const st = S.create(m, { party: ['riko', 'gard', 'sena'], up: { rope2: true } }); calm(st);
   // 引き鉤を取る前のレバー
   const p0 = S.plan(st, 'riko', { k: 'pull', ref: { o: 'lv' } });
-  ok(!p0.ok && /引き鉤があれば/.test(p0.why), 'm7：引き鉤を取る前は、レバーに「引き鉤があれば、引ける」 → ' + p0.why);
+  ok(!p0.ok && /引く道具があれば/.test(p0.why), 'm7：引き鉤を取る前は、レバーに「引く道具があれば、動かせそうだ」（v0.3.3。道具の名前はまだ出さない） → ' + p0.why);
   // 野営地の敵は、レバーを引く升 (7,2)・(8,2) では起きない。(9,2)・橋のたもと (9,3) では起きる
   const camp = m.enemies.filter(e => e.grp === 2);
   for (const [x, y] of [[7, 2], [8, 2]]) ok(!camp.some(e => S.inRange(x, y, e.x, e.y, e.wake)), 'm7：(' + x + ',' + y + ') では野営地の敵は起きない');
@@ -1116,6 +1117,194 @@ const fight = (st) => { st.mode = 'combat'; st.grp = 1; st.turn = 1; for (const 
   ok(!S.plan(st, 'sena', { k: 'freeze', x: 10, y: 3 }).ok, 'm8：氷晶の杖でも、重さの床の升には氷を置けない');
   // A の手順の升で、雪狼は起きない
   for (const [x, y] of [[4, 7], [3, 7], [3, 5], [1, 7], [0, 5]]) ok(!m.enemies.filter(e => e.k === 'wolf').some(e => S.inRange(x, y, e.x, e.y, e.wake)), 'm8：(' + x + ',' + y + ') で雪狼は起きない');
+}
+
+// =====================================================================
+// v0.3.3：設計レビュー（design/REVIEW_v0.3.md・正式な資料 04 6.2・05・06 3.3〜3.5）の直し
+// =====================================================================
+const noFoes = (st) => { for (const e of S.enemies(st)) { e.ko = true; e.gone = true; } return st; };
+const mkMap = (id, party, up, hpb) => S.create(D.MAPS[id], { party, up: up || {}, hpb: hpb || 0 });
+// ---- m2：東の庭の鉄の輪（長い鉤縄だけが、南の岸から届く。06 3.3） ----
+{
+  let st = noFoes(mkMap('m2', ['riko', 'gard', 'sena'], {}));
+  const an = S.objById(st, 'anFar');
+  ok(an && an.k === 'anchor' && an.x === 12 && an.y === 4, 'm2：東の庭 (12,4) に鉄の輪');
+  ok(!S.plan(st, 'riko', { k: 'rope', o: 'anFar' }).ok, 'm2：初回（短い鉤縄）は、南の岸から新しい輪に届かない');
+  ok(S.objById(st, 'o1').k === 'crate' && S.objById(st, 'o2').k === 'anchor' && S.objById(st, 'o4').k === 'target', 'm2：輪を足しても、ほかの物の番号（o1 木箱・o2 塔の輪・o4 的）は変わらない');
+  for (const pair of [['gard', 'tobi'], ['gard', 'nagi'], ['tobi', 'nagi']]) {
+    st = noFoes(mkMap('m2', ['riko'].concat(pair), { rope2: true }));
+    ok(!S.plan(st, pair[0], { k: 'move', x: 6, y: 7 }).ok, 'm2 ' + pair.join('+') + '：堀は歩いて渡れない');
+    const r = act(st, 'riko', { k: 'rope', o: 'anFar' });
+    ok(r.ok && S.plan(st, pair[0], { k: 'move', x: 6, y: 7 }).ok && S.plan(st, pair[1], { k: 'move', x: 6, y: 7 }).ok, 'm2 ' + pair.join('+') + '：長い鉤縄で東の庭へ。縄を伝って、二人も北の岸へ');
+  }
+  // ヒント：凍らせる仲間がいなければ、長い鉤縄の手（別の手）
+  const h0 = D.MAPS.m2.hints[0];
+  ok(h0.need === 'freeze' && h0.alt && h0.alt.need === 'rope' && h0.alt.mark === 'anFar' && h0.alt.show({ up: { rope2: true } }) && !h0.alt.show({ up: {} }), 'm2：堀のヒントに、長い鉤縄の別の手（長い鉤縄を持っているときだけ）');
+}
+// ---- m3：手を貸してくれる人は、最後に帰る（05 5.4。06 3.4） ----
+{
+  const freezeFirst = (party, up) => {
+    const st = noFoes(mkMap('m3', ['riko'].concat(party), up || { rope2: true }, 1));
+    act(st, 'sena', { k: 'freeze', ref: { o: 'o3' } });
+    const r = act(st, 'riko', { k: 'move', x: 2, y: 3 });
+    // 見つけると岩人形との戦い（ここでは敵を消してあるので、戦いのあとと同じく探索に戻して、救助の判定をもう一度）
+    if (st.mode === 'combat') { st.mode = 'explore'; const ev = []; S.rescueCheck(st, ev); r.evs = r.evs.concat(flat(ev)); }
+    return { st, r };
+  };
+  let { st, r } = freezeFirst(['gard', 'sena']);
+  const tb = S.unitById(st, 'tb');
+  ok(r.ok && tb.found && !tb.safe && tb.waiting, 'm3：先に滝を凍らせてからトビを見つけても、トビは岩棚で待つ（下りる道があっても）');
+  ok(r.evs.some(e => e.k === 'say' && e.who === 'tb' && /岩の奥の二人が先/.test(e.text)), 'm3：待つときのトビのひとこと（一度だけ）');
+  ok(r.evs.findIndex(e => e.k === 'guest') > r.evs.findIndex(e => e.k === 'say' && e.who === 'tb' && /助かったぁ/.test(e.text)), 'm3：「手を貸してくれる」は、見つけたときの会話のあと（イベントの順）');
+  r = act(st, 'tb', { k: 'blast', x: 1, y: 6 });
+  const safe = r.evs.filter(e => e.k === 'safe').map(e => e.id);
+  ok(r.ok && safe.join() === 'm1,m2,tb' && S.objective(st).done, 'm3：ひび岩を砕くと、鉱夫二人が帰り、そのあと同じ手でトビも帰る → ' + safe.join());
+  ok(!r.evs.some(e => e.k === 'say' && /岩の奥の二人が先/.test(e.text)), 'm3：待つときのひとことは、一度だけ');
+  ({ st, r } = freezeFirst(['sena', 'nagi'], { rope2: true, hook: true }));
+  act(st, 'tb', { k: 'blast', x: 1, y: 6 });
+  ok(S.objective(st).done, 'm3 セナ＋ナギ：先に滝を凍らせても達成');
+  // ガルド＋ナギ：大うちわなしで達成（あおぐ3回 → トビが (0,6) で発破。06 3.4）
+  st = noFoes(mkMap('m3', ['riko', 'gard', 'nagi'], { rope2: true, hook: true }, 4));
+  const steps3 = [['riko', { k: 'move', x: 5, y: 3 }], ['nagi', { k: 'waft', ref: { u: 'riko' }, dir: 3 }], ['riko', { k: 'rope', o: 'o2' }], ['gard', { k: 'push', ref: { o: 'o1' }, dir: 1 }],
+    ['nagi', { k: 'waft', ref: { o: 'o1' }, dir: 2 }], ['nagi', { k: 'waft', ref: { o: 'o1' }, dir: 2 }], ['nagi', { k: 'waft', ref: { o: 'o1' }, dir: 2 }], ['tb', { k: 'blast', x: 0, y: 6 }]];
+  let okAll = true; for (const [h, I] of steps3) { const q = act(st, h, I); if (!q.ok) { okAll = false; break; } if (st.mode === 'combat') { st.mode = 'explore'; S.rescueCheck(st, []); } }
+  ok(okAll && S.objective(st).done, 'm3 ガルド＋ナギ：大うちわなしで、三人とも帰せる');
+  ok(!D.req('m3').replayWarn && !D.req('m2').replayWarn && !D.req('m4').replayWarn, '依頼2〜4の赤字の知らせ（replayWarn）はなくなった（同行の条件に置きかえた）');
+}
+// ---- m4：封印石のレバー（引き鉤。06 3.5）。灯の数・目的は変えない ----
+{
+  let st = noFoes(mkMap('m4', ['riko', 'gard', 'sena'], { rope2: true }, 1));
+  const lv = S.objById(st, 'lvSeal');
+  ok(lv && lv.k === 'lever' && lv.x === 1 && lv.y === 12 && st.obj.need === 3 && st.obj.flags.length === 4, 'm4：封印石のとなり (1,12) にレバー。目的は「四つのうち三つ」のまま');
+  ok(S.objById(st, 'o7').k === 'crack' && S.objById(st, 'o5').k === 'block', 'm4：レバーを足しても、ほかの物の番号は変わらない');
+  let p = S.plan(st, 'riko', { k: 'pull', ref: { o: 'lvSeal' } });
+  ok(!p.ok && /引く道具があれば/.test(p.why), '第一章（引き鉤なし）では、レバーは動かない → ' + p.why);
+  st = noFoes(mkMap('m4', ['riko', 'gard', 'nagi'], { rope2: true, hook: true }, 4));
+  let r = act(st, 'riko', { k: 'pull', ref: { o: 'lvSeal' } });
+  const seal = S.objById(st, 'o7');
+  ok(r.ok && seal.gone && st.flags.r4 && S.runeCount(st) === 1 && r.evs.some(e => e.k === 'shatter' && e.o === 'o7'), 'm4：引き鉤でレバーを引くと、封印石が砕けて、封印石の灯（r4）がともる');
+  ok(!st.objs.some(o => o.k === 'rubble' && o.x === 2 && o.y === 12), 'm4：封印石のがれきは残らない（発破と同じ）');
+  ok(!S.plan(st, 'riko', { k: 'pull', ref: { o: 'lvSeal' } }).ok, 'm4：レバーは一度きり');
+  act(st, 'riko', { k: 'shoot', ref: { o: 'o3' } }); act(st, 'gard', { k: 'push', ref: { o: 'o5' }, dir: 2 });
+  ok(S.runeCount(st) === 3 && st.flags.runesDone, 'm4 ガルド＋ナギ：的・重さの床・レバーで、三つ（門がひらく）');
+  st = noFoes(mkMap('m4', ['riko', 'tobi', 'nagi'], { rope2: true, hook: true }, 4));
+  act(st, 'tobi', { k: 'blast', x: 2, y: 12 });
+  p = S.plan(st, 'riko', { k: 'pull', ref: { o: 'lvSeal' } });
+  ok(st.flags.r4 && !p.ok && /封印は、もうとけている/.test(p.why), 'm4：先に発破で封印石を砕いていたら、レバーは引けない → ' + p.why);
+  st = noFoes(mkMap('m4', ['riko', 'sena', 'nagi'], { rope2: true, hook: true }, 4));
+  act(st, 'riko', { k: 'shoot', ref: { o: 'o3' } }); act(st, 'sena', { k: 'freeze', ref: { o: 'o4' } }); act(st, 'riko', { k: 'pull', ref: { o: 'lvSeal' } });
+  ok(S.runeCount(st) === 3 && st.flags.runesDone, 'm4 セナ＋ナギ：氷晶の杖なしで、的・水晶・レバーの三つ');
+}
+// ---- 大うちわ：2升／3升の切りかえ（05 2.1） ----
+{
+  const m8 = (up) => noFoes(S.create(D.MAPS.m8, { party: ['riko', 'gard', 'sena'], up, hpb: 4, met: true }));
+  let st = m8({ rope2: true, hook: true });
+  ok(S.waftD(st, {}) === 2 && S.waftD(st, { d: 2 }) === 2, '大うちわがなければ、あおぐ距離は2だけ');
+  st = m8({ rope2: true, hook: true, fan: true });
+  ok(S.waftD(st, {}) === 3 && S.waftD(st, { d: 2 }) === 2, '大うちわを持てば、既定は3。d: 2 で2升');
+  let p = S.plan(st, 'nagi', { k: 'waft', ref: { o: 'c1' }, dir: 3 });
+  let pv = S.preview(st, p);
+  ok(p.ok && pv.state.objs.find(o => o.id === 'c1').y === 2 && !pv.state.objs.find(o => o.id === 'br2').down, 'm8 石B：大うちわの3升だと、木箱は重さの床を越える（見こみ）');
+  p = S.plan(st, 'nagi', { k: 'waft', ref: { o: 'c1' }, dir: 3, d: 2 });
+  pv = S.preview(st, p);
+  const r = act(st, 'nagi', { k: 'waft', ref: { o: 'c1' }, dir: 3, d: 2 });
+  const c1 = S.objById(st, 'c1');
+  ok(r.ok && c1.x === 10 && c1.y === 3 && c1.z === 5 && S.objById(st, 'br2').down, 'm8 石B：2升に切りかえれば、一あおぎで重さの床にのって、はね橋が下りる');
+  ok(pv.state.objs.find(o => o.id === 'c1').y === 3 && pv.state.objs.find(o => o.id === 'br2').down, 'm8 石B：2升の見こみと結果が同じ');
+  st = m8({ rope2: true, hook: true, fan: true });
+  const opts = S.options(st, 'nagi').filter(q => q.intent.k === 'waft' && q.intent.ref.o === 'c1');
+  ok(opts.some(q => q.intent.d === 2) && opts.some(q => q.intent.d === undefined), 'ボット・ヒント用の行動の一覧に、2升と3升の両方が出る');
+  // 飛ぶ敵：流される距離も、選んだ距離の倍
+  const fl = (d) => { const s = W(['0000000000'], null, [], [{ k: 'bat', x: 2, y: 0, wake: 99, active: true }], [[8, 0], [9, 0], [1, 0]], ['riko', 'gard', 'nagi'], { fan: true }); fight(s); const q = act(s, 'nagi', d ? { k: 'waft', ref: { u: 'e1' }, dir: 0, d } : { k: 'waft', ref: { u: 'e1' }, dir: 0 }); return q.ok ? S.unitById(s, 'e1').x : -1; };
+  ok(fl(2) === 6 && fl() === 7, '飛ぶ敵：2升なら4升、3升なら6升まで流される（ぶつかる手前まで） → ' + fl(2) + '・' + fl());
+}
+// ---- 眠っている敵：手を出されたら、その組が起きる（05 4.8） ----
+{
+  // 戦いの中で、ほかの組の眠っている敵を射る → その組が戦いに加わる
+  const two = () => { const s = mini(['0000000000', '0000000000'], null, [], [{ k: 'goblin', x: 3, y: 0, wake: 1, grp: 1 }, { k: 'goblin', x: 8, y: 1, wake: 0, grp: 2 }, { k: 'goblin', x: 9, y: 1, wake: 0, grp: 2 }], [[0, 0], [0, 1], [1, 1]]); S.startCombat(s, 1, []); return s; };
+  let st = two();
+  const p = S.plan(st, 'riko', { k: 'shoot', ref: { u: 'e2' } });
+  const pv = S.preview(st, p);
+  ok(pv.evs.some(e => e.k === 'join' && e.grp === 2) && /気づかれた/.test(pv.cap.text), '見こみに「眠っていた敵に気づかれた（戦いに加わる）」が出る → ' + pv.cap.text);
+  let r = act(st, 'riko', { k: 'shoot', ref: { u: 'e2' } });
+  ok(r.ok && S.unitById(st, 'e2').active && S.unitById(st, 'e3').active && st.mode === 'combat', '戦いの中で、眠っていた組（組2）を射ると、組2の全員が戦いに加わる');
+  ok(S.intents(st).some(it => it.id === 'e3'), '加わった敵は、次の敵の手番から動く（赤い線に出る）');
+  // 勝つと、加わった組の分も片づいたことになる
+  for (const e of S.enemies(st)) { e.ko = true; e.gone = true; }
+  const ev2 = S.endPlayerPhase(st);
+  ok(st.mode === 'explore' && st.flags.won1 && st.flags.won2 && st.stats.fightLen[2] !== undefined, '勝つと、加わった組も「片づいた」になる（印の手番の記録も）');
+  void ev2;
+  // 探索中：転がる物・発破・押すで眠っている敵に手を出すと、その組との戦いが始まる
+  st = mini(['000000', '000000'], null, [{ k: 'crate', x: 2, y: 0 }], [{ k: 'golem', x: 4, y: 0, wake: 0, grp: 2 }, { k: 'golem', x: 5, y: 1, wake: 0, grp: 2 }], [[0, 1], [1, 1], [0, 0]], ['riko', 'gard', 'tobi']);
+  r = act(st, 'tobi', { k: 'blast', x: 4, y: 0 });
+  ok(r.ok && st.mode === 'combat' && st.grp === 2 && S.unitById(st, 'e2').active, '探索中：眠っている敵を発破すると、その組との戦いが始まる（合図で起きる組も）');
+  st = mini(['000000', '000000'], null, [], [{ k: 'goblin', x: 4, y: 0, wake: 0, grp: 3 }], [[0, 1], [1, 1], [0, 0]], ['riko', 'gard', 'tobi'], { bow: true });
+  S.unitById(st, 'e1').hp = 1;
+  r = act(st, 'riko', { k: 'shoot', ref: { u: 'e1' } });
+  ok(r.ok && S.unitById(st, 'e1').ko && st.mode === 'explore', '組の全員が倒れていれば、気づく者がいないので戦いにはならない');
+  // m3：コウモリとの戦いの中で、合図で起きる岩人形を射ると、岩人形も戦いに加わる（v0.3.2 までは、一方的に削れた）
+  st = mkMap('m3', ['riko', 'gard', 'sena'], { rope2: true, bow: true }, 1);
+  act(st, 'gard', { k: 'move', x: 7, y: 7 });
+  const g = S.enemies(st).find(e => e.k === 'golem');
+  r = act(st, 'riko', { k: 'shoot', ref: { u: g.id } });
+  ok(st.mode === 'combat' && g.active && r.evs.some(e => e.k === 'join'), 'm3：戦いの中で、眠っている岩人形を射ると、岩人形も戦いに加わる');
+  // m7：眠っている射手につららを落とすと、同じ組の雪小鬼との戦いが始まる（v0.3 と同じ結果）
+  st = mkMap('m7', ['riko', 'gard', 'sena'], { rope2: true, bow: true }, 3);
+  const icC = st.objs.find(o => o.k === 'icicle' && S.unitAt(st, o.x, o.y) && S.unitAt(st, o.x, o.y).k === 'archer');
+  if (icC) {
+    const ar = S.unitAt(st, icC.x, icC.y);
+    r = act(st, 'riko', { k: 'shoot', ref: { o: icC.id } });
+    ok(r.ok && ar.ko && st.mode === 'combat' && st.grp === ar.grp, 'm7：眠っている射手につららを落とすと、射手は倒れ、同じ組との戦いが始まる（v0.3 と同じ）');
+  } else ok(false, 'm7：射手の頭上のつららが見つからない');
+}
+// ---- 同行の条件（04 6.2・6.4） ----
+{
+  const prof = (roster, up) => { const q = C.newProfile(); q.roster = roster; q.up = up || {}; return q; };
+  let q = prof(['gard', 'sena', 'tobi', 'nagi'], { rope2: true, hook: true });
+  for (const id of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8']) {
+    const r = D.req(id);
+    ok(['A', 'B', 'C'].includes(r.type), id + '：依頼の型がある（' + r.type + '）');
+    ok(C.blockedPairs(q, r).length === 0, id + '：いまの仲間4人で組める組は、どれも出発できる（物語上の固定はのぞく）');
+  }
+  const m4 = D.req('m4');
+  ok(m4.type === 'B' && m4.cond.k === 'devices' && m4.cond.need === 3, 'm4：力の条件（動かせる装置が三つ）');
+  ok(C.partyCheck(q, m4, ['gard', 'tobi']).have === 3, 'm4 ガルド＋トビ：重さの床を二人とも動かせても、一つと数える（異なる装置の数 3）');
+  ok(C.partyCheck(q, m4, ['sena', 'tobi']).have === 4, 'm4 セナ＋トビ：異なる装置の数 4');
+  q = prof(['gard', 'sena', 'tobi', 'nagi'], { rope2: true });
+  let ck = C.partyCheck(q, m4, ['gard', 'nagi']);
+  ok(!ck.ok && /2 つ/.test(ck.why) && /封印石/.test(ck.why), '（引き鉤がないとき）m4 ガルド＋ナギは出発できない。理由と、動かせない装置が出る → ' + ck.why);
+  ok(C.blockedPairs(q, m4).length === 2 && C.condHelps(m4, 'gard') && !C.condHelps(m4, 'nagi'), '出発できない組の数と、札の印（その仲間の力で動かせる装置があるか）');
+  // 店の品は数えない（大うちわ・氷晶の杖を持っていても、装置の数は変わらない）
+  q = prof(['gard', 'sena', 'tobi', 'nagi'], { rope2: true, staff: true, fan: true });
+  ok(!C.partyCheck(q, m4, ['sena', 'nagi']).ok, '店の品（氷晶の杖・大うちわ）は、同行の条件に数えない');
+  // 力の種類の条件（m9 で使う形。ここでは仮の依頼で）
+  const fake = { id: 'zz', type: 'B', cond: { k: 'ability', any: ['push', 'blast', 'waft'], who: '物を動かせる仲間' } };
+  q = prof(['gard', 'sena', 'tobi', 'nagi'], {});
+  ok(C.partyCheck(q, fake, ['sena', 'tobi']).ok && C.partyCheck(q, fake, ['sena', 'nagi']).ok, '力の種類の条件：満たす仲間が一人いれば出発できる（もう一人は自由）');
+  q.roster = ['sena', 'tobi', 'nagi', 'gard'];
+  const kinuLike = { id: 'zz', cond: { k: 'ability', any: ['freeze'], who: '凍らせる仲間' } };
+  ck = C.partyCheck(q, kinuLike, ['gard', 'tobi']);
+  ok(!ck.ok && /凍らせる仲間が一人要る/.test(ck.why), '力の種類の条件：満たさない組は出発できない → ' + ck.why);
+  // 物語上の固定（m3 のトビ）は、選べないまま
+  ck = C.partyCheck(prof(['gard', 'sena', 'tobi'], {}), D.req('m3'), ['gard', 'tobi']);
+  ok(!ck.ok, 'm3：トビ（岩棚にいる側）を選んだ組は、出発できない');
+  // m8：出会ったあとのゲストは、条件の力に入る／まだ出会っていなければ入らない
+  const g8 = { id: 'm8', guest: 'nagi', cond: { k: 'ability', any: ['waft'] } };
+  ok(C.partyCheck(prof(['gard', 'sena', 'tobi', 'nagi'], {}), g8, ['gard', 'sena']).ok && !C.partyCheck(prof(['gard', 'sena', 'tobi'], {}), g8, ['gard', 'sena']).ok, '同行のゲストは、出会ったあとだけ、条件の力に入る');
+  // 腕だめしの印③「別の二人」：出発できる組だけを数える
+  q = prof(['gard', 'sena', 'tobi', 'nagi'], { rope2: true }); q.done.m4 = { times: 1 }; q.firstParty.m4 = 'gard+sena';
+  ok(!C.pairImpossible(q, m4), '印③：出発できる別の二人がいれば「組めない」にならない');
+}
+// ---- 前の版の「依頼のつづき」に、あとから足した物を入れる（v0.3.3） ----
+{
+  for (const [id, oid] of [['m2', 'anFar'], ['m4', 'lvSeal']]) {
+    const st = mkMap(id, ['riko', 'gard', 'sena'], {});
+    st.objs = st.objs.filter(o => o.id !== oid);
+    const added = S.addNewObjs(st, D.MAPS[id]);
+    ok(added.join() === oid && S.objById(st, oid) && S.addNewObjs(st, D.MAPS[id]).length === 0, id + '：前の版の途中の保存には ' + oid + ' を足す（二度は足さない）');
+  }
+  const st = mkMap('m8', ['riko', 'gard', 'sena'], {});
+  ok(S.addNewObjs(st, D.MAPS.m8).length === 0, 'm8：足す物がなければ、何もしない');
 }
 
 console.log('pass', pass, 'fail', fail);

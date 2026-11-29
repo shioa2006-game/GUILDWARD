@@ -123,6 +123,7 @@
     const p = sv.play;
     G.req = p.req; G.sec = D.map(D.req(p.req).map);
     G.st = p.st; G.entry = p.entry || S.clone(p.st); R.rot = p.rot || 0; G.sel = p.sel || 'riko'; G.cleared = !!p.cleared;
+    for (const st of [G.st, G.entry]) S.addNewObjs(st, G.sec);
     G.stampSeen = (p.stampSeen || []).slice();
     enterPlay();
     const r = D.req(G.req);
@@ -216,6 +217,7 @@
       case 'lose': return 0.9;
       case 'found': return 0.35;
       case 'guest': return 0.6;
+      case 'join': return 0.5;
       case 'safe': return 0.5;
       case 'spawn': return 0.7;
       case 'steal': return 0.5;
@@ -360,7 +362,7 @@
         break;
       }
       case 'iceblock': A.sfx(e.made ? 'frost' : 'crack'); break;
-      case 'say': say(e.who, e.text); break;
+      case 'say': if (G.talkQ.length) { const w = e.who, t = e.text; G.talkQ.push(() => say(w, t)); } else say(e.who, e.text); break;
       case 'caption':
         G.caption = { who: e.who, text: e.text, combo: e.combo, t: 0 };
         if (e.combo) A.sfx('select', { f: 990 });
@@ -369,9 +371,22 @@
       case 'bloom': startBloom(e); break;
       case 'found': { const u = U(e.id); if (u) { popup(u.x, u.y, u.z + 3, '見つけた！', '#ffe9a0', true); u.found = true; } A.sfx('page'); break; }
       case 'guest': {
+        // 見つけた仲間が、その場から手を貸してくれる（m3 のトビ）。知らせは、見つけたときの会話を見終えてから（v0.3.3。ナギの出会いとそろえた）
         const u = U(e.id); if (u) { u.team = 'h'; u.k = 'tobi'; u.fixed = true; }
-        setBanner({ text: 'トビが手を貸してくれる', sub: '足をくじいて歩けない。その場から、発破を投げられる（札の「4」）', t: 0, life: 3.0, col: HC.tobi, prio: true });
-        A.sfx('win');
+        const id = e.id;
+        G.talkQ.push(() => {
+          const v = U(id);
+          if (v) { burst(v.x, v.y, v.z + 1, 18, '#e8d8ff', 1.8, true); popup(v.x, v.y, v.z + 3, 'トビが手を貸してくれる！', HC.tobi, true); }
+          setBanner({ text: 'トビが手を貸してくれる', sub: '足をくじいて歩けない。その場から、発破を投げられる（札の「4」）', t: 0, life: 3.0, col: HC.tobi, prio: true });
+          A.sfx('win');
+        });
+        break;
+      }
+      case 'join': {
+        // 眠っていた敵が、手を出されて気づき、いまの戦いに加わる（v0.3.3。05 4.8）
+        for (const id of e.ids || []) { const u = U(id); if (u) { u.active = true; popup(u.x, u.y, u.z + 3, '！', '#ff9a80', true); } }
+        const show = () => { G.banner = { text: '眠っていた敵が気づいた！', t: 0, life: 1.4, col: '#ff9a7a', small: true }; A.sfx('combat'); };
+        if (G.talkQ.length) G.talkQ.push(show); else show();
         break;
       }
       case 'meet': {
@@ -401,7 +416,8 @@
       case 'combat': {
         A.sfx('combat'); A.bgm(G.sec.bossMusic || (G.sec.music === 'boss' ? 'boss' : 'combat'));
         const cn = e.cancel;
-        setBanner({ text: '戦い', sub: G.firstFight ? '赤い線は「手番を終えたときの敵の動き」。手番を終えるまでは Z で何度でも戻せる' : cn ? '歩く途中で、敵に気づかれた' : '地形を使って切りぬけよう', t: 0, life: G.firstFight ? 3.4 : cn ? 2.2 : 1.4, col: '#ff8a6a', prio: G.firstFight });
+        const bn = { text: '戦い', sub: G.firstFight ? '赤い線は「手番を終えたときの敵の動き」。手番を終えるまでは Z で何度でも戻せる' : cn ? '歩く途中で、敵に気づかれた' : '地形を使って切りぬけよう', t: 0, life: G.firstFight ? 3.4 : cn ? 2.2 : 1.4, col: '#ff8a6a', prio: G.firstFight };
+        if (G.talkQ.length) G.talkQ.push(() => setBanner(bn)); else setBanner(bn);
         G.firstFight = false;
         if (cn) G.caption = { who: [cn.who], text: '「' + cn.verb + '」は取りやめ。歩く途中で敵に気づかれた（戦いの中で、もう一度ねらえる）', t: 0 };
         break;
@@ -1142,14 +1158,16 @@
     return p || S.plan(st, actor, { k: 'pull', ref, dir: want });
   }
   // あおぐ：マウスを寄せた側（運ぶ向き）を選ぶ。その向きであおげなければ、ほかの向きをためす（押すと同じ選び方）
+  function waftShort(st) { return !!(st.up && st.up.fan) && (!!G.waftShort !== !!G.keyShift); }
   function waftPlan(st, actor, ref, ent, hv) {
     const want = quadDir(st, ent, G.mouse[0] / 2, G.mouse[1] / 2);
     const valid = [];
-    for (let d = 0; d < 4; d++) { const q = S.plan(st, actor, { k: 'waft', ref, dir: d }); if (q.ok) valid.push(q); }
+    const W = (dir) => waftShort(st) ? { k: 'waft', ref, dir, d: 2 } : { k: 'waft', ref, dir };
+    for (let d = 0; d < 4; d++) { const q = S.plan(st, actor, W(d)); if (q.ok) valid.push(q); }
     hv.pushValid = valid.map(q => q.intent.dir);
     let p = valid.find(v => v.intent.dir === want);
     if (!p) for (const d of [(want + 1) % 4, (want + 3) % 4, (want + 2) % 4]) { p = valid.find(v => v.intent.dir === d); if (p) break; }
-    return p || S.plan(st, actor, { k: 'waft', ref, dir: want });
+    return p || S.plan(st, actor, W(want));
   }
   function NM(id) { return nameOf(id); }
   function deriveIntent(hv) {
@@ -1226,7 +1244,7 @@
         // 押せる仲間もいなければ、あおげない理由を出す（「ガルドがいれば」ではなく）
         if (!S.heroWith(st, 'push')) { hv.plan = wp; hv.actor = G.sel; hv.target = o; finishPlan(hv); return; }
       }
-      if (o.k === 'lever' && !S.heroWith(st, 'pull')) { hv.target = o; hv.why = o.done ? 'もう引いた' : '引き鉤があれば、引ける（いまは持っていない）'; return; }
+      if (o.k === 'lever' && !S.heroWith(st, 'pull')) { hv.target = o; hv.why = o.done ? 'もう引いた' : (o.hint0 || '引く道具があれば、動かせそうだ'); return; }
       // 戦いの中でトビを選んで押せる物を指したら、マウスを寄せた側の升で発破して、反対へ吹き飛ばす（v0.2。押す向きの選び方と同じ）
       if (need === 'push' && combat && S.can(st, actor, 'blast') && o.k !== 'pillar' && selU && !selU.acted) {
         const bp = blastPushPlan(st, actor, o, hv);
@@ -2102,6 +2120,7 @@
     const ids = partyIds();
     const selU = S.unitById(G.st, G.sel);
     if (selU && S.can(G.st, G.sel, 'pull') && G.st.mode === 'combat') button('pullMode', '⛓ 引く：' + (G.pullMode || G.keyShift ? '入' : '切') + '（Shift）', 14, 572, 250, 36, () => { G.pullMode = !G.pullMode; refresh(); }, { size: 15, bg: G.pullMode ? 'rgba(60,100,40,0.95)' : undefined });
+    if (selU && S.can(G.st, G.sel, 'waft') && G.st.up.fan) button('waftD', '🌀 あおぐ：' + (waftShort(G.st) ? '2升' : '3升') + '（Shift）', 14, 572, 250, 36, () => { G.waftShort = !G.waftShort; refresh(); }, { size: 15, bg: waftShort(G.st) ? 'rgba(120,90,20,0.95)' : undefined });
     if (selU && S.can(G.st, G.sel, 'freeze') && G.st.up.staff) button('iceMode', '❄ 氷をつくる：' + (G.iceMode || G.keyShift ? '入' : '切') + '（Shift）', 14, 572, 250, 36, () => { G.iceMode = !G.iceMode; refresh(); }, { size: 15, bg: G.iceMode ? 'rgba(40,90,130,0.95)' : undefined });
     const cw = ids.length >= 4 ? 158 : 198, step = cw + 8;
     ids.forEach((id, k) => heroCard(st, id, 14 + k * step, 622, cw, k));
@@ -2205,7 +2224,8 @@
       const u = S.unitById(st, hv.intent.id);
       lines.push([hv.why || (nameOf(hv.intent.id) + 'を選ぶ'), '#fff']);
       if (!hv.why && u) lines.push([S.HERO[u.k].role + '：' + (u.fixed ? '発破（歩けない）' : S.verbLabel(u.k, st.up)), colorOf(u.id)]);
-      if (u && u.guest && !u.safe) lines.push(['足をいためて歩けない（背負えない・縄も渡れない）。荷馬車まで歩いて下りられる道ができたら、自分で帰る', '#ffe9a0']);
+      if (u && u.guest && !u.safe && u.waiting) lines.push(['ほかの人が出られるまで、ここで手を貸してくれる（下りる道はある。みんなが荷馬車に着いたら、自分で帰る）', '#ffe9a0']);   // v0.3.3（05 5.4）
+      else if (u && u.guest && !u.safe) lines.push(['足をいためて歩けない（背負えない・縄も渡れない）。荷馬車まで歩いて下りられる道ができたら、自分で帰る（ほかの人が出られるまでは、手を貸してくれる）', '#ffe9a0']);
       else if (u && u.guest && u.safe) lines.push(['荷馬車に着いた', '#a8ffb0']);
     } else if (p && p.ok) {
       const who = p.hero;
@@ -2215,8 +2235,12 @@
       if (hv.pv && hv.pv.cap) lines.push(['▶ ' + fut(hv.pv.cap.text), '#ffe9a0']);
       const meetE = hv.pv && st.mode === 'explore' && hv.pv.evs.find(e => e.k === 'meet');
       if (meetE) lines.push([hv.meetTalk ? '▶ ' + nameOf(meetE.id) + 'に声をかける' : '！歩く途中で、' + nameOf(meetE.id) + 'に会う（そこで止まる）', '#d8f4ff']);
-      if (hv.pv && st.mode === 'explore' && hv.pv.evs.some(e => e.k === 'combat') && I.k === 'move') lines.push(['！近くの敵に気づかれ、戦いになる', '#ff9a80']);
-      else if (hv.pv && st.mode === 'explore' && hv.pv.evs.some(e => e.k === 'combat')) lines.push(['！途中で敵に気づかれ、戦いになる（' + verb + 'のは取りやめ）', '#ff9a80']);
+      const cev = hv.pv && st.mode === 'explore' && hv.pv.evs.find(e => e.k === 'combat');
+      if (cev && I.k === 'move') lines.push(['！近くの敵に気づかれ、戦いになる', '#ff9a80']);
+      else if (cev && cev.cancel) lines.push(['！途中で敵に気づかれ、戦いになる（' + verb + 'のは取りやめ）', '#ff9a80']);
+      else if (cev) lines.push(['！眠っていた敵に気づかれ、戦いになる', '#ff9a80']);
+      if (hv.pv && st.mode === 'combat' && hv.pv.evs.some(e => e.k === 'join')) lines.push(['！眠っていた敵が気づいて、この戦いに加わる', '#ff9a80']);
+      if (I.k === 'waft' && st.up.fan && I.ref && !(hv.pv && hv.pv.evs.some(e => e.k === 'chime'))) lines.push(['あおぐ距離：' + (I.d === 2 ? '2升' : '3升') + '（札の上のボタンか Shift で切りかえ）', '#f2c14e']);
       if (I.k === 'push' && (hv.pushValid || []).length > 1) lines.push(['押す向きは太い矢印。物の別の側へマウスを寄せると変わる', '#bfe0ff']);
       if ((I.k === 'push' || I.k === 'blast') && hv.pv && G.hintMark && G.hintMark.t < 30) {
         const m = G.hintMark;
@@ -2321,7 +2345,7 @@
       ['地形で倒す', '崖・谷・水のそばへ押しだすと一押しで倒せる。高い所から射ると強い'],
       ['戻す・回す', 'Z（右クリック）で一つ前に戻す（戦いは手番の中だけ）。Q・E で見る向きを回す。ホイール・右ドラッグで見わたす'],
       ['依頼を終える', '目的を果たすと「依頼達成」。右上の「ギルドへ帰る」で帰還。寄り道してから帰ってもいい'],
-      ['あおぐ（ナギ）', 'ナギを選んで、となりの軽い物・軽い敵・仲間を指すと、反対側へ2升運ぶ（2段上まで・谷も越える）。重い物とナギ自身は運べない。仲間を選ぶときは、札か Tab'],
+      ['あおぐ（ナギ）', 'となりの軽い物・敵・仲間を指すと、反対側へ2升運ぶ（2段上・谷ごしも）。重い物とナギは運べない。仲間を選ぶのは札か Tab。大うちわなら3升（札の上のボタンか Shift で2升）'],
       ['引き鉤（第二章）', '手に入れると、リコは一直線に並んだ軽い物・軽い敵を手もとへ引ける（距離4まで・2段上まで）。レバーも引ける。戦いの中で敵を引くときは、札の上の「引く」を入れる（または Shift）'],
       ['困ったら', 'H でヒント（場所に光る印が出る）。やり直しはメニュー（Esc）。氷晶の杖を持つセナは、札の上の「氷をつくる」を入れる（または Shift を押しながら）と、床を押して氷をつくれる'],
     ];
@@ -2378,7 +2402,7 @@
     y += 96;
     button('sound', '音：' + (G.opt.on ? 'あり' : 'なし'), bx, y, 180, 44, toggleSound);
     txt('マウスで遊ぶ。キーボードも使える（遊んでいる間に ？ で操作の一覧）', 114, 690, 15, '#a8a0c8', 'left', 'normal');
-    txt('BEYOND ONE PROMPT 02　v0.3.2', 1260, 700, 14, '#8a84a8', 'right', 'normal');
+    txt('BEYOND ONE PROMPT 02　v0.3.3', 1260, 700, 14, '#8a84a8', 'right', 'normal');
   }
   let titleDirty = false;
   function resumeSave(sv) {
