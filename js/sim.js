@@ -31,19 +31,26 @@
     wolf: { name: '雪狼', hp: 3, mov: 5, atk: 2, range: 1, snow: true, climb: 2, pack: 1 },
     // 第二章（v0.4）：氷の岩人形。凍らない（iceBody）・重い。倒れると氷のかたまりが残る（05 4.4）
     icegolem: { name: '氷の岩人形', hp: 8, mov: 2, atk: 3, range: 1, heavy: true, iceBody: true },
+    // 第二章（v0.5）：雪喰い大猪（05 4.6）。凍った毛皮（armor：甲羅と同じ）・重い・大きい。「ねらう」と「突進」を一手番ずつ交互に（charge：突進の傷）
+    // atk は牙ではらう傷。風鳴り石を三つ鳴らすと毛皮の霜がはがれる（furOff。以後、毛皮は効かない）
+    boar: { name: '雪喰い大猪', hp: 30, mov: 2, atk: 2, range: 1, heavy: true, armor: true, big: true, charge: 4 },
   };
   // お守りの効果（一人に一つ。新しい働きかけは持たせない）。名前と手に入れ方は data.js の CHARMS
   // c_scarf：毛皮の襟巻（深い雪でも歩数がかさまない。v0.4）
-  const CHARM_FX = { c_plate: { hp: 2 }, c_tag: { endure: 1 }, c_tabi: { mov: 1 }, c_hawk: { range: 1 }, c_scarf: { snowOk: 1 } };
+  const CHARM_FX = { c_plate: { hp: 2 }, c_tag: { endure: 1 }, c_tabi: { mov: 1 }, c_hawk: { range: 1 }, c_scarf: { snowOk: 1 },
+    // 第二章（v0.5）：c_fang 狼の牙の首かざり（となりに仲間がいるとき、与える傷+1）／c_feather 風切り羽（移動+1・飛びおりられる段差 2→3）
+    c_fang: { fang: 1 }, c_feather: { mov: 1, jump: 3 } };
   // 行き場がなくなった敵が逃げるまでの手番（盗っ人だけ長い。05 1.4）
   const STUCK = { normal: 2, raid: 4 };
   const NPC = {
     miner: { name: '鉱夫' }, tobi: { name: 'トビ' }, kid: { name: '子ども' },
   };
+  // 護衛される人の数値（v0.5。05 5.1・08 の幅：体力 5〜8、移動 2〜3）。地図の npcs の hp・mov で依頼ごとに変えられる
+  const ESCORT = { hp: 6, mov: 2 };
   const RANGE = { shoot: 5, rope: 5, rope2: 8, freeze: 4, blast: 4 };
-  const OBJ_H = { crate: 1, block: 1, iceblock: 1, beam: 1, boulder: 1, snowball: 1, rubble: 1, pillar: 3, door: 3, statue: 2, crack: 2, crystal: 2, deco: 2, wagon: 2, lantern: 2, lever: 2, chime: 2 };
+  const OBJ_H = { crate: 1, block: 1, iceblock: 1, beam: 1, boulder: 1, snowball: 1, rubble: 1, pillar: 3, door: 3, statue: 2, crack: 2, crystal: 2, deco: 2, wagon: 2, lantern: 2, lever: 2, chime: 2, icepillar: 3 };
   const TOPS = ['crate', 'block', 'iceblock', 'beam', 'rubble'];          // 上に立てる物（雪の山は rubble の snow）
-  const BLOCKS = ['pillar', 'boulder', 'snowball', 'door', 'statue', 'crack', 'crystal', 'deco', 'wagon', 'lantern', 'lever', 'chime']; // ふさぐ物
+  const BLOCKS = ['pillar', 'boulder', 'snowball', 'door', 'statue', 'crack', 'crystal', 'deco', 'wagon', 'lantern', 'lever', 'chime', 'icepillar']; // ふさぐ物（氷の柱は v0.5）
   const PUSHABLE = ['crate', 'block', 'iceblock', 'boulder', 'snowball'];
   // 転がる物（ぶつかるまで転がる。1升以上転がってから当たると傷。05 1.3）。雪玉は v0.4（05 3.3）
   const ROLLERS = ['boulder', 'snowball'];
@@ -138,6 +145,8 @@
       if (fx.endure) u.tag = 1;          // 身がわりの木札：依頼ごとに一度だけ、倒れる傷を体力1でこらえる
       if (fx.range) u.rangeUp = fx.range; // 鷹の目の羽かざり：射る・凍らせる・発破の届く距離+1
       if (fx.snowOk) u.snowOk = 1;        // 毛皮の襟巻：深い雪でも歩数がかさまない（v0.4）
+      if (fx.fang) u.fang = 1;            // 狼の牙の首かざり（v0.5）
+      if (fx.jump) u.jump = fx.jump;      // 風切り羽：飛びおりられる段差（v0.5）
       st.units.push(u);
     });
     // 同行のゲスト：選んだ二人に加えて、その仲間が4人目として出る（ふつうに歩ける。v0.3）
@@ -154,6 +163,8 @@
       if (fx.endure) u.tag = 1;
       if (fx.range) u.rangeUp = fx.range;
       if (fx.snowOk) u.snowOk = 1;
+      if (fx.fang) u.fang = 1;
+      if (fx.jump) u.jump = fx.jump;
       if (meet) {
         // まだ仲間でない：選べない・動かない・働きかけの相手にならない（救助の人とも別。rescue なし）
         Object.assign(u, { team: 'n', meet: true, guestHero: false, rescue: false, found: false, safe: false, acted: true, mv: 0 });
@@ -162,10 +173,23 @@
       st.units.push(u);
     }
     for (const n of def.npcs || []) {
-      st.units.push({ id: n.id, k: n.k, team: 'n', x: n.x, y: n.y, z: 0, hp: 9, mhp: 9, mv: 0, acted: true, frozen: 0, ko: false, face: n.face === undefined ? 1 : n.face, name: n.name || (NPC[n.k] || {}).name, guest: n.guest || null, found: !!n.found, safe: false, rescue: n.rescue !== false, foundSay: n.foundSay || null, safeSay: n.safeSay || null, onFound: n.onFound || null, sit: !!n.sit, waitSay: n.waitSay || null });
+      // 護衛される人（v0.5。05 5.1）：体力6・移動2。見つかったあと、戦いの中では敵の手番のあとに荷馬車へ2升ずつ歩く
+      const esc = !!n.escort, nhp = esc ? (n.hp || ESCORT.hp) : 9;
+      const nu = { id: n.id, k: n.k, team: 'n', x: n.x, y: n.y, z: 0, hp: nhp, mhp: nhp, mv: 0, acted: true, frozen: 0, ko: false, face: n.face === undefined ? 1 : n.face, name: n.name || (NPC[n.k] || {}).name, guest: n.guest || null, found: !!n.found, safe: false, rescue: n.rescue !== false, foundSay: n.foundSay || null, safeSay: n.safeSay || null, onFound: n.onFound || null, sit: !!n.sit, waitSay: n.waitSay || null };
+      if (esc) Object.assign(nu, { escort: true, mov: n.mov || ESCORT.mov, hurtSay: n.hurtSay || null });
+      st.units.push(nu);
     }
     let n = 1;
-    for (const e of def.enemies || []) st.units.push(makeEnemy(st, e, 'e' + (n++)));
+    // 合図で起きる組（hide。v0.5。05 4.8 の3）：合図まで地図に出さない。升には、ねぐらの印だけを置く
+    const hidden = [];
+    for (const e of def.enemies || []) {
+      const u = makeEnemy(st, e, 'e' + (n++));
+      if (!e.hide) { st.units.push(u); continue; }
+      hidden.push(u);
+      const i = idx(st, e.x, e.y);
+      st.objs.push({ id: 'den_' + u.id, k: 'den', x: e.x, y: e.y, z: st.t[i] === 'v' ? 0 : st.h[i], grp: u.grp, foe: e.k });
+    }
+    if (hidden.length) st.hidden = hidden;
     st.eseq = n;
     st.base = def.base;
     for (const u of st.units) placeZ(st, u, def);
@@ -180,6 +204,13 @@
     // v0.4：一度だけのひとこと。growSay 雪玉がはじめて大きくなった／stopSay 小さい雪玉が止められた／sinkSay はじめて物を沈めた／
     // iceRunSay セナの氷の上を、物が奥まですべった／stoneSay すべってきた物が飛び石の上で止まった／koSay { '敵:倒れ方': 台詞 }
     for (const k of ['growSay', 'stopSay', 'sinkSay', 'iceRunSay', 'stoneSay', 'koSay']) st[k] = clone(def[k] || null);
+    // v0.5（m12）：shortcuts 近道（{ id, box:[x,y], fall, crack }）／openSay 探索中にはじめて近道をひらいた／climbSay 狼が近道をのぼってきた／
+    // escortDoneSay 二人とも着いた／escortFleeText 戦いの途中で着いたときの字幕／rollSayN 大岩で何体倒したら rollSay（既定3）
+    for (const k of ['shortcuts', 'openSay', 'climbSay', 'escortDoneSay', 'escortFleeText', 'rollSayN']) if (def[k] !== undefined) st[k] = clone(def[k]);
+    // v0.5（m14）：furRunes 風鳴り石で毛皮がはがれる／halfSay 強敵の体力が半分を切った／bossFallSay くぼ地へ落ちた／aimSay はじめてねらいを定めた（二度目は aim2Say）
+    for (const k of ['furRunes', 'halfSay', 'bossFallSay', 'aimSay', 'aim2Say']) if (def[k] !== undefined) st[k] = clone(def[k]);
+    // v0.5（m13）：fallSay { 敵の種類: 台詞 } はじめて段から落ちた（生きている）／tripleSay 二度落ちたあと谷へ／clearSay 依頼を達成した
+    for (const k of ['fallSay', 'tripleSay', 'clearSay']) if (def[k] !== undefined) st[k] = clone(def[k]);
     st.drains = clone(def.drains || []);
     st.waves = clone(def.waves || []);
     st.raid = def.raid ? { cells: clone(def.raid.cells), sacks: def.raid.sacks, max: def.raid.sacks } : null;
@@ -274,7 +305,8 @@
     if (u && isFoe(u) && ENEMY[u.k] && ENEMY[u.k].heavy) return dz <= 1 && dz >= -1;
     // 雪狼は、段を2段のぼれる（下りも2段。05 4.3）
     if (u && isFoe(u) && ENEMY[u.k] && ENEMY[u.k].climb) return dz <= ENEMY[u.k].climb && dz >= -ENEMY[u.k].climb;
-    return dz <= 1 && dz >= -2;
+    // 飛びおりは2段まで（風切り羽を持たせた仲間は3段。v0.5）
+    return dz <= 1 && dz >= -((u && u.jump) || 2);
   }
   function linkFrom(st, x, y, u) {
     const out = [];
@@ -313,7 +345,7 @@
         const nc = cd.c + (isLink ? cost : cost * snowCost(st, u, nx, ny));
         if (nc > max) continue;
         if (dist.has(ni) && dist.get(ni).c <= nc) continue;
-        const tmp = { x: cx, y: cy, z: cd.z, k: u.k, team: u.team, frozen: u.frozen, guest: u.guest };
+        const tmp = { x: cx, y: cy, z: cd.z, k: u.k, team: u.team, frozen: u.frozen, guest: u.guest, jump: u.jump };
         if (isLink) {
           if (!surface(st, nx, ny).stand) continue;
         } else if (!canStep(st, tmp, cx, cy, nx, ny)) continue;
@@ -518,11 +550,13 @@
       if (!combat && i !== idx(st, u.x, u.y)) { const o = unitAt(st, x, y, u); if (o && isNpc(o)) return false; }
       return surface(st, x, y).stand;
     };
+    // 探索中は、見つけると戦いが始まる人（onFound。m12 のロウ）のとなりに立つ升を、ほかに升があれば選ばない（v0.5）
+    const trap = (i) => !combat && foundTrap(st, i % st.W, (i / st.W) | 0) ? 50 : 0;
     const pick = (cands, score) => {
       let best = null, bs = 1e9;
       for (const i of cands) {
         if (!dist.has(i) || !okStand(i)) continue;
-        const s = dist.get(i).c + (score ? score(i) : 0);
+        const s = dist.get(i).c + (score ? score(i) : 0) + trap(i);
         if (s < bs) { bs = s; best = i; }
       }
       return best;
@@ -608,7 +642,7 @@
           if (!dist.has(i) || !okStand(i)) continue;
           if (e.z > dist.get(i).z + 2) { why = why || '高すぎて届かない（引けるのは2段上まで）'; continue; }
           // 探索中は、眠っている敵を起こさない升を先に選ぶ（歩数が同じくらいなら）
-          const c = dist.get(i).c + (!combat && wakeCheck(st, sx, sy) ? 50 : 0);
+          const c = dist.get(i).c + (!combat && wakeCheck(st, sx, sy) ? 50 : 0) + trap(i);
           if (!bd || c < bd.c) bd = { i, d, c };
         }
         if (!bd) continue;
@@ -737,6 +771,11 @@
     return { ok: false, why: '?' };
   }
 
+  // (x, y) に立つと、まだ見つけていない人のうち、見つけると戦いが始まる人（onFound）を見つけてしまうか（v0.5）
+  function foundTrap(st, x, y) {
+    const z = surface(st, x, y).z;
+    return st.units.some(n => isNpc(n) && !n.found && !n.ko && !n.meet && n.onFound && Math.abs(n.x - x) + Math.abs(n.y - y) <= 1 && Math.abs(n.z - z) <= 2);
+  }
   function whyNot(st, u, x, y, combat) {
     whyNot.at = null;
     const s = surface(st, x, y);
@@ -770,7 +809,8 @@
     if (n.wall) return '壁にさえぎられて行けない';
     const dz = n.z - a.z;
     if (dz >= 2) return '段差が高い（' + dz + '段）。のぼれるのは1段まで';
-    if (dz <= -3) return '下りるには高すぎる（' + (-dz) + '段）。飛びおりられるのは2段まで';
+    const jp = (u && u.jump) || 2;
+    if (dz <= -(jp + 1)) return '下りるには高すぎる（' + (-dz) + '段）。飛びおりられるのは' + jp + '段まで';
     return 'いまは行く道がない';
   }
 
@@ -799,13 +839,14 @@
 
   // 爆風が届くもの（中心と、上下左右。大玉ならさらに外まで押す）
   function blastSet(st, tx, ty) {
-    const out = { center: null, cracks: [], push: [], icicles: [], snow: [], any: false };
+    const out = { center: null, cracks: [], push: [], icicles: [], snow: [], pillars: [], any: false };
     const cu = unitAt(st, tx, ty);
     if (cu && isFoe(cu)) { out.center = cu; out.any = true; }
     const cells = [[tx, ty, -1]].concat(DIRS.map(([dx, dy], d) => [tx + dx, ty + dy, d]));
     for (const [x, y, d] of cells) {
       if (!inside(st, x, y)) continue;
       for (const o of st.objs) if (!o.gone && o.k === 'crack' && o.x === x && o.y === y) { out.cracks.push(o); out.any = true; }
+      for (const o of st.objs) if (!o.gone && o.k === 'icepillar' && o.x === x && o.y === y) { out.pillars.push(o); out.any = true; }   // 氷の柱（v0.5）
       // つらら：爆心か上下左右なら落ちる（下に仲間がいれば落とさない）。深い雪は飛んで土になる（v0.3）
       for (const o of st.objs) if (!o.gone && o.k === 'icicle' && o.x === x && o.y === y) { const un = unitAt(st, x, y); if (!un || isFoe(un)) { out.icicles.push(o); out.any = true; } }
       // 雪だけでは「何か起きる」に数えない（ほかの物を吹き飛ばすついでに、雪も飛ぶ）
@@ -946,7 +987,8 @@
     const trail = path.slice(0, -1).reverse();
     const goals = [];
     const nearMap = reach(st, lead, { ignoreUnits: true, max: 3, noLinks: true });
-    const free = (i) => !taken.has(i) && surface(st, i % W, (i / W) | 0).stand;
+    // ついてくる仲間は、見つけると戦いが始まる人のとなりには止まらない（声をかけるのは、選んだ一人。v0.5）
+    const free = (i) => !taken.has(i) && surface(st, i % W, (i / W) | 0).stand && !foundTrap(st, i % W, (i / W) | 0);
     for (const i of trail) { if (goals.length >= others.length) break; if (nearMap.has(i) && free(i)) { goals.push(i); taken.add(i); } }
     if (goals.length < others.length) {
       const near = [...nearMap.entries()].sort((a, b) => a[1].c - b[1].c);
@@ -1028,7 +1070,42 @@
     }
     return 0;
   }
+  // 合図で起きる組（v0.5。05 4.8 の3）：ねぐらの升に起きあがる（ふさがっていたら、いちばん近い空いた升）
+  function revealHidden(st, grp, evs) {
+    if (!st.hidden || !st.hidden.length) return;
+    const rise = st.hidden.filter(u => u.grp === grp);
+    if (!rise.length) return;
+    st.hidden = st.hidden.filter(u => u.grp !== grp);
+    if (!st.hidden.length) delete st.hidden;
+    const out = [];
+    const free = (x, y) => inside(st, x, y) && surface(st, x, y).stand && !unitAt(st, x, y);
+    for (const u of rise) {
+      const den = st.objs.find(o => o.k === 'den' && o.id === 'den_' + u.id);
+      if (den) den.gone = true;
+      let x = u.x, y = u.y;
+      if (!free(x, y)) {
+        const z0 = st.h[idx(st, x, y)];
+        let best = null;
+        for (let r = 1; r <= 6 && !best; r++) {
+          const cands = [];
+          for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+            if (Math.abs(dx) + Math.abs(dy) !== r || !free(u.x + dx, u.y + dy)) continue;
+            cands.push([u.x + dx, u.y + dy, Math.abs(surface(st, u.x + dx, u.y + dy).z - z0)]);
+          }
+          cands.sort((a, b) => a[2] - b[2] || a[1] - b[1] || a[0] - b[0]);
+          best = cands[0] || null;
+        }
+        if (!best) continue;
+        x = best[0]; y = best[1];
+      }
+      u.x = x; u.y = y; u.active = true;
+      st.units.push(u); placeZ(st, u);
+      out.push(clone(u));
+    }
+    if (out.length) evs.push({ k: 'spawn', units: out, text: '', den: true });
+  }
   function startCombat(st, grp, evs) {
+    revealHidden(st, grp, evs);
     for (const e of enemies(st)) if (e.grp === grp && !e.ko) e.active = true;
     st.mode = 'combat'; st.turn = 1; st.grp = grp;
     st.stats.fights++;
@@ -1056,6 +1133,10 @@
     // ifMeet：true なら、まだ同行のゲストに出会っていない間だけ／false なら、出会ったあと（受けなおしで、はじめからいるときも）だけ（v0.3.2）
     if (c.ifMeet !== undefined && !!meetPending(st) !== c.ifMeet) return false;
     if (c.ifObj) { const o = objById(st, c.ifObj); if (!o || o.gone) return false; }
+    // ifFound：その人をもう見つけている（v0.5。m12 のロウ）
+    if (c.ifFound) { const u = unitById(st, c.ifFound); if (!u || !u.found) return false; }
+    // ifTool：その道具を持っている（v0.5。戦いのヒント）
+    if (c.ifTool && !(st.up && st.up[c.ifTool])) return false;
     if (c.ifDown && !(objById(st, c.ifDown) || {}).down) return false;
     if (c.ifUp && (objById(st, c.ifUp) || {}).down) return false;
     if (c.ifNotReach) { const i = idx(st, c.ifNotReach[0], c.ifNotReach[1]); if (partyReach(st).has(i)) return false; }
@@ -1141,13 +1222,15 @@
   function hurt(st, u, n, why, evs, credit) {
     if (u.ko || n <= 0) return;
     rouse(st, u);
-    if (isFoe(u) && ENEMY[u.k].armor && why !== 'enemy') {
+    // 甲羅・凍った毛皮（v0.5：大猪の突進の傷 PIERCE は毛皮を通る。突進のすきは突進の処理で作る）
+    if (isFoe(u) && ENEMY[u.k].armor && why !== 'enemy' && !PIERCE.includes(why)) {
+      const fur = !u.furOff;   // 風鳴り石で霜がはがれた大猪は、毛皮が効かない（すきの決まりは同じ）
       if (!(u.flipped > 0)) {
         // drop：つらら・あおいだ物が上から落ちて当たった（05 2.1・3.2）
-        if (why === 'fall' || why === 'crush' || why === 'rock' || why === 'drop') { flip(st, u, evs, credit); n = 2; }
+        if (why === 'fall' || why === 'crush' || why === 'rock' || why === 'drop') { flip(st, u, evs, credit); if (fur) n = 2; }
         // 甲羅のすきまに刺さる高所の矢は、傷1に固定（05 1.2。風切りの弓で2）
-        else if (why === 'arrowHigh') { if (credit) credit.gap = true; n = 1 + (st.up.bow2 ? 1 : 0); }
-        else { evs.push({ k: 'clang', id: u.id }); if (credit) credit.clang = (credit.clang || 0) + 1; return; }
+        else if (fur && why === 'arrowHigh') { if (credit) credit.gap = true; n = 1 + (st.up.bow2 ? 1 : 0); }
+        else if (fur) { evs.push({ k: 'clang', id: u.id }); if (credit) credit.clang = (credit.clang || 0) + 1; return; }
       } else if (why !== 'fall') n += 1; // ひっくり返ったお腹は、やわらかい（重ねても、すきは延びない）
     }
     // 身がわりの木札：倒れる傷を、依頼ごとに一度だけ体力1でこらえる
@@ -1158,18 +1241,37 @@
     }
     u.hp -= n;
     evs.push({ k: 'dmg', id: u.id, n, why, hp: Math.max(0, u.hp) });
+    // 護衛される人が傷を受けた（v0.5。m12 の9章）：ひとこと（一度だけ）と字幕。印①（一度も傷を受けない）のために数える
+    if (u.escort) {
+      st.stats.escortHurt = (st.stats.escortHurt || 0) + 1;
+      if (u.hp > 0) {
+        if (u.hurtSay && !st.said['hurt_' + u.id]) { st.said['hurt_' + u.id] = 1; for (const s of u.hurtSay) evs.push({ k: 'say', who: s[0] === 'self' ? u.id : s[0], text: s[1] }); }
+        evs.push({ k: 'caption', who: [], text: u.name + 'が傷を受けた（体力 ' + u.hp + '）。倒れると失敗', warn: true });
+      }
+    }
+    // 段から落ちた回数（v0.5：m13 の三段落とし・m14 の印①）
+    if (isFoe(u) && (why === 'fall' || why === 'chargeFall')) {
+      u.falls = (u.falls || 0) + 1;
+      if (u.boss) st.stats.bossFall = true;
+      if (u.hp > 0 && st.fallSay && st.fallSay[u.k] && !st.said['fall_' + u.k]) { st.said['fall_' + u.k] = 1; sayLines(st, st.fallSay[u.k], evs); }
+    }
+    // 強敵の体力が半分を切った（一度だけ。m14 の語り）／くぼ地へ落ちた（一度だけ）
+    if (u.boss && u.hp > 0 && u.hp * 2 < u.mhp && st.halfSay && !st.said.half) { st.said.half = 1; sayLines(st, st.halfSay, evs); }
+    if (u.boss && u.hp > 0 && (why === 'fall' || why === 'chargeFall') && st.bossFallSay && !st.said.bossFall) { st.said.bossFall = 1; sayLines(st, st.bossFallSay, evs); }
     if (u.hp <= 0) ko(st, u, why, evs, credit);
   }
+  // 大猪の突進で受ける傷（毛皮を通る。05 4.6）：氷の柱 pillar・大岩など chargeHit・木箱など chargeCrash・すべり落ち chargeFall・置き発破を踏む stepbomb
+  const PIERCE = ['pillar', 'chargeHit', 'chargeCrash', 'chargeFall', 'stepbomb'];
   // すき：次の自分の手番の終わりまで（05 1.1）。flipped は「残りの自分の手番の数」。
   // 自分の手番にできたら 2（直後の敵の手番は休み、次の自分の手番の終わりまで）。敵の手番にできたら 1
   function flip(st, u, evs, credit) {
     u.flipped = st.phase === 'enemy' ? 1 : 2; u.frozen = 0;
     const ev = { k: 'flip', id: u.id, left: u.flipped };
     evs.push(ev);
-    if (credit) credit.flip = true;
+    if (credit) { credit.flip = true; if (u.k === 'boar') credit.flipBoar = true; }
     if (!st.said.flip1) {
       st.said.flip1 = 1;
-      ev.first = true;      // 画面では、はじめてのすきに「次の手番の終わりまで、お腹が出ている」を大きく出す
+      ev.first = true;      // 画面では、はじめてのすきに「次の手番の終わりまで、お腹が出ている」（大猪は「毛皮がゆるんでいる」）を大きく出す
       if (credit) credit.firstFlip = true;
       for (const s of st.flipSay || []) { const who = speaker(st, s[0]); if (who) evs.push({ k: 'say', who, text: sayText(s, who) }); }
     }
@@ -1197,11 +1299,20 @@
       if (u.boss) st.stats.bossTurn = st.turn;
       const ks = st.koSay && st.koSay[u.k + ':' + how];
       if (ks && !st.said['ko_' + u.k + how]) { st.said['ko_' + u.k + how] = 1; sayLines(st, ks, evs); }
+      // 二度落ちたあと、谷へ（三段落とし。m13。一度だけ）
+      if (how === 'void' && (u.falls || 0) >= 2 && st.tripleSay && !st.said.triple) { st.said.triple = 1; sayLines(st, st.tripleSay, evs); }
     } else if (isHero(u)) st.stats.downs = (st.stats.downs || 0) + 1;
     if (isFoe(u) && credit) {
       credit.kills++;
       st.stats.kills[credit.who[0]] = (st.stats.kills[credit.who[0]] || 0) + 1;
     }
+  }
+  // 狼の牙の首かざり（v0.5。03 の表）：働きかけた本人（credit.who[0]）のとなりに仲間がいれば、その人が直接与える傷+1
+  // （矢・発破の爆心・押す・霜。落下・転がる物・上から落ちる物の傷にはつかない）
+  function fangBonus(st, credit) {
+    const a = credit && credit.who && unitById(st, credit.who[0]);
+    if (!a || !a.fang || a.ko) return 0;
+    return heroes(st).some(h => h !== a && !h.ko && Math.abs(h.x - a.x) + Math.abs(h.y - a.y) === 1) ? 1 : 0;
   }
   function fallDmg(drop) { return drop >= 4 ? 99 : drop === 3 ? 3 : drop === 2 ? 1 : 0; }
 
@@ -1267,7 +1378,7 @@
     if (slip && (ent.frozenBy || ent.by) === 'sena') addWho(credit, 'sena');
     if (isU) rouse(st, ent);   // 動かされた眠っている敵も起きる（v0.3.3）
     // 熊の籠手（v0.4。05 2.4）：ガルドが押す傷は 1→2（連ね押しの先の敵にも）
-    if (isU && !opt.noHit) hurt(st, ent, !opt.why && st.up.gauntlet2 ? 2 : 1, opt.why || 'push', evs, credit);
+    if (isU && !opt.noHit) hurt(st, ent, (!opt.why && st.up.gauntlet2 ? 2 : 1) + (!opt.why ? fangBonus(st, credit) : 0), opt.why || 'push', evs, credit);
     if (isU && ent.ko) return { end: 'ko', path: [[ent.x, ent.y, ent.z]], moved: 0 };
     let x = ent.x, y = ent.y, z = ent.z;
     const path = [[x, y, z]];
@@ -1320,8 +1431,9 @@
           if (roll && isFoe(occ) && pushes >= 1) {
             const h0 = evs.length, wasFlipped = occ.flipped > 0;
             const dmg = snowball ? SNOW_DMG[ent.sz || 1] : 3;
-            rollDmg = dmg;
+            const hp0 = occ.hp;
             hurt(st, occ, dmg, 'crush', evs, credit); crushed++;
+            rollDmg = Math.max(0, hp0 - Math.max(0, occ.hp)) || dmg;   // 実際に入った傷（甲羅・毛皮は2。v0.5）
             const hit = evs.splice(h0);
             if (snowball) for (const h of hit) h.snow = ent.sz || 1;   // 演出：雪玉の当たる音（大きさで変わる）
             if (!wasFlipped && occ.flipped > 0) st.stats.boulderFlip = (st.stats.boulderFlip || 0) + 1;
@@ -1381,9 +1493,9 @@
     if (grew && st.growSay && !st.said.snowGrow) { st.said.snowGrow = 1; sayLines(st, st.growSay, evs); }
     if (rollKills) {
       st.stats.bestRoll = Math.max(st.stats.bestRoll || 0, rollKills);
-      if (rollKills >= 3 && st.rollSay && !st.said.bigRoll) {
+      if (rollKills >= (st.rollSayN || 3) && st.rollSay && !st.said.bigRoll) {
         st.said.bigRoll = 1;
-        for (const s of st.rollSay) { const who = speaker(st, s[0]); if (who) evs.push({ k: 'say', who, text: sayText(s, who) }); }
+        sayLines(st, st.rollSay, evs);   // 条件つきの行（v0.5。m12 のロウとガルド）
       }
     }
     // 小さい雪玉が、当たって止められた（一度だけ。m10）
@@ -1493,6 +1605,7 @@
     return t;
   }
   function flipNote(credit) {
+    if (credit && credit.flipBoar) return '（目を回した！）';   // 大猪（v0.5）
     return '（ひっくり返った！）';   // はじめてのときの「次の手番の終わりまで…」は、画面の見出しで出す
   }
 
@@ -1553,7 +1666,8 @@
   }
 
   // ---------- トビ：発破 ----------
-  function doBlast(st, t, I, evs, credit, placed) {
+  // stepped（v0.5）：大猪が置き発破を踏んだ。爆心の大猪への傷は毛皮を通る（3、大玉は4）
+  function doBlast(st, t, I, evs, credit, placed, stepped) {
     const sf = surface(st, I.x, I.y);
     const tz = sf.void ? 0 : sf.block ? sf.blockTop - 1 : sf.z;
     if (I.set) {
@@ -1578,11 +1692,16 @@
     let rolled = null;
     if (set.center && !set.center.ko) {
       const c = set.center;
-      let n = 2 + (big ? 1 : 0);
-      if (c.frozen > 0) { n++; if (c.frozenBy === 'sena') addWho(credit, 'sena'); }
-      hurt(st, c, n, 'blast', evs, credit);
+      if (stepped && c.k === 'boar') { flip(st, c, evs, credit); hurt(st, c, 3 + (big ? 1 : 0), 'stepbomb', evs, credit); }
+      else {
+        let n = 2 + (big ? 1 : 0) + fangBonus(st, credit);
+        if (c.frozen > 0) { n++; if (c.frozenBy === 'sena') addWho(credit, 'sena'); }
+        hurt(st, c, n, 'blast', evs, credit);
+      }
     }
     for (const o of set.cracks) { shatterCrack(st, o, evs, credit, 'tobi'); shattered++; }
+    // 氷の柱：砕けて、氷のかたまりが一つ残る（05 3.5）
+    for (const o of set.pillars) { if (!o.gone) { shatterPillar(st, o, evs, true, credit); shattered++; } }
     // つらら（爆心か上下左右）が落ちる
     const icTexts = [];
     for (const o of set.icicles) {
@@ -1609,6 +1728,7 @@
     st.stats.blasts = (st.stats.blasts || 0) + 1;
     let tx = '';
     if (shattered && credit.crackLabel) tx = credit.crackLabel;
+    else if (shattered && set.pillars.length && !set.cracks.length) tx = '氷の柱を砕いた（氷のかたまりが残った）';
     else if (shattered) tx = 'ひび割れた岩を砕いた。がれきは足場になる';
     const OUTCOME = { drown: '。水に沈んだ', void: '。谷へ落ちていった', sink: '。水に沈んで、飛び石になった', fall: '。段の下へ落ちた', rock: '。下の敵にぶつかった' };
     if (credit.kills && !(flung === 1 && credit.kills === 1 && OUTCOME[flungEnds[0]])) tx = (tx ? tx + '。' : '') + '爆風で ' + credit.kills + '体を倒した';
@@ -1626,6 +1746,15 @@
     credit.blast = true;
   }
 
+  // 氷の柱が砕ける（v0.5。05 3.5）：発破なら氷のかたまりが一つ残る。大猪の突進なら粉々（残らない）
+  function shatterPillar(st, o, evs, leave, credit) {
+    o.gone = true;
+    evs.push({ k: 'shatter', o: o.id, x: o.x, y: o.y, z: o.z, h: OBJ_H.icepillar, ice: true });
+    if (leave) {
+      const sf = surface(st, o.x, o.y);
+      if (sf.stand && !sf.block && !unitAt(st, o.x, o.y)) { const b = { id: 'o' + (st.seq++), k: 'iceblock', x: o.x, y: o.y, z: sf.z, by: credit && credit.who ? credit.who[0] : 'tobi' }; st.objs.push(b); evs.push({ k: 'iceblock', o: clone(b) }); }
+    }
+  }
   // ひび割れた岩・封印石が砕ける（発破・レバー）。がれきは残す（rubble: false なら残さない）。岩の on を実行する
   function shatterCrack(st, o, evs, credit, by) {
     o.gone = true;
@@ -1643,7 +1772,7 @@
   function doShoot(st, r, ref, evs, credit) {
     if (ref.u) {
       const t = unitById(st, ref.u);
-      let n = 2 + (st.up.bow ? 1 : 0);
+      let n = 2 + (st.up.bow ? 1 : 0) + (st.up.bow2 ? 1 : 0) + fangBonus(st, credit);   // 風切りの弓（v0.5）・狼の牙の首かざり
       const high = r.z >= t.z + 2;
       if (high) n++;
       const shatter = t.frozen > 0;
@@ -1822,7 +1951,9 @@
     if (dest.land === 'sink') { ent.x = dest.x; ent.y = dest.y; ent.z = dest.z; sink(st, ent, evs, credit); credit.text = credit.sinkLabel || name + (ent.k === 'snowball' ? 'が水に落ちて、氷の飛び石になった' : ent.k === 'iceblock' ? 'が水に落ちて、氷の床になった' : 'が水に沈んで、飛び石になった'); return; }
     if (dest.land === 'hit') {
       const foe = dest.foe, fname = ENEMY[foe.k].name;
+      const hp0 = foe.hp;
       hurt(st, foe, 3, 'drop', evs, credit);
+      const got = Math.max(0, hp0 - Math.max(0, foe.hp)) || 3;   // 実際に入った傷（甲羅・毛皮は2。v0.5）
       if (foe.ko) {
         const s = surface(st, dest.x, dest.y, ent);
         ent.x = dest.x; ent.y = dest.y; ent.z = s.z;
@@ -1834,7 +1965,7 @@
       } else {
         ent.gone = true;
         evs.push({ k: 'break', ref: ref2, x: dest.x, y: dest.y, z: toZ });
-        credit.text = name + 'が' + fname + 'に当たった（傷3）。' + name + 'は砕けた' + (credit.flip ? '（ひっくり返った！）' : '');
+        credit.text = name + 'が' + fname + 'に当たった（傷' + got + '）。' + name + 'は砕けた' + (credit.flip ? flipNote(credit) : '');
       }
       return;
     }
@@ -1873,8 +2004,11 @@
     evs.push({ k: 'icicle', o: o.id, x: o.x, y: o.y, z0: o.z + ICICLE_Z, z1 });
     st.stats.icicles = (st.stats.icicles || 0) + 1;
     let res = null;
+    let dmg = 0;
     if (foe) {
+      const hp0 = foe.hp;
       hurt(st, foe, 3, 'drop', evs, credit);
+      dmg = Math.max(0, hp0 - Math.max(0, foe.hp));
       if (foe.ko) st.stats.icicleKo = (st.stats.icicleKo || 0) + 1;
       if (!foe.ko) { res = 'shatter'; evs.push({ k: 'iceShatter', x: o.x, y: o.y, z: foe.z + 1 }); }
       // 倒れた氷の岩人形が、もう氷のかたまりを残した（つららのぶんは重ねない。v0.4）
@@ -1892,12 +2026,12 @@
     }
     if (res !== 'shatter' && res !== 'lost') for (const s of o.say || []) { const who = speaker(st, s[0]); if (who) evs.push({ k: 'say', who, text: sayText(s, who) }); }
     // 眠っている敵に当たれば、その組の戦いが始まる（v0.3.3 からは、ほかの手と同じく rouseCheck で。05 4.8）
-    return { res, foe, name: foe ? ENEMY[foe.k].name : '' };
+    return { res, foe, name: foe ? ENEMY[foe.k].name : '', dmg, boar: !!(foe && foe.k === 'boar') };
   }
   function icicleCaption(r) {
     const left = r.res === 'block' ? '（氷のかたまりが残った）' : r.res === 'floe' ? '（氷の飛び石が残った）' : '';
     if (r.foe && r.foe.ko) return 'つららが' + r.name + 'に当たった。倒れた' + left;
-    if (r.foe) return 'つららが' + r.name + 'に当たった（傷3）。つららは砕けた' + (r.foe.flipped > 0 ? '（ひっくり返った！）' : '');
+    if (r.foe) return 'つららが' + r.name + 'に当たった（傷' + (r.dmg || 3) + '）。つららは砕けた' + (r.foe.flipped > 0 ? (r.boar ? '（目を回した！）' : '（ひっくり返った！）') : '');
     if (r.res === 'floe') return 'つららが落ちて、氷の飛び石になった';
     if (r.res === 'block') return 'つららが落ちて、氷のかたまりになった（のれる・足場になる）';
     if (r.res === 'lost') return 'つららは谷へ落ちていった';
@@ -1924,13 +2058,13 @@
       }
       // すきの間の甲羅：凍らせても、すきは解けない。止める効果はなく、霜の傷（1＋お腹の1）だけが入る（05 1.1）
       if (ENEMY[t.k].armor && t.flipped > 0) {
-        hurt(st, t, 1, 'frost', evs, credit);
+        hurt(st, t, 1 + fangBonus(st, credit), 'frost', evs, credit);
         credit.text = t.ko ? '霜がお腹に通って、' + ENEMY[t.k].name + 'は倒れた' : '霜がお腹に通った（すきの間は、凍らせても止まらない）';
         return;
       }
       t.frozen = 1; t.frozenBy = 'sena'; t.flipped = 0;
       evs.push({ k: 'freezeUnit', id: t.id });
-      if (!ENEMY[t.k].armor) hurt(st, t, 1, 'frost', evs, credit);
+      if (!ENEMY[t.k].armor) hurt(st, t, 1 + fangBonus(st, credit), 'frost', evs, credit);
       if (!t.ko && ENEMY[t.k].fly) {
         const sf = surface(st, t.x, t.y);
         const from = [t.x, t.y, t.z];
@@ -2017,18 +2151,27 @@
       else if (op === 'link') { const L = st.links.find(l => l.id === id); if (L) { L.hidden = false; evs.push({ k: 'linkShow', id }); } }
       else if (op === 'flag') { st.flags[id] = true; evs.push({ k: 'flag', id }); }
       else if (op === 'rune') {
-        st.flags[id] = true; const n = runeCount(st);
+        st.flags[id] = true; const n = st.furRunes ? st.furRunes.flags.filter(f => st.flags[f]).length : runeCount(st);
         // だれの手でともしたか（門の灯の色。v0.4。m11 の9章）
         if (credit && credit.who && credit.who[0]) { st.runeBy = st.runeBy || {}; st.runeBy[id] = credit.who[0]; }
         evs.push({ k: 'rune', id, n });
         const rs = st.runeSay && st.runeSay[n];
         if (rs && !(st.obj.need && n >= st.obj.need)) sayLines(st, rs.map(q => [q[0], typeof q[1] === 'string' ? q[1].split('{n}').join(String(n)) : q[1], q[2]]), evs);
         runeCheck(st, evs);
+        furCheck(st, evs);
       }
       else if (op === 'drain') { drain(st, id, evs); }
       else if (op === 'show' && o) { o.hidden = false; evs.push({ k: 'show', o: o.id }); }
       else if (op === 'wake') { if (st.mode === 'explore') startCombat(st, +id, evs); }
     }
+  }
+  // 風鳴り石を三つとも鳴らすと、大猪の毛皮の霜がはがれる（v0.5。m14。地図の furRunes = { flags, say }）
+  function furCheck(st, evs) {
+    const F = st.furRunes;
+    if (!F || st.flags.furOff || !F.flags.every(f => st.flags[f])) return;
+    st.flags.furOff = true;
+    for (const e of st.units) if (isFoe(e) && e.k === 'boar' && !e.ko) { e.furOff = true; evs.push({ k: 'furOff', id: e.id }); }
+    sayLines(st, F.say, evs);
   }
   function runeCount(st) { return (st.obj.flags || []).filter(f => st.flags[f]).length; }
   function runeCheck(st, evs) {
@@ -2056,7 +2199,18 @@
         if (!near) continue;
         n.found = true;
         evs.push({ k: 'found', id: n.id });
-        for (const s of n.foundSay || []) evs.push({ k: 'say', who: s[0] === 'self' ? n.id : s[0], text: s[1] });
+        // 護衛される人は、同じ岩かげにいる人がまとめて見つかる（v0.5。m12 のロウとキヌ）
+        if (n.escort) {
+          for (const m of st.units) if (m !== n && m.escort && !m.found && !m.ko) { m.found = true; evs.push({ k: 'found', id: m.id }); }
+          st.stats.escortStart = st.stats.turns;
+        }
+        // 台詞の3つめは条件（sayOk。v0.5）。話し手 'self' はその人、'gard|riko' は編成にいる最初の一人
+        for (const s of n.foundSay || []) {
+          if (!sayOk(st, s[2])) continue;
+          const who = s[0] === 'self' ? n.id : speaker(st, s[0]);
+          if (!who || (who !== 'narr' && HERO[who] && !unitById(st, who))) continue;
+          evs.push({ k: 'say', who, text: sayText(s, who) });
+        }
         if (n.guest) {
           // 足をいためた仲間：その場から働きかけられる（歩けない）
           n.team = 'h'; n.k = n.guest; n.fixed = true; n.mv = 0; n.acted = false;
@@ -2091,8 +2245,108 @@
       if (xyz.length > 1) n.face = faceTo(xyz[xyz.length - 2][0], xyz[xyz.length - 2][1], n.x, n.y, n.face);
       n.safe = true;
       evs.push({ k: 'safe', id: n.id, name: n.name });
-      for (const s of n.safeSay || []) evs.push({ k: 'say', who: s[0] === 'self' ? n.id : s[0], text: s[1] });
+      if (n.escort) escortArrived(st, n, evs);
+      else for (const s of n.safeSay || []) evs.push({ k: 'say', who: s[0] === 'self' ? n.id : s[0], text: s[1] });
     }
+  }
+  // ---------- 護衛（v0.5。05 5.1） ----------
+  // 敵がねらう相手：冒険者と、見つかっていて、まだ着いていない護衛される人
+  function targets(st) { return st.units.filter(u => !u.ko && (isHero(u) || (u.escort && u.found && !u.safe))); }
+  function escorts(st) { return st.units.filter(u => u.escort); }
+  // 着いた：字幕「ロウが荷馬車に着いた（1／2）」。二人とも着いたら、その手番を記録し、台詞（地図の escortDoneSay）
+  function escortArrived(st, n, evs) {
+    const all = escorts(st), got = all.filter(u => u.safe).length;
+    evs.push({ k: 'caption', who: [], text: n.name + 'が荷馬車に着いた（' + got + '／' + all.length + '）' });
+    for (const s of n.safeSay || []) evs.push({ k: 'say', who: s[0] === 'self' ? n.id : s[0], text: s[1] });
+    if (got === all.length && st.stats.escortTurn === undefined) {
+      st.stats.escortTurn = st.stats.turns - (st.stats.escortStart || 0) + 1;
+      sayLines(st, st.escortDoneSay, evs);
+    }
+  }
+  // 荷馬車までのいちばん短い道（地形だけで決める。縄は渡れない・氷の段は通れる）。着く升は、だれもいない升を先に選ぶ
+  function escortRoute(st, n) {
+    const O = st.obj;
+    if (!O || !O.to) return null;
+    const dist = reach(st, n, { ignoreUnits: true });
+    let goal = null, gd = 1e9, goalAny = null, ga = 1e9;
+    for (const c of O.to) {
+      const i = idx(st, c[0], c[1]);
+      if (!dist.has(i)) continue;
+      const occ = unitAt(st, c[0], c[1], n);
+      if (occ && occ.safe) continue;
+      const d = dist.get(i).c;
+      if (d < ga) { ga = d; goalAny = i; }
+      if (!occ && d < gd) { gd = d; goal = i; }
+    }
+    const g = goal !== null ? goal : goalAny;
+    return g === null ? null : pathTo(st, dist, g);
+  }
+  // 敵の手番のあと：見つかっている護衛される人が、荷馬車への道を2升進む。敵のいる升には入らない（その手前で止まる）。
+  // 仲間・ほかの人の升は通りぬけられるが、そこでは止まらない。record があれば、白い点線の予告を残す
+  function escortStep(st, evs, record) {
+    const O = st.obj;
+    if (!O || O.k !== 'escort' || st.mode !== 'combat' || st.lost) return;
+    const list = st.units.filter(u => u.escort && u.found && !u.safe && !u.ko);
+    if (!list.length) return;
+    const recs = [];
+    const toSet = new Set(O.to.map(c => idx(st, c[0], c[1])));
+    for (const n of list) {
+      const route = escortRoute(st, n);
+      const cells = [];
+      let blocked = null;
+      if (route) {
+        for (let k = 1; k <= movOf(n) && k < route.length; k++) {
+          const ci = route[k], x = ci % st.W, y = (ci / st.W) | 0;
+          const occ = unitAt(st, x, y, n);
+          if (occ && isFoe(occ)) { blocked = occ.id; break; }
+          cells.push(ci);
+          if (toSet.has(ci) && !occ) break;   // 荷馬車のまわりに着いたら、そこで止まる
+        }
+        while (cells.length) { const ci = cells[cells.length - 1]; if (!unitAt(st, ci % st.W, (ci / st.W) | 0, n)) break; cells.pop(); }
+      }
+      const path = cellsXYZ(st, [idx(st, n.x, n.y)].concat(cells));
+      if (cells.length) {
+        const last = cells[cells.length - 1];
+        evs.push({ k: 'walk', id: n.id, path, slow: true, escort: true });
+        moveUnitTo(st, n, last % st.W, (last / st.W) | 0);
+      }
+      const arrived = toSet.has(idx(st, n.x, n.y));
+      recs.push({ id: n.id, path, safe: arrived, noRoute: !route, blocked });
+      if (arrived) { n.safe = true; evs.push({ k: 'safe', id: n.id, name: n.name }); escortArrived(st, n, evs); }
+    }
+    if (record) record.escort = recs;
+    if (escorts(st).every(u => u.safe)) { st._escortWin = true; if (record) record.escortWin = true; }
+  }
+  // 近道（m12）：崖の途中の一段ができているか（木箱などの上に立てる物・凍った滝・砕けたひび岩）
+  function shortcutOpen(st, sc) {
+    if (sc.box && st.objs.some(o => !o.gone && o.x === sc.box[0] && o.y === sc.box[1] && TOPS.includes(o.k))) return true;
+    const f = sc.fall && objById(st, sc.fall); if (f && f.frozen) return true;
+    const c = sc.crack && objById(st, sc.crack); if (c && c.gone) return true;
+    return false;
+  }
+  function shortcutCells(st, sc) {
+    const out = [];
+    if (sc.box) out.push(idx(st, sc.box[0], sc.box[1]));
+    const f = sc.fall && objById(st, sc.fall); if (f) { out.push(idx(st, f.x, f.y)); out.push(idx(st, f.bx, f.by)); }
+    const c = sc.crack && objById(st, sc.crack); if (c) out.push(idx(st, c.x, c.y));
+    return out;
+  }
+  // 敵が、近道の段を通って上へのぼってきた（一度だけのひとこと。m12）
+  function climbCheck(st, e, pth, evs) {
+    if (!st.climbSay || st.said.climb || !st.shortcuts || !ENEMY[e.k].climb || pth.length < 2) return;
+    if (pth[pth.length - 1][2] <= pth[0][2]) return;
+    const cells = new Set(); for (const sc of st.shortcuts) if (shortcutOpen(st, sc)) for (const i of shortcutCells(st, sc)) cells.add(i);
+    if (!pth.some(q => cells.has(idx(st, q[0], q[1])))) return;
+    st.said.climb = 1; sayLines(st, st.climbSay, evs);
+  }
+  // 戦いの途中で全員が着いた：達成。残った敵は追ってこない（引きあげる）。そのまま「ギルドへ帰る」を選べる
+  function escortWin(st, evs) {
+    for (const e of liveEnemies(st)) { e.ko = true; e.gone = true; evs.push({ k: 'flee', id: e.id, back: true }); }
+    for (const w of st.waves || []) w.done = true;
+    if (st.setBomb) { evs.push({ k: 'setbombGone', x: st.setBomb.x, y: st.setBomb.y }); st.setBomb = null; }
+    evs.push({ k: 'caption', who: [], text: st.escortFleeText || '残った敵は、追ってこない' });
+    winCombat(st, evs, st.turn);
+    if (!st.flags.cleared && objective(st).done) { st.flags.cleared = true; evs.push({ k: 'cleared' }); }
   }
   function rescuees(st) { return st.units.filter(u => (isNpc(u) || u.guest) && u.rescue && !u.ko); }
 
@@ -2103,6 +2357,8 @@
       case 'kill': { const n = liveEnemies(st).length + (st.waves || []).filter(w => !w.done).reduce((s, w) => s + w.units.length, 0); return { done: n === 0, left: n }; }
       case 'item': return { done: st.items.includes(O.item) };
       case 'rescue': { const r = rescuees(st); const s = r.filter(u => u.safe).length; return { done: r.length > 0 && s === r.length, n: s, of: r.length }; }
+      // 護衛（v0.5）：全員が着いたら達成。一人でも倒れていたら達成にならない（失敗）
+      case 'escort': { const r = escorts(st); const s = r.filter(u => u.safe && !u.ko).length; return { done: r.length > 0 && s === r.length, n: s, of: r.length, found: r.some(u => u.found) }; }
       case 'runes': return { done: st.items.includes(O.item) || (!O.item && runeCount(st) >= O.need), n: runeCount(st), of: O.need };
       case 'defend': { const n = liveEnemies(st).length + pendingWaves(st); return { done: n === 0 && st.raid && st.raid.sacks > 0, sacks: st.raid ? st.raid.sacks : 0 }; }
       case 'boss': { const b = st.units.find(u => u.boss); return { done: !!b && b.ko, hp: b ? b.hp : 0 }; }
@@ -2164,15 +2420,17 @@
       }
     }
     rescueCheck(st, evs);
+    // 探索中に、はじめて近道をひらいた（一度だけ。m12）
+    if (st.mode === 'explore' && st.shortcuts && st.openSay && !st.said.shortOpen && st.shortcuts.some(sc => shortcutOpen(st, sc))) { st.said.shortOpen = 1; sayLines(st, st.openSay, evs); }
     if (credit && credit.text) {
-      const score = (credit.big || 0) + credit.kills * 6 + (credit.combo ? 8 : 0) + (credit.flip ? 10 : 0) + (credit.climax ? 300 : 0);
+      const score =(credit.big || 0) + credit.kills * 6 + (credit.combo ? 8 : 0) + (credit.flip ? 10 : 0) + (credit.climax ? 300 : 0);
       if (score >= 6 && !credit.noMoment) {
         st.moments.push({ sec: st.sec, who: credit.who.slice(), text: credit.text, score, cells: credit.big || 0, kills: credit.kills });
         st.moments.sort((a, b) => b.score - a.score);
         if (st.moments.length > 12) st.moments.length = 12;
       }
     }
-    if (!st.flags.cleared && !st.lost && objective(st).done) { st.flags.cleared = true; evs.push({ k: 'cleared' }); }
+    if (!st.flags.cleared && !st.lost && objective(st).done) { st.flags.cleared = true; evs.push({ k: 'cleared' }); sayLines(st, st.clearSay, evs); }
   }
 
   // len: その戦いにかかった手番（敵の手番のあとで終わったときは、その手番まで）
@@ -2202,6 +2460,7 @@
     st.phase = 'enemy';
     enemyPhase(st, evs);
     st.phase = 'player';
+    if (st._escortWin) { delete st._escortWin; if (!st.lost) { escortWin(st, evs); return evs; } }
     if (st.mode !== 'combat' || st.lost) return evs;
     st.turn++;
     st.stats.turns++;
@@ -2209,9 +2468,9 @@
     for (const h of heroes(st)) { h.acted = h.ko; h.mv = h.ko || h.fixed ? 0 : movOf(h); }
     evs.push({ k: 'phase', side: 'player', turn: st.turn });
     // すきが切れる手番の始めに知らせる
-    for (const e of liveEnemies(st)) if (e.active && e.flipped === 1 && ENEMY[e.k].armor) evs.push({ k: 'caption', who: [], text: ENEMY[e.k].name + 'が起きあがろうとしている（すき あと1手番）' });
+    for (const e of liveEnemies(st)) if (e.active && e.flipped === 1 && ENEMY[e.k].armor) evs.push({ k: 'caption', who: [], text: ENEMY[e.k].name + (e.k === 'boar' ? 'の目が、もとに戻りかけている（すき あと1手番）' : 'が起きあがろうとしている（すき あと1手番）') });
     // 波のあいまに敵がいなくなっていたら、そのまま次へ
-    if (!liveEnemies(st).filter(e => e.active).length && !pendingWaves(st)) { winCombat(st, evs, st.turn - 1); if (!st.flags.cleared && objective(st).done) { st.flags.cleared = true; evs.push({ k: 'cleared' }); } }
+    if (!liveEnemies(st).filter(e => e.active).length && !pendingWaves(st)) { winCombat(st, evs, st.turn - 1); rescueCheck(st, evs); if (!st.flags.cleared && objective(st).done) { st.flags.cleared = true; evs.push({ k: 'cleared' }); sayLines(st, st.clearSay, evs); } }
     return evs;
   }
   function spawnWaves(st, evs) {
@@ -2250,6 +2509,8 @@
       enemyPhase0(st, evs, record);
       // 置き発破：すべての敵が動き終えたあとに爆発する（v0.4。05 2.6）
       if (st.setBomb && !st.lost && st.mode === 'combat') explodeSet(st, evs, record);
+      // 護衛される人：敵の手番のあとに、荷馬車へ2升（v0.5。05 5.1）
+      if (!st.lost && st.mode === 'combat') escortStep(st, evs, record);
     } finally { for (const u of st.units) delete u.iceHold; }
   }
   function explodeSet(st, evs, record) {
@@ -2303,7 +2564,9 @@
       }
       const E = ENEMY[e.k];
       if (!record) e.resist = 0;
-      const hs = heroes(st).filter(h => !h.ko);
+      if (E.charge) { boarTurn(st, e, evs, record); if (st.lost) return; continue; }
+      // ねらう相手：冒険者と、歩いている護衛される人（点数は同じ計算。v0.5。05 5.1）
+      const hs = targets(st);
       if (!hs.length) break;
       const dist = reach(st, e, { max: e.mv });
       // 盗っ人：倉へ一直線
@@ -2369,13 +2632,14 @@
           moveUnitTo(st, e, best.x, best.y);
           if (fly(e)) e.z = pth[pth.length - 1][2];
           evs.push({ k: 'walk', id: e.id, path: pth, enemy: true });
+          climbCheck(st, e, pth, evs);
         }
         e.face = faceTo(e.x, e.y, best.h.x, best.h.y, e.face);
         evs.push({ k: 'eatk', id: e.id, target: best.h.id, ranged: !!E.ranged, slam: !!E.slam, from: [e.x, e.y, e.z], to: [best.h.x, best.h.y, best.h.z] });
         hurt(st, best.h, best.dmg, 'enemy', evs, null);
         for (const a of best.also) { const h2 = unitById(st, a.id); if (h2 && !h2.ko) hurt(st, h2, a.dmg, 'enemy', evs, null); }
         if (record) record.push({ id: e.id, to: [e.x, e.y], target: best.h.id, dmg: best.dmg, also: best.also });
-        if (heroes(st).every(h => h.ko)) { evs.push({ k: 'lose' }); st.lost = true; return; }
+        if (loseCheck(st, evs)) return;
         continue;
       }
       const all = reach(st, e, { max: 99 });
@@ -2408,9 +2672,174 @@
         moveUnitTo(st, e, ci % st.W, (ci / st.W) | 0);
         if (fly(e)) e.z = pth[pth.length - 1][2];
         evs.push({ k: 'walk', id: e.id, path: pth, enemy: true });
+        climbCheck(st, e, pth, evs);
         if (record) record.push({ id: e.id, to: [e.x, e.y] });
       } else if (record) record.push({ id: e.id, idle: true });
     }
+  }
+  // ---------- 雪喰い大猪（v0.5。05 4.6） ----------
+  // (A) ねらいがあれば突進。(B) なければ、体力のいちばん低い仲間に並ぶ升へ動き、牙ではらい、並んでいればねらいを定める
+  function boarTurn(st, e, evs, record) {
+    if (e.aim !== undefined && e.aim !== null) {
+      const r = boarCharge(st, e, evs);
+      if (record) record.push(Object.assign({ id: e.id, to: [e.x, e.y], charge: r }, r.hero ? { target: r.hero, dmg: r.heroDmg } : {}));
+      loseCheck(st, evs);
+      return;
+    }
+    const hs = heroes(st).filter(h => !h.ko);
+    if (!hs.length) return;
+    const man = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+    const po = (id) => { const k = st.party.indexOf(id); return k < 0 ? 9 : k; };
+    hs.sort((a, b) => a.hp - b.hp || man(a, e) - man(b, e) || po(a.id) - po(b.id));
+    const tgt = hs[0];
+    const dist = reach(st, e, { max: e.mv });
+    const keyLess = (a, b) => { for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) return a[k] < b[k]; return false; };
+    let best = null;
+    for (const [i, d] of dist) {
+      const x = i % st.W, y = (i / st.W) | 0;
+      if (unitAt(st, x, y, e)) continue;
+      if (x === tgt.x && y === tgt.y) continue;
+      const al = x === tgt.x || y === tgt.y;
+      const m = Math.abs(x - tgt.x) + Math.abs(y - tgt.y);
+      const key = al ? [0, d.c, m, y, x] : [1, m, d.c, y, x];
+      if (!best || keyLess(key, best.key)) best = { i, key };
+    }
+    if (best && best.i !== idx(st, e.x, e.y)) {
+      const pth = cellsXYZ(st, pathTo(st, dist, best.i));
+      moveUnitTo(st, e, best.i % st.W, (best.i / st.W) | 0);
+      evs.push({ k: 'walk', id: e.id, path: pth, enemy: true });
+    }
+    // 牙ではらう（となりの冒険者に傷2。ねらった相手を優先）
+    const adj = hs.filter(h => !h.ko && Math.abs(h.x - e.x) + Math.abs(h.y - e.y) === 1 && Math.abs(h.z - e.z) <= 1).sort((a, b) => (a === tgt ? -1 : b === tgt ? 1 : po(a.id) - po(b.id)));
+    let tusk = null;
+    if (adj.length) {
+      tusk = adj[0];
+      e.face = faceTo(e.x, e.y, tusk.x, tusk.y, e.face);
+      evs.push({ k: 'eatk', id: e.id, target: tusk.id, ranged: false, slam: false, tusk: true, from: [e.x, e.y, e.z], to: [tusk.x, tusk.y, tusk.z] });
+      hurt(st, tusk, ENEMY[e.k].atk, 'enemy', evs, null);
+    }
+    // ねらいを定める（間に物があっても、ねらう）
+    e.aim = (e.x === tgt.x || e.y === tgt.y) && !(e.x === tgt.x && e.y === tgt.y) ? faceTo(e.x, e.y, tgt.x, tgt.y, 0) : null;
+    if (e.aim !== null) {
+      e.face = e.aim;
+      st.aims = (st.aims || 0) + 1;
+      evs.push({ k: 'aim', id: e.id, dir: e.aim, tgt: tgt.id, n: st.aims });
+      if (st.aims === 1 && st.aimSay) sayLines(st, st.aimSay, evs);
+      if (st.aims === 2 && st.aim2Say) sayLines(st, st.aim2Say, evs);
+    }
+    if (record) {
+      // うすい帯：次にねらう列（いまの地図のまま突進したら、どこで止まるか）
+      let line = null;
+      if (e.aim !== null) { try { const c = clone(st); const ce = unitById(c, e.id); line = boarCharge(c, ce, []); } catch (err) { line = null; } }
+      record.push(Object.assign({ id: e.id, to: [e.x, e.y], aimNext: e.aim, aimAt: tgt.id, line }, tusk ? { target: tusk.id, dmg: ENEMY[e.k].atk } : {}));
+    }
+    loseCheck(st, evs);
+  }
+  // 突進：ねらった向きへ一升ずつ。次の升を、05 4.6 の表の上から順に判定する。結果（予告の赤い帯にも使う）を返す
+  function boarCharge(st, e, evs) {
+    const dir = e.aim;
+    const [dx, dy] = DIRS[dir];
+    const path = [[e.x, e.y, e.z]];
+    const out = { dir, path, kind: 'stop', boarDmg: 0, flip: false, smash: [], text: '' };
+    const nm = ENEMY[e.k].name;
+    const hitBoar = (n, why) => { const h0 = e.hp; hurt(st, e, n, why, evs, null); out.boarDmg += Math.max(0, h0 - e.hp); };
+    const dizzy = () => { if (!(e.flipped > 0)) { flip(st, e, evs, null); out.flip = true; } };
+    // 演出：走った升までの動き（slide）を、当たる前に出す
+    let shown = 0;
+    const flush = () => { if (path.length - 1 > shown) { evs.push({ k: 'slide', ref: { u: e.id }, path: path.slice(shown), slip: true, charge: true }); shown = path.length - 1; } };
+    evs.push({ k: 'chargeStart', id: e.id, dir });
+    for (let k = 0; k < 40 && !e.ko; k++) {
+      const nx = e.x + dx, ny = e.y + dy;
+      if (!inside(st, nx, ny)) { out.kind = 'edge'; out.text = '地図のはしで止まる'; break; }
+      const occ = unitAt(st, nx, ny, e);
+      // 冒険者・護衛される人：傷4。手前で止まる
+      if (occ && (isHero(occ) || occ.escort)) {
+        flush();
+        const h0 = occ.hp;
+        evs.push({ k: 'eatk', id: e.id, target: occ.id, ranged: false, slam: true, charge: true, from: [e.x, e.y, e.z], to: [occ.x, occ.y, occ.z] });
+        hurt(st, occ, ENEMY[e.k].charge, 'enemy', evs, null);
+        Object.assign(out, { kind: 'hero', hero: occ.id, heroDmg: ENEMY[e.k].charge, heroHp: h0, text: (occ.name || (HERO[occ.k] || {}).name || '') + 'に当たる（傷' + ENEMY[e.k].charge + '）' });
+        break;
+      }
+      // 置き発破：その場で爆発。爆心の傷は毛皮を通る（3、大玉は4）。すき
+      if (st.setBomb && st.setBomb.x === nx && st.setBomb.y === ny) {
+        moveUnitTo(st, e, nx, ny); path.push([e.x, e.y, e.z]); flush();
+        const b = st.setBomb; st.setBomb = null;
+        const by = unitById(st, b.by) || { id: b.by || 'tobi', x: b.x, y: b.y, z: b.z };
+        const credit = { who: [by.id], text: '', kills: 0, combo: false, big: 0 };
+        const h0 = e.hp;
+        doBlast(st, by, { k: 'blast', x: nx, y: ny }, evs, credit, true, true);
+        out.boarDmg += Math.max(0, h0 - e.hp); out.flip = true;
+        Object.assign(out, { kind: 'bomb', text: '置き発破を踏む → 爆発・目を回す（傷' + (3 + (st.up.bigbomb ? 1 : 0)) + '）', bombText: credit.text });
+        break;
+      }
+      const here = st.objs.filter(o => !o.gone && o.x === nx && o.y === ny);
+      // 氷の柱：砕ける。大猪に傷3・すき
+      const ip = here.find(o => o.k === 'icepillar');
+      if (ip) { flush(); shatterPillar(st, ip, evs, false, null); dizzy(); hitBoar(3, 'pillar'); Object.assign(out, { kind: 'pillar', obj: ip.id, text: '氷の柱にぶつかる → 目を回す（傷3）' }); break; }
+      // 大岩・大きさ3の雪玉・石のブロック：大猪に傷2・すき。雪玉は砕けて雪の山
+      const hard = here.find(o => o.k === 'boulder' || o.k === 'block' || (o.k === 'snowball' && (o.sz || 1) >= SNOW_MAX));
+      if (hard) {
+        flush();
+        if (hard.k === 'snowball') { hard.gone = true; const m = { id: 'o' + (st.seq++), k: 'rubble', snow: true, x: hard.x, y: hard.y, z: hard.z, rh: 1, by: 'boar' }; st.objs.push(m); evs.push({ k: 'mound', ref: { o: hard.id }, o: clone(m) }); }
+        evs.push({ k: 'bump', ref: { u: e.id }, dir, x: e.x, y: e.y, z: e.z, big: true });
+        dizzy(); hitBoar(2, 'chargeHit');
+        Object.assign(out, { kind: 'hit', obj: hard.id, text: objName(hard) + 'にぶつかる → 目を回す（傷2）' });
+        break;
+      }
+      // ほかの敵：その敵に傷2。手前で止まる
+      if (occ && isFoe(occ)) {
+        flush();
+        evs.push({ k: 'bump', ref: { u: e.id }, dir, x: e.x, y: e.y, z: e.z });
+        hurt(st, occ, 2, 'chargeFoe', evs, null);
+        Object.assign(out, { kind: 'foe', foe: occ.id, text: ENEMY[occ.k].name + 'にぶつかる（' + ENEMY[occ.k].name + 'に傷2）' });
+        break;
+      }
+      // 木箱・氷のかたまり・大きさ1〜2の雪玉・雪の山：砕いて進む。大猪に傷1（毛皮を通る）
+      const soft = here.filter(o => o.k === 'crate' || o.k === 'iceblock' || (o.k === 'snowball' && (o.sz || 1) < SNOW_MAX) || (o.k === 'rubble' && o.snow));
+      if (soft.length) flush();
+      for (const o of soft) { o.gone = true; evs.push({ k: 'break', ref: { o: o.id }, x: o.x, y: o.y, z: o.z + 1, by: 'boar' }); out.smash.push(o.id); hitBoar(1, 'chargeCrash'); }
+      if (e.ko) { out.kind = 'ko'; break; }
+      const sf = surface(st, nx, ny);
+      // 壁・動かせない物（風の石・風鳴り石・像）・2段以上高い升：手前で止まる
+      if (sf.wall || sf.block || sf.out) {
+        flush();
+        const bk = sf.block, what = !bk ? '壁' : bk.k === 'statue' ? (bk.sub === 'windstone' ? '風の石' : '像') : objName(bk) === '物' ? '物' : objName(bk);
+        Object.assign(out, { kind: 'wall', text: what + 'の手前で止まる' }); break;
+      }
+      // 谷・水：手前で踏んばる
+      if (sf.void || sf.water) { flush(); Object.assign(out, { kind: 'brace', text: (sf.void ? '谷' : '水') + 'の手前で踏んばる' }); break; }
+      const dz = sf.z - e.z;
+      if (dz >= 2) { flush(); Object.assign(out, { kind: 'wall', text: '段の手前で止まる' }); break; }
+      if (dz <= -2) {
+        flush();
+        // いまいる升が氷の床なら、すべって落ちる（落下：傷2・すき）。氷でなければ、ふちで踏んばる
+        const cur = surface(st, e.x, e.y);
+        if (cur.ice) {
+          const from = [e.x, e.y, e.z];
+          e.x = nx; e.y = ny; e.z = sf.z; path.push([e.x, e.y, e.z]); shown = path.length - 1;
+          evs.push({ k: 'fall', ref: { u: e.id }, from, to: [e.x, e.y, e.z], drop: -dz });
+          dizzy(); hitBoar(2, 'chargeFall');
+          Object.assign(out, { kind: 'fall', text: '氷の床ですべって、段の下へ落ちる → 目を回す（傷2）' });
+        } else Object.assign(out, { kind: 'brace', text: 'ふちで踏んばる' });
+        break;
+      }
+      moveUnitTo(st, e, nx, ny); path.push([e.x, e.y, e.z]);
+    }
+    flush();
+    if (!out.text && out.kind === 'stop') out.text = '止まる';
+    e.aim = null;
+    evs.push({ k: 'charge', id: e.id, path: out.path.slice(), kind: out.kind, text: out.text });
+    st.stats.charges = (st.stats.charges || 0) + 1;
+    if (out.flip) { st.stats.boarFlips = (st.stats.boarFlips || []).concat([out.kind]); }
+    return out;
+  }
+  // 負け：全員が倒れた／護衛される人が倒れた（v0.5）
+  function loseCheck(st, evs) {
+    const fallen = st.units.find(u => u.escort && u.ko);
+    if (fallen) { evs.push({ k: 'lose', why: 'escort', id: fallen.id, name: fallen.name }); st.lost = true; st.loseWhy = { k: 'escort', name: fallen.name }; return true; }
+    if (heroes(st).every(h => h.ko)) { evs.push({ k: 'lose' }); st.lost = true; return true; }
+    return false;
   }
   function edgeRisk(st, x, y, z) {
     let r = 0;
@@ -2521,6 +2950,7 @@
     unitById, objById, unitAt, heroes, npcs, enemies, liveEnemies, freezeCells, pushInfo, objName, whyNot, isHero, isNpc, isFoe, fly, faceTo,
     can, heroWith, blastSet, rescueCheck, rescuees, pendingWaves, info,
     sayOk, sayLines, meetPending, meetAt,
+    ESCORT, targets, escorts, escortRoute, shortcutOpen, fangBonus, boarCharge, PIERCE,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.S21 = api;

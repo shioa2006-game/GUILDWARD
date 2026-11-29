@@ -349,7 +349,7 @@
   // ---------- 物の絵 ----------
   const OBJ_RECT = { crate: [-12, -16, 24, 20], block: [-14, -16, 28, 20], iceblock: [-14, -16, 28, 20], boulder: [-9, -16, 18, 18], snowball: [-10, -20, 20, 22], pillar: [-11, -30, 22, 34],
     anchor: [-12, -26, 10, 26], target: [-7, -21, 16, 22], lantern: [-9, -30, 18, 32], crack: [-14, -24, 28, 28], crystal: [-7, -26, 14, 28],
-    icicle: [-10, -31, 20, 18], lever: [-9, -22, 18, 24], chime: [-9, -28, 18, 30] };
+    icicle: [-10, -31, 20, 18], lever: [-9, -22, 18, 24], chime: [-9, -28, 18, 30] };   // 氷の柱・風の石は指せる物にしない（絵の後ろの升を指せるように。名前は升を指せば出る。v0.5）
   // ギルドの家具（指せる物）
   const DECO_RECT = { board: [-15, -40, 30, 40], shelf: [-15, -40, 30, 40], hearth: [-15, -36, 30, 38], anvil: [-10, -14, 20, 16], counter: [-15, -14, 30, 18], desk: [-15, -14, 30, 18] };
   function drawObj(ctx, st, o, t, disp, noRect) {
@@ -629,7 +629,38 @@
         if (sel) diamondLine(ctx, sx, sy - 4, 10, sel);
         break;
       }
+      case 'den': {
+        // ねぐらの印（v0.5。05 4.8 の3）：雪の上に踏みしだかれた跡と、骨と毛。立てる・ふさがない
+        const gl = 0.25 + 0.1 * Math.sin(t * 1.6 + o.x * 1.3);
+        ctx.fillStyle = 'rgba(60,64,90,' + (0.35 + gl) + ')'; ellipse(ctx, sx, sy, 10, 4);
+        ctx.fillStyle = 'rgba(30,32,48,0.55)'; ellipse(ctx, sx - 1, sy, 6, 2.4);
+        ctx.fillStyle = '#d8d0c0'; ctx.fillRect(sx + 3, sy - 2, 4, 1); ctx.fillRect(sx + 6, sy - 3, 1, 3);
+        ctx.fillStyle = '#9a9aa8'; ctx.fillRect(sx - 7, sy - 1, 2, 1); ctx.fillRect(sx - 5, sy + 1, 2, 1); ctx.fillRect(sx + 1, sy + 2, 2, 1);
+        break;
+      }
+      case 'icepillar': {
+        // 氷の柱（v0.5。05 3.5）：青白い氷の角柱。大猪がぶつかると砕ける
+        ctx.globalAlpha = 0.93;
+        box(ctx, sx, sy, 11, 24, '#d8f4ff', '#8fd0f0', '#5aa4d4');
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(sx - 7, sy - 25, 4, 1); ctx.fillRect(sx - 9, sy - 20, 1, 12); ctx.fillRect(sx + 4, sy - 14, 1, 8);
+        ctx.fillStyle = 'rgba(80,150,200,0.6)'; ctx.fillRect(sx - 3, sy - 16, 1, 6); ctx.fillRect(sx + 2, sy - 9, 3, 1);
+        const gl = 0.4 + 0.4 * Math.sin(t * 2 + o.x * 1.7 + o.y);
+        ctx.fillStyle = `rgba(255,255,255,${gl})`; ctx.fillRect(sx - 6, sy - 23, 1, 1);
+        if (sel) diamondLine(ctx, sx, sy - 24, 11, sel);
+        break;
+      }
       case 'statue': {
+        if (o.sub === 'windstone') {
+          // 風の石（m14）：雪にうもれた、渦の彫られた丸い石。いまは眠っている
+          box(ctx, sx, sy, 11, 4, '#6a6a7c', '#4e4e60', '#3a3a4a');
+          ctx.fillStyle = '#7c8296'; ellipse(ctx, sx, sy - 12, 8, 9);
+          ctx.fillStyle = '#9aa2b8'; ellipse(ctx, sx - 2, sy - 14, 5, 6);
+          ctx.strokeStyle = '#5a6074'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(sx, sy - 12, 4, 0.3, 5.2); ctx.stroke(); ctx.beginPath(); ctx.arc(sx, sy - 12, 2, 1.5, 6.0); ctx.stroke();
+          ctx.fillStyle = '#eef4fb'; ctx.fillRect(sx - 7, sy - 21, 10, 2); ctx.fillRect(sx - 9, sy - 5, 18, 2);
+          if (sel) diamondLine(ctx, sx, sy - 4, 11, sel);
+          break;
+        }
         box(ctx, sx, sy, 10, 4, '#7a7688', '#5a566a', '#423e50');
         ctx.fillStyle = '#6a667a'; ctx.fillRect(sx - 4, sy - 16, 8, 12);
         ctx.fillStyle = '#8a869a'; ctx.fillRect(sx - 3, sy - 20, 6, 5);
@@ -841,6 +872,10 @@
       case 'teacup': ctx.fillStyle = '#e8e0d0'; ctx.fillRect(x - 3, y - 1, 6, 5); ctx.fillStyle = '#5a8a6a'; ctx.fillRect(x - 3, y - 1, 6, 1); ctx.fillStyle = '#c8b8a0'; ctx.fillRect(x - 2, y + 3, 4, 1); ctx.fillStyle = 'rgba(240,240,255,0.6)'; ctx.fillRect(x - 1, y - 4, 1, 2); break;
       case 'windmill': { ctx.fillStyle = '#6a5038'; ctx.fillRect(x - 1, y - 1, 3, 6); const a = (R.time || 0) * 2.4; ctx.fillStyle = '#f4ecd8'; for (let k = 0; k < 4; k++) { const b = a + k * 1.5708; ctx.fillRect((x + Math.cos(b) * 3) | 0, (y - 2 + Math.sin(b) * 3) | 0, 2, 2); } ctx.fillStyle = '#c84a3a'; ctx.fillRect(x, y - 2, 1, 1); break; }
       case 'vane_g': ctx.fillStyle = '#5a4a3a'; ctx.fillRect(x, y - 1, 1, 5); ctx.fillStyle = '#e8c860'; ctx.fillRect(x - 3, y - 3, 6, 2); ctx.fillRect(x + 1, y - 4, 2, 1); ctx.fillStyle = '#fff4c0'; ctx.fillRect(x - 2, y - 3, 1, 1); break;
+      // 第二章（v0.5）：灰色の狼の首巻き・大猪の牙・氷瀑の氷の花
+      case 'wolfscarf': ctx.fillStyle = '#7a7a86'; ctx.fillRect(x - 4, y - 2, 8, 3); ctx.fillStyle = '#9a9aa8'; ctx.fillRect(x - 3, y - 2, 2, 1); ctx.fillRect(x + 1, y - 2, 2, 1); ctx.fillStyle = '#5a5a66'; ctx.fillRect(x + 2, y + 1, 2, 3); break;
+      case 'boartusk': ctx.fillStyle = '#f4efe0'; ctx.beginPath(); ctx.moveTo(x - 4, y + 3); ctx.quadraticCurveTo(x - 3, y - 4, x + 3, y - 4); ctx.lineTo(x + 3, y - 2); ctx.quadraticCurveTo(x - 1, y - 2, x - 2, y + 3); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#c8c0a8'; ctx.fillRect(x - 4, y + 2, 2, 2); break;
+      case 'iceflower': ctx.fillStyle = '#5a7a6a'; ctx.fillRect(x, y, 1, 4); ctx.fillStyle = '#bfefff'; for (let k = 0; k < 5; k++) { const b = k * 1.2566; ctx.fillRect((x + Math.cos(b) * 2.5) | 0, (y - 2 + Math.sin(b) * 2.5) | 0, 2, 2); } ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y - 2, 1, 1); break;
     }
     const gl = 0.5 + 0.5 * Math.sin(t * 2 + x);
     if (gl > 0.92) { ctx.fillStyle = '#fffbe0'; ctx.fillRect(x + 3, y - 4, 1, 1); }
@@ -910,7 +945,9 @@
     const sd = d.sd !== undefined ? d.sd : sdir(u.face);
     let pose = d.pose || 'idle';
     if (u.ko && u.team === 'h') pose = 'idle';
-    const fr = SP.frame(u.k, sd, pose, false);
+    // 雪喰い大猪：風鳴り石で霜がはがれたあとは、茶色の毛皮（v0.5）
+    const kind = u.k === 'boar' && u.furOff ? 'boarbare' : u.k;
+    const fr = SP.frame(kind, sd, pose, false);
     if (!fr) return;
     // 影
     if (!(u.k === 'bat' && !u.frozen)) { ctx.fillStyle = 'rgba(8,6,18,0.45)'; ellipse(ctx, sx, sy + 1, 7, 3); }
@@ -935,6 +972,20 @@
       return;
     }
     if (d.alpha !== undefined) ctx.globalAlpha = d.alpha;
+    if (u.flipped > 0 && u.k === 'boar') {
+      // 目を回している（v0.5）：ふらつく姿と、頭のまわりを回る星。毛皮がゆるんで、霜が落ちる
+      const sway = Math.round(Math.sin(t * 7) * 1.5);
+      ctx.drawImage(fr.c, x0 + sway, y0 + 1, fw, fh);
+      ctx.fillStyle = 'rgba(255,240,180,0.25)'; ctx.fillRect(x0 + sway, y0 + 3, fw, fh - 8);
+      for (let k = 0; k < 3; k++) {
+        const a = t * 4 + k * 2.1;
+        const qx = sx + Math.cos(a) * 9, qy = y0 - 2 + Math.sin(a) * 3;
+        ctx.fillStyle = '#ffe680'; ctx.fillRect(Math.round(qx) - 1, Math.round(qy), 3, 1); ctx.fillRect(Math.round(qx), Math.round(qy) - 1, 1, 3);
+      }
+      if (d.alpha !== undefined) ctx.globalAlpha = 1;
+      R.unitRects.push({ id: u.id, x: sx - 13, y: y0 + 2, w: 26, h: fh - 2, sx, sy });
+      return;
+    }
     if (u.flipped > 0) {
       // ひっくり返って、お腹を見せている
       ctx.save(); ctx.translate(x0, y0 + fh); ctx.scale(1, -1); ctx.drawImage(fr.c, 0, 6, fw, fh); ctx.restore();
@@ -947,6 +998,7 @@
       return;
     }
     ctx.drawImage(fr.c, x0, y0, fw, fh);
+    const big = sc > 1;   // 大きな敵（大亀・大猪）は、指せる範囲を体の中ほどにしぼる（となりの升を指しやすく。v0.5）
     if (d.flash) { const w = SP.frame(u.k, sd, pose, true); ctx.globalAlpha = d.flash; ctx.drawImage(w.c, x0, y0, fw, fh); ctx.globalAlpha = 1; }
     if (d.alpha !== undefined) ctx.globalAlpha = 1;
     if (u.frozen > 0) {
@@ -955,7 +1007,8 @@
       ctx.fillStyle = 'rgba(230,250,255,0.9)';
       ctx.fillRect(x0 - 1, y0 + 2, fw + 2, 1); ctx.fillRect(x0 - 1, y0 + 2, 1, fh - 2); ctx.fillRect(x0 + 2, y0 + 5, 2, 1);
     }
-    R.unitRects.push({ id: u.id, x: x0, y: y0 - 2, w: fw, h: fh + 2, sx, sy });
+    if (big) R.unitRects.push({ id: u.id, x: sx - 13, y: y0 + 2, w: 26, h: fh - 2, sx, sy });
+    else R.unitRects.push({ id: u.id, x: x0, y: y0 - 2, w: fw, h: fh + 2, sx, sy });
   }
   R.unitRects = [];
 
@@ -1163,14 +1216,16 @@
         if (tt === null && !sf.bridge) continue;
         if (R.faded && R.faded.has(i)) continue;
         top = sf.void ? tt : ((st.t[i] === 'w' || st.t[i] === 'r') ? st.h[i] : Math.max(sf.z, tt === null ? -99 : tt));
-        if (sf.block) top = Math.max(top, sf.blockTop);
+        // 氷の柱・風の石は、後ろの升を隠さない（働きかける物ではないので、絵の上を指したら奥の升を選ぶ。v0.5）
+        const thin = sf.block && (sf.block.k === 'icepillar' || (sf.block.k === 'statue' && sf.block.sub === 'windstone'));
+        if (sf.block && !thin) top = Math.max(top, sf.blockTop);
         const col = columnCanvas(st, x, y);
         const [sx, sy] = proj(st, x, y, top);
         const dx = mx - sx;
         if (Math.abs(dx) > 16) continue;
         const yt = sy - 8 + Math.abs(dx) / 2 + 0.5;
         const drop = col ? (dx < 0 ? col.dl : col.dr) : 0;
-        const ztop = sf.top || sf.block ? (top - (tt === null ? top : tt)) : 0;
+        const ztop = sf.top || (sf.block && !thin) ? (top - (tt === null ? top : tt)) : 0;
         const yb = sy + 8 - Math.abs(dx) / 2 + (drop + ztop) * 8;
         if (my >= yt && my <= yb) {
           const plainWall = st.t[i] === 'x' && !st.objs.some(o => !o.gone && o.x === x && o.y === y);

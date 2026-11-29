@@ -24,7 +24,8 @@ DEFAULT_CH2 = 'm7:GT,m8:ST'
 DEFAULT_NAGI_REPLAY = 'm4:TN'
 BUY_AFTER_CH2 = {'m8': ['fan', 'c_hawk']}
 # --from の記録（ふつうの通しと同じ編成・同じ買い物で、依頼を「達成した」ことにして組み立てる。宝箱・印・腕だめし帳もルールどおり）
-PRESETS = ['ch1', 'm7', 'm8', 'trio2']   # v0.4：trio2 ＝ m8 のあと、峠の三つの依頼のうち m9・m10 を済ませた記録（予告の札・残った m11）
+PRESETS = ['ch1', 'm7', 'm8', 'trio2', 'trio3', 'm12', 'm12all']   # v0.4：trio2 ＝ m8 のあと、峠の三つの依頼のうち m9・m10 を済ませた記録（★5。m12 が貼られる・残った m11）
+# v0.5：trio3 ＝ 三つとも済ませた記録（★6 で m12 へ）／m12 ＝ trio2 のあと m12 を済ませた記録（★6。m14・m13 が貼られる）／m12all ＝ trio3 のあと m12（★6。風切りの弓まで買う）
 PRESET_JS = '''(preset) => {
   const S = G21.S, D = G21.D, C = G21.C;
   const p = G21.newProfile();
@@ -32,9 +33,14 @@ PRESET_JS = '''(preset) => {
   const claim = () => { for (const row of C.ledger(p)) if (row.ready) C.claim(p, row.t.n); };
   for (const [id, party] of [['m1', ['gard', 'sena']], ['m2', ['gard', 'sena']], ['m3', ['gard', 'sena']], ['m4', ['sena', 'tobi']], ['m5', ['gard', 'tobi']], ['m6', ['gard', 'sena']]]) done(id, party);
   C.buy(p, 'c_plate'); C.buy(p, 'bow'); C.buy(p, 'gauntlet'); claim();
-  if (preset === 'm7' || preset === 'm8' || preset === 'trio2') done('m7', ['gard', 'tobi'], (st) => { st.up.hook = true; st.items.push('hook', 'kettle'); st.found.push('chHook'); });
-  if (preset === 'm8' || preset === 'trio2') { done('m8', ['sena', 'tobi']); C.buy(p, 'fan'); C.buy(p, 'c_hawk'); }
-  if (preset === 'trio2') { done('m9', ['gard', 'sena'], (st) => { st.items.push('scarf'); st.found.push('chCoin', 'chCharm'); st.coins = 60; }); done('m10', ['gard', 'tobi']); }
+  const after = (k) => ['m7', 'm8', 'trio2', 'trio3', 'm12', 'm12all'].indexOf(preset) >= ['m7', 'm8', 'trio2', 'trio3', 'm12', 'm12all'].indexOf(k);
+  if (after('m7')) done('m7', ['gard', 'tobi'], (st) => { st.up.hook = true; st.items.push('hook', 'kettle'); st.found.push('chHook'); });
+  if (after('m8')) { done('m8', ['sena', 'tobi']); C.buy(p, 'fan'); C.buy(p, 'c_hawk'); }
+  if (['trio2', 'trio3', 'm12', 'm12all'].includes(preset)) { done('m9', ['gard', 'sena'], (st) => { st.items.push('scarf'); st.found.push('chCoin', 'chCharm'); st.coins = 60; }); done('m10', ['gard', 'tobi']); }
+  if (preset === 'trio3' || preset === 'm12all') done('m11', ['sena', 'nagi'], (st) => { st.items.push('tablet2'); st.found.push('chCoin', 'chCoin2'); st.coins = 130; });
+  // m12 を済ませた記録（ロウ・キヌを荷馬車まで送りとどけた。宝箱の銀貨80）
+  if (preset === 'm12' || preset === 'm12all') done('m12', ['gard', 'sena'], (st) => { for (const n of S.escorts(st)) { n.found = true; n.safe = true; } st.found.push('chCoin'); st.coins = 80; });
+  if (preset === 'm12all') { C.buy(p, 'staff'); C.buy(p, 'bigbomb'); C.buy(p, 'bow2'); }
   claim();
   G21.G.prof = p;
   G21.guild();
@@ -115,6 +121,7 @@ def main():
             pg.add_script_tag(path=os.path.join(ROOT, 'tools', 'bot.js'))
             pg.evaluate(SKIP_JS)
             pg.add_script_tag(path=os.path.join(ROOT, 'tools', 'plans_lib.js'))
+            pg.add_script_tag(path=os.path.join(ROOT, 'tools', 'boar_plan.js'))   # v0.5：m14 の想定攻略手順（BOAR21）
             if fast:
                 pg.evaluate("G21.setOpt({fast: true})")
         setup()
@@ -367,14 +374,21 @@ def main():
             n = 0
             mid = pg.evaluate('G21.state().sec')
             use_plan = bool(pk) and pg.evaluate(f"!!(window.PLAN21 && PLAN21.PLANS['{mid}'] && PLAN21.PLANS['{mid}']['{pk}'])")
+            use_boar = mid == 'm14'
             if use_plan:
                 print(f'  {mid} {pk}: 想定攻略手順で戦う（本物のクリック）')
+            if use_boar:
+                print(f'  {mid} {pk}: 大猪の想定攻略手順（tools/boar_plan.js）で戦う（本物のクリック）')
             while pg.evaluate('G21.state().mode') == 'combat' and n < 40:
                 if pg.evaluate('G21.G.loseMenu'):
                     print('  負けた → この手番の始めから')
                     btn('retryPhase'); idle(); continue
                 if use_plan:
                     acts = json.loads(pg.evaluate(f"JSON.stringify(PLAN21.turnActions(G21.state(), '{pk}'))"))
+                elif use_boar:
+                    acts = json.loads(pg.evaluate("JSON.stringify(BOAR21.turnActions(G21.state()))"))
+                    # 赤い帯（予告）と、突進の結果を、あとでくらべる
+                    fc = pg.evaluate("(() => { const st = G21.state(); const b = st.units.find(u => u.boss && !u.ko); const it = b && G21.S.intents(st).find(r => r.id === b.id); return it && it.charge ? it.charge.kind + '@' + it.to.join(',') : ''; })()")
                 else:
                     # v0.4：m10 は関所の段の上（y≦4）で受ける（ボットが坂へ下りて囲まれないように。solve_check の HOLD と同じ）
                     zone = '{ zone: (x, y) => y <= 4 }' if mid == 'm10' else 'null'
@@ -400,7 +414,17 @@ def main():
                     break
                 if n == 0:
                     shot(tag + '_turn1_end')
+                if use_boar:
+                    fc = pg.evaluate("(() => { const st = G21.state(); const b = st.units.find(u => u.boss && !u.ko); const it = b && G21.S.intents(st).find(r => r.id === b.id); return it && it.charge ? it.charge.kind + '@' + it.to.join(',') : ''; })()")
+                    if fc:
+                        shot(tag + '_band_T%d' % pg.evaluate('G21.state().turn'))
                 key('Space')
+                if use_boar and fc:
+                    idle(30)
+                    got = pg.evaluate("(() => { const st = G21.state(); const b = st.units.find(u => u.boss); return b ? b.x + ',' + b.y : ''; })()")
+                    ok_ = got == fc.split('@')[1] or pg.evaluate("!G21.state().units.find(u => u.boss && !u.ko)")
+                    stats['band_ok' if ok_ else 'band_ng'] = stats.get('band_ok' if ok_ else 'band_ng', 0) + 1
+                    print(f"    赤い帯（予告）：{fc}　→ 突進のあと大猪は {got}" + ('  ✓' if ok_ else '  ！ちがう'))
                 stats['turns'] += 1
                 idle(30)
                 n += 1
@@ -435,6 +459,8 @@ def main():
                         return
                     if e and e['k'] == 1:
                         shot('89_epilogue')
+                    if e and e['k'] == 2:
+                        shot('89b_epilogue3')   # 第二章：ナギのうちわがふくらむ一枚（v0.5）
                     click_at(640, 400); continue
                 wait(300)
 
@@ -634,6 +660,22 @@ def main():
                     reload_and_continue()
                 print(f'通す依頼 {mid} {pk}' + ('（お守りを持たせる）' if equip_all else ''))
                 run_mission(40 + j, mid, pk, equip=equip_all)
+                # 章の結末（v0.5：m14 のあとの第二章の結末）→ ギルドへもどり、依頼板の第三章の予告を見る
+                if hub()['panel'] == 'ending':
+                    bs = [b['key'] for b in pg.evaluate('G21.buttons()')]
+                    print('  結末の画面のボタン:', bs, ' 第二章の結末を見た:', pg.evaluate('!!G21.prof().chapter2Done'))
+                    if 'end_guild' in bs:
+                        btn('end_guild'); wait(1200); hub_seq(f'{48 + j}_after_end')
+                        btn('h_board'); wait(300)
+                        keys = [b['key'] for b in pg.evaluate('G21.buttons()')]
+                        if 'boardtab_3' in keys:
+                            btn('boardtab_3'); wait(250)
+                        keys = [b['key'] for b in pg.evaluate('G21.buttons()')]
+                        print('  依頼板：第三章のタブ', 'boardtab_3' in keys, ' 予告の札', 'req_ch3' in keys)
+                        if 'req_ch3' in keys:
+                            btn('req_ch3'); wait(200); shot(f'{48 + j}_board_ch3')
+                        btn('closeboard'); wait(200)
+                        shot(f'{48 + j}_guild_after_end')
         else:
             for idx, (mid, pk) in enumerate(order):
                 run_mission(idx, mid, pk)
@@ -692,6 +734,8 @@ def main():
         print('所要（ゲーム内）:', round(pg.evaluate('G21.prof().time')), '秒  銀貨', pg.evaluate('G21.prof().coins'), '  ランク★', pg.evaluate('G21.C.rankInfo(G21.prof()).star'), '  印', pg.evaluate('G21.C.stampCount(G21.prof())'), pg.evaluate('JSON.stringify(Object.keys(G21.prof().stamps))'))
         br.close()
     print(f"赤い線の確かめ：手順どおり {stats.get('expect_ok', 0)}、ちがう {stats.get('expect_ng', 0)}")
+    if stats.get('band_ok') or stats.get('band_ng'):
+        print(f"大猪の赤い帯（予告）と突進の結果：同じ {stats.get('band_ok', 0)}、ちがう {stats.get('band_ng', 0)}")
     print(f"見こみ（押す前の字幕）と結果の字幕：同じ {stats.get('pv_same', 0)}、ちがう {stats.get('pv_diff', 0)}　押す直前のねらい直し {stats.get('reaim', 0)}")
     print(f"「引く」の切りかえ {stats.get('toggle', 0)}")
     if test_scale:

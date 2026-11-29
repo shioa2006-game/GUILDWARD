@@ -305,8 +305,9 @@ with sync_playwright() as p:
     start('trio2')
     btn('h_board'); W(400)
     keys = [b['key'] for b in buttons()]
-    check('req_ch2c' in keys and 'req_m11' in keys, '三つのうち二つ（m9・m10）を済ませた記録：予告の札「灰色の狼の足あと」と、残った m11 が並ぶ')
-    btn('req_ch2c'); W(300); shot('5a_board_teaser3')
+    # v0.5：予告の札（TEASER3）は、本物の依頼 m12 に置きかわった
+    check('req_m12' in keys and 'req_ch2c' not in keys and 'req_m11' in keys, '三つのうち二つ（m9・m10）を済ませた記録：依頼「灰色の狼の足あと」（v0.5 から本物）と、残った m11 が並ぶ')
+    btn('req_m12'); W(300); shot('5a_board_m12')
     btn('req_m11'); W(300); btn('take'); W(400)
     dep = [b for b in buttons() if b['key'] == 'depart']
     check(dep and not dep[0]['off'], '残った m11 は、ふつうに出発できる（必須にしない）')

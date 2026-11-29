@@ -46,7 +46,8 @@
   function save() {
     if (!G.prof) return;
     try {
-      const play = G.scene === 'play' && G.st && !G.trans ? { req: G.req, st: G.st, entry: G.entry, rot: R.rot, sel: G.sel, cleared: G.cleared, stampSeen: G.stampSeen || [] } : null;
+      // 戦いの途中の保存には「戦いの前」の状態も入れる（v0.5：再開したあとの「戦いの前にもどる」が、見つける直前へ戻れるように）
+      const play = G.scene === 'play' && G.st && !G.trans ? { req: G.req, st: G.st, entry: G.entry, rot: R.rot, sel: G.sel, cleared: G.cleared, stampSeen: G.stampSeen || [], combat: G.st.mode === 'combat' && G.combatEntry ? G.combatEntry : null } : null;
       localStorage.setItem(SAVE_KEY, JSON.stringify({ v: C.SAVE_V, prof: G.prof, play, firstFight: G.firstFight }));
     } catch (e) { /* 容量など */ }
   }
@@ -130,7 +131,11 @@
     const r = D.req(G.req);
     G.banner = { text: r.kind + '　' + r.title, sub: '目的：' + r.goal, t: 0, life: 2.0, big: true };
     A.bgm(G.st.mode === 'combat' ? 'combat' : (G.sec.music || 'field'));
-    if (G.st.mode === 'combat') { G.phaseStart = S.clone(G.st); G.combatEntry = G.combatEntry || S.clone(G.st); }
+    if (G.st.mode === 'combat') {
+      G.phaseStart = S.clone(G.st);
+      G.combatEntry = p.combat ? (S.addNewObjs(p.combat, G.sec), p.combat) : G.combatEntry || S.clone(G.st);
+      G.combatStarted = G.st.stats.fights;   // onIdle が「戦いの前」を上書きしないように（v0.5）
+    }
   }
   // 依頼を終えて（またはあきらめて）ギルドへ
   function goGuild(done) {
@@ -193,6 +198,10 @@
       case 'dmg': return 0.1;
       case 'clang': return 0.22;
       case 'flip': return 0.5;
+      case 'chargeStart': return 0.35;   // 大猪が鼻息を荒くして、走りだす（v0.5）
+      case 'charge': return 0.15;
+      case 'aim': return 0.3;
+      case 'furOff': return 0.9;
       case 'ko': return 0.3;
       case 'sink': return 0.36;
       case 'break': return 0.22;
@@ -336,15 +345,21 @@
       }
       case 'clang': { if (G.queue.some(q => q.k === 'flip' && q.id === e.id)) break; const u = U(e.id); if (u) { const d = G.disp[e.id] || u; popup(d.x, d.y, d.z + 3, 'カキン！', '#d8d8e8'); } A.sfx('clang'); break; }
       case 'flip': {
-        const u = U(e.id); if (u) { u.flipped = e.left || 2; const d = G.disp[e.id] || u; popup(d.x, d.y, d.z + 5.4, 'ひっくり返った！', '#ffe680', true); burst(d.x, d.y, d.z + 1, 24, '#d8d0a0', 2.4, true); burst(d.x, d.y, d.z + 2, 14, '#fff4c0', 3.2); }
+        const u = U(e.id); const boar = u && u.k === 'boar';
+        if (u) { u.flipped = e.left || 2; const d = G.disp[e.id] || u; popup(d.x, d.y, d.z + 5.4, boar ? '目を回した！' : 'ひっくり返った！', '#ffe680', true); burst(d.x, d.y, d.z + 1, 24, boar ? '#eef4ff' : '#d8d0a0', 2.4, true); burst(d.x, d.y, d.z + 2, 14, '#fff4c0', 3.2); }
         A.sfx('flip'); G.shake = Math.max(G.shake, 0.6);
-        // はじめてのすきは、設計の字幕「ひっくり返った！ 次の手番の終わりまで、お腹が出ている」を大きく出す
-        if (G.st && G.st.mode === 'combat') setBanner(e.first
-          ? { text: 'ひっくり返った！', sub: '次の手番の終わりまで、お腹が出ている（どの攻撃も +1）', t: 0, life: 2.6, col: '#ffe680', prio: true }
-          : { text: 'すき！', sub: '次の手番の終わりまで、お腹に攻撃が通る', t: 0, life: 1.6, col: '#ffe680' });
+        // はじめてのすきは、設計の字幕「ひっくり返った！ 次の手番の終わりまで、お腹が出ている」を大きく出す（大猪は「目を回した！ … 毛皮がゆるんでいる」。m14 の9章）
+        // すきの長さは、できた手番で変わる（自分の手番：次の手番の終わりまで／敵の手番（突進）：次の自分の手番の終わりまで）
+        const lenTxt = (e.left || 2) >= 2 ? '次の手番の終わりまで' : 'この次の自分の手番の終わりまで';
+        if (G.st && G.st.mode === 'combat') setBanner(boar
+          ? (e.first ? { text: '大猪が目を回した！', sub: lenTxt + '、毛皮がゆるんでいる（どの攻撃も +1・矢も霜も通る）', t: 0, life: 2.8, col: '#ffe680', prio: true }
+            : { text: '目を回した！', sub: lenTxt + '、毛皮に攻撃が通る', t: 0, life: 1.6, col: '#ffe680' })
+          : e.first
+            ? { text: 'ひっくり返った！', sub: '次の手番の終わりまで、お腹が出ている（どの攻撃も +1）', t: 0, life: 2.6, col: '#ffe680', prio: true }
+            : { text: 'すき！', sub: '次の手番の終わりまで、お腹に攻撃が通る', t: 0, life: 1.6, col: '#ffe680' });
         break;
       }
-      case 'flipUp': { const u = U(e.id); if (u) { u.flipped = 0; const d = G.disp[e.id] || u; popup(d.x, d.y, d.z + 3, '起きあがった', '#e8d8a0'); burst(d.x, d.y, d.z + 0.5, 12, '#a89c8c', 1.4, true); } A.sfx('thud', { big: 2 }); break; }
+      case 'flipUp': { const u = U(e.id); if (u) { u.flipped = 0; const d = G.disp[e.id] || u; popup(d.x, d.y, d.z + 3, u.k === 'boar' ? '目がもとに戻った' : '起きあがった', '#e8d8a0'); burst(d.x, d.y, d.z + 0.5, 12, '#a89c8c', 1.4, true); } A.sfx('thud', { big: 2 }); break; }
       case 'endure': { const u = U(e.id); if (u) { const d = G.disp[e.id] || u; popup(d.x, d.y, d.z + 3.2, 'こらえた！（身がわりの木札）', '#ffe9a0', true); burst(d.x, d.y, d.z + 1.2, 16, '#f4d890', 2); } A.sfx('ding'); break; }
       case 'ko': {
         const u = U(e.id); if (!u) break;
@@ -413,15 +428,26 @@
         for (const t of e.after || []) G.talkQ.push(() => say(t[0], t[1]));
         break;
       }
-      case 'safe': { const u = U(e.id); if (u) popup(u.x, u.y, u.z + 3, (e.name || '') + ' 救出！', '#a8ffb0', true); A.sfx('bloom', { size: 2 }); break; }
+      // 雪喰い大猪（v0.5）：走りだす・ねらいを定める・毛皮の霜がはがれる
+      case 'chargeStart': { A.sfx('grunt', { big: 3 }); A.sfx('rumble'); G.shake = Math.max(G.shake, 0.25); break; }
+      case 'charge': { const u = U(e.id); if (u) { u.aim = null; } if (e.kind === 'pillar') { A.sfx('icefall'); A.sfx('crash'); G.shake = Math.max(G.shake, 0.8); } else if (e.kind === 'wall' || e.kind === 'hit') { A.sfx('thud', { big: 3 }); G.shake = Math.max(G.shake, 0.5); } break; }
+      case 'aim': {
+        const u = U(e.id); if (u) { u.aim = e.dir; u.face = e.dir; const d = G.disp[e.id] || u; popup(d.x, d.y, d.z + 5, 'ねらいを定めた', '#ff9a80'); }
+        A.sfx('grunt', { big: 2 });
+        if (e.n === 1 && G.sec.aimCaption) G.caption2 = { text: G.sec.aimCaption, t: 0 };
+        break;
+      }
+      case 'furOff': { const u = U(e.id); if (u) { u.furOff = true; const d = G.disp[e.id] || u; burst(d.x, d.y, d.z + 2, 40, '#f4fbff', 3.4); popup(d.x, d.y, d.z + 5.6, '毛皮の霜がはがれた！', '#bfefff', true); } A.sfx('whoosh'); A.sfx('chime'); G.shake = Math.max(G.shake, 0.3); break; }
+      case 'safe': { const u = U(e.id); if (u) popup(u.x, u.y, u.z + 3, (e.name || '') + (u.escort ? ' 着いた！' : ' 救出！'), '#a8ffb0', true); A.sfx('bloom', { size: 2 }); if (u && u.escort) A.sfx('ding'); break; }
       case 'spawn': {
         for (const u of e.units) { G.vs.units.push(S.clone(u)); burst(u.x, u.y, u.z + 1, 10, '#a89cc8', 1.6, true); }
         if (e.text) G.banner = { text: e.text, t: 0, life: 1.4, col: '#ff9a7a', small: true };
+        if (e.den) { G.shake = Math.max(G.shake, 0.2); A.sfx('rumble'); }   // ねぐらから、一斉に起きあがる（v0.5）
         A.sfx('combat');
         break;
       }
       case 'steal': { popup(e.x, e.y, e.z + 3, '米俵を盗られた！ のこり ' + e.left, '#ff9a80', true); A.sfx('lose'); G.shake = Math.max(G.shake, 0.25); break; }
-      case 'flee': { const u = U(e.id); if (u) popup(u.x, u.y, u.z + 3, '逃げていった', '#c8c0e0'); break; }
+      case 'flee': { const u = U(e.id); if (u) popup(u.x, u.y, u.z + 3, e.back ? '引きあげていった' : '逃げていった', '#c8c0e0'); break; }
       case 'combat': {
         A.sfx('combat'); A.bgm(G.sec.bossMusic || (G.sec.music === 'boss' ? 'boss' : 'combat'));
         const cn = e.cancel;
@@ -445,7 +471,7 @@
       case 'frozenSkip': { const u = U(e.id); if (u) popup(u.x, u.y, u.z + 2.4, e.resist ? '凍って動けない（次は氷を振りはらう）' : '凍って動けない', '#bfefff'); break; }
       case 'flipSkip': { const u = U(e.id); if (u) popup(u.x, u.y, u.z + 2.6, 'もがいている（次の手番も、お腹が出たまま）', '#ffe680'); break; }
       case 'win': A.sfx('win'); A.bgm(G.sec.music || 'field'); G.banner = { text: '切りぬけた！', sub: 'みんな、体勢を立てなおした', t: 0, life: 1.6, col: '#ffe08a' }; break;
-      case 'lose': A.sfx('lose'); A.bgm(null); G.banner = { text: e.why === 'raid' ? '米俵を、ぜんぶ盗られた…' : 'みんな倒れた…', sub: '', t: 0, life: 99, col: '#ff8a6a' }; break;
+      case 'lose': A.sfx('lose'); A.bgm(null); G.banner = { text: e.why === 'raid' ? '米俵を、ぜんぶ盗られた…' : e.why === 'escort' ? (e.name || 'けが人') + 'が倒れた…' : 'みんな倒れた…', sub: '', t: 0, life: 99, col: '#ff8a6a' }; break;
       case 'cleared': {
         A.sfx('fanfare');
         const r = D.req(G.req);
@@ -764,6 +790,11 @@
     const st = G.st;
     if (G.scene !== 'play') return;
     G.intents = st.mode === 'combat' ? S.intents(st) : [];
+    // 帯が氷の柱で止まっているのを、はじめて見た（一度だけ。m14 の9章）
+    if (G.sec && G.sec.pillarSay && st.said && !st.said.pillarSeen && G.intents.some(it => (it.charge && it.charge.kind === 'pillar') || (it.line && it.line.kind === 'pillar'))) {
+      st.said.pillarSeen = 1;
+      for (const l of G.sec.pillarSay) if (S.unitById(st, l[0])) say(l[0], l[1]);
+    }
     G.reachTint = null;
     const u = S.unitById(st, G.sel);
     if (st.mode === 'combat' && u && !u.ko && !u.acted && u.mv > 0) {
@@ -996,7 +1027,7 @@
     if (st.mode === 'combat') {
       // トビは、石切り場ではゲスト（tb）、仲間になってからは tobi。どちらで書いたヒントも、いるほうが話す（v0.1 では、仲間のトビのヒントが出なかった）
       const whoOf = (w) => (w === 'tb' || w === 'tobi') ? (S.unitById(st, 'tobi') ? 'tobi' : S.unitById(st, 'tb') ? 'tb' : null) : (S.unitById(st, w) ? w : null);
-      const ch = (def.combatHint || [['gard', '敵を崖や水のそばへ押しだせば、一押しで片がつく。赤い線の先にいる仲間を守ろう']]).filter(h => whoOf(h[0]));
+      const ch = (def.combatHint || [['gard', '敵を崖や水のそばへ押しだせば、一押しで片がつく。赤い線の先にいる仲間を守ろう']]).filter(h => whoOf(h[0]) && S.sayOk(st, h[2]));
       if (!ch.length) { say('riko', '赤い線は敵の次の動き。崖や水のそばの敵は、押しだせば一撃だよ'); return; }
       const k = (G.hintIdx++) % ch.length;
       say(whoOf(ch[k][0]), ch[k][1]);
@@ -1097,7 +1128,7 @@
     if (hv.objPick && (!(hv.unit && hv.unit.team === 'e') || hv.objPick.k === 'icicle')) { hv.obj = hv.objPick; hv.unit = null; }
     if (!hv.unit && !hv.obj && hv.cell) {
       const [x, y] = hv.cell;
-      const objs = st.objs.filter(o => !o.gone && o.x === x && o.y === y && ['crate', 'block', 'iceblock', 'boulder', 'snowball', 'pillar', 'anchor', 'target', 'chest', 'crack', 'crystal', 'lever', 'chime'].includes(o.k));
+      const objs = st.objs.filter(o => !o.gone && o.x === x && o.y === y && ['crate', 'block', 'iceblock', 'boulder', 'snowball', 'pillar', 'anchor', 'target', 'chest', 'crack', 'crystal', 'lever', 'chime', 'icepillar', 'statue'].includes(o.k));
       if (objs.length) objs.sort((a, b) => (b.z || 0) - (a.z || 0)), hv.obj = objs[0];
       const u = S.unitAt(st, x, y);
       if (u && !hv.obj) hv.unit = u;
@@ -1222,7 +1253,9 @@
     if (hv.unit && hv.unit.team === 'n') {
       const n = hv.unit;
       hv.target = n;
-      hv.why = (n.name || '') + (n.safe ? '：荷馬車に着いた' : !n.found ? '：まだ声をかけていない（となりへ行く）' : '：荷馬車まで歩ける道を待っている（縄は渡れない）');
+      hv.why = (n.name || '') + (n.safe ? '：荷馬車に着いた' : !n.found ? '：まだ声をかけていない（となりへ行く）' : n.escort
+        ? (combat ? '：けがをしている（体力 ' + n.hp + '/' + n.mhp + '）。敵の手番のあと、荷馬車へ2升ずつ歩く（白い点線）。倒れると失敗' : '：けがをしている。歩ける道があれば、荷馬車まで歩く（縄は渡れない）')
+        : '：荷馬車まで歩ける道を待っている（縄は渡れない）');
       if (!n.found && !combat) { const p = S.plan(st, actor, { k: 'move', x: n.x, y: n.y }); void p; }
       return;
     }
@@ -1635,10 +1668,20 @@
   function drawOverlay(c, st) {
     const t = G.t;
     if (G.st.mode === 'combat' && !G.busy && !G.loseMenu) {
+      // 大猪の帯（v0.5）：先に地面に描く
+      for (const it of G.intents) {
+        const e = S.unitById(G.st, it.id);
+        if (!e || e.ko) continue;
+        if (it.charge) drawChargeBand(c, st, it.charge, false);
+        else if (it.line) drawChargeBand(c, st, it.line, true);
+        else if (it.frozen && e.aim !== undefined && e.aim !== null) { const c2 = chargeNow(e); if (c2) drawChargeBand(c, st, c2, true, '凍っていて休む（ねらいは残る）'); }
+        else if (it.flipped && it.rest && e.aim !== undefined && e.aim !== null) { const c2 = chargeNow(e); if (c2) drawChargeBand(c, st, c2, true, '目を回して休む（ねらいは残る）'); }
+      }
       for (const it of G.intents) {
         const e = S.unitById(G.st, it.id);
         if (!e || e.ko) continue;
         if (it.frozen || it.flipped) continue;
+        if (it.charge) continue;   // 突進は帯で見せる
         const to = it.to || [e.x, e.y];
         if (it.to && (it.to[0] !== e.x || it.to[1] !== e.y)) {
           const [x0, y0] = R.projF(st, e.x, e.y, e.z + 0.3);
@@ -1660,6 +1703,8 @@
       }
       // 置いた発破の予告（v0.4）：敵が動き終えたあとの爆発で、吹き飛ぶ先・倒れる敵
       if (G.intents.bomb) drawBombForecast(c, st, G.intents.bomb, G.intents);
+      // 護衛される人の次の2升（白い点線。v0.5。05 5.1）：道がふさがれていれば、止まる升に ×
+      for (const es of G.intents.escort || []) drawEscortLine(c, st, es);
     }
     if (G.hintMark) {
       const m = G.hintMark;
@@ -1860,6 +1905,54 @@
       const [x1, y1] = R.projF(st, tx, ty, tz);
       dashed(c, x0, y0, x1, y1, col, 2, 2);
     }
+  }
+  // 大猪の帯（v0.5。05 4.6 の予告）。ch = 突進の結果（path・kind・text）。thin なら「次にねらう列」のうすい帯
+  function drawChargeBand(c, st, ch, thin, note) {
+    const P = ch.path || [];
+    const t = G.t, pulse = 0.55 + 0.25 * Math.sin(t * 5);
+    for (let k = 1; k < P.length; k++) {
+      const q = P[k];
+      const [sx, sy] = R.proj(st, q[0], q[1], q[2]);
+      c.globalAlpha = thin ? 0.22 : 0.35 + 0.15 * pulse;
+      R.diamond(c, sx, sy, 14, thin ? '#ff9a80' : '#ff3a2a');
+      c.globalAlpha = 1;
+      R.diamondLine(c, sx, sy, 14, thin ? 'rgba(255,160,140,0.55)' : 'rgba(255,90,70,0.9)');
+    }
+    // 向き（突進の先）：最後の升の一つ先に、止まる理由
+    const L = P[P.length - 1];
+    if (!L) return;
+    const [dx, dy] = S.DIRS[ch.dir];
+    const nx = L[0] + dx, ny = L[1] + dy;
+    if (S.inside(st, nx, ny)) {
+      const sf = S.surface(st, nx, ny);
+      const [ax, ay] = R.projF(st, L[0] + dx * 0.55, L[1] + dy * 0.55, (sf.void ? L[2] : Math.max(L[2], sf.z)) + 0.6);
+      const [bx, by] = R.projF(st, L[0], L[1], L[2] + 0.6);
+      c.globalAlpha = thin ? 0.5 : 0.9; arrow(c, bx, by, ax, ay, thin ? '#ffb0a0' : '#ff5a40', !thin); c.globalAlpha = 1;
+    }
+    // 止まる理由の文（大きく）。うすい帯は「次の手番、この列をねらう」
+    const [tx, ty] = toScreen(L[0], L[1], L[2] + 3.6);
+    const lab = note || (thin ? '次の手番、この列をねらう（' + ch.text + '）' : ch.text);
+    ctx2Queue.push({ x: tx, y: ty, text: lab, thin: !!thin && !note, good: ch.flip, note: !!note });
+  }
+  const ctx2Queue = [];
+  // いまのねらいのまま突進したら（凍って休む番の予告。写しで試す）
+  function chargeNow(e) {
+    try { const c = S.clone(G.st); const ce = S.unitById(c, e.id); c.phase = 'enemy'; return S.boarCharge(c, ce, []); } catch (err) { return null; }
+  }
+  // 護衛される人の白い点線（v0.5）。path は今の升から、敵の手番のあとに止まる升まで
+  function drawEscortLine(c, st, es) {
+    const t = G.t, P = es.path || [];
+    const pulse = 0.65 + 0.35 * Math.sin(t * 5);
+    for (let k = 1; k < P.length; k++) {
+      const a = P[k - 1], b = P[k];
+      const [x0, y0] = R.projF(st, a[0], a[1], a[2] + 0.35), [x1, y1] = R.projF(st, b[0], b[1], b[2] + 0.35);
+      c.globalAlpha = pulse; dashed(c, x0, y0, x1, y1, '#ffffff', 2, 2); c.globalAlpha = 1;
+    }
+    const L = P[P.length - 1];
+    if (!L) return;
+    const [sx, sy] = R.proj(st, L[0], L[1], L[2]);
+    if (P.length > 1) R.diamondLine(c, sx, sy, es.safe ? 14 : 10, es.safe ? 'rgba(170,255,180,0.95)' : 'rgba(255,255,255,0.9)');
+    if (es.blocked || P.length === 1) { c.globalAlpha = pulse; R.diamondLine(c, sx, sy, 7, 'rgba(255,255,255,0.7)'); c.globalAlpha = 1; }
   }
   // 置き発破の予告の絵：爆心と上下左右（橙）、敵の手番のあとの居場所から吹き飛ぶ先（半透明の姿）、倒れる敵（赤い ×）
   function drawBombForecast(c, st, b, rec) {
@@ -2108,6 +2201,14 @@
   }
 
   function drawUI(st) {
+    // 大猪の帯の文（v0.5）
+    for (const q of ctx2Queue.splice(0)) {
+      ctx.font = 'bold 16px ' + FONT;
+      const w = ctx.measureText(q.text).width + 18;
+      ctx.fillStyle = q.thin || q.note ? 'rgba(30,16,20,0.62)' : 'rgba(60,10,8,0.82)';
+      ctx.fillRect(q.x - w / 2, q.y - 20, w, 26);
+      txt(q.text, q.x, q.y - 1, 16, q.good ? '#ffe680' : q.thin || q.note ? '#ffc8b8' : '#ffffff', 'center');
+    }
     drawBubbles(st);
     if (G.hintMark && G.hintMark.t < 7) {
       const m = G.hintMark;
@@ -2128,11 +2229,13 @@
     }
     // 助けを待つ人の頭上の印
     for (const u of st.units) {
-      if (u.ko || u.gone || !(u.team === 'n' || u.guest) || !u.rescue || G.st.obj.k !== 'rescue') continue;
+      if (u.ko || u.gone || !(u.team === 'n' || u.guest) || !u.rescue || (G.st.obj.k !== 'rescue' && G.st.obj.k !== 'escort')) continue;
       const d = G.disp[u.id] || u;
       const [sx, sy] = toScreen(d.x, d.y, d.z + 3.2);
       const lu = S.unitById(G.st, u.id);
       if (lu && lu.safe) txt('✓', sx, sy, 20, '#a8ffb0', 'center');
+      // 護衛される人（v0.5）：戦いの中は体力（白い粒）。見つかっていなければ「！」
+      else if (lu && lu.escort && lu.found && G.st.mode === 'combat') pips(sx, sy - 4, lu.hp, lu.mhp, '#ffffff', true);
       else txt(lu && lu.found ? '…' : '！', sx, sy + Math.sin(G.t * 5) * 3, 22, lu && lu.found ? '#ffe9a0' : '#ffb070', 'center');
     }
     for (const p of G.pops) {
@@ -2146,13 +2249,13 @@
         if (u.ko || u.gone || u.team !== 'e') continue;
         if (!u.active) continue;
         const d = G.disp[u.id] || u;
-        const top = u.k === 'golem' ? 4.2 : u.k === 'turtle' ? 3.4 : u.k === 'slime' ? 2.2 : u.k === 'bat' ? 3.4 : 3.1;
+        const top = u.k === 'golem' ? 4.2 : u.k === 'turtle' ? 3.4 : u.k === 'boar' ? 4.6 : u.k === 'slime' ? 2.2 : u.k === 'bat' ? 3.4 : 3.1;
         const [sx, sy] = toScreen(d.x, d.y, d.z + top);
         pips(sx, sy, u.hp, u.mhp, u.boss ? '#ffb040' : '#ff7a6a', true);
         if (u.frozen > 0) txt('凍', sx + u.mhp * 3 + 6, sy + 6, 13, '#bfefff', 'left');
         // すき（05 1.1）：いつまでお腹が出ているか（敵の手番に休むか・起きあがるかも、同じ札に）
         if (u.flipped > 0) {
-          const lab = u.flipped >= 2 ? 'すき：次の手番の終わりまで' : 'すき：この手番の終わりまで（敵の手番で起きあがる）';
+          const lab = u.flipped >= 2 ? 'すき：次の手番の終わりまで' : u.k === 'boar' ? 'すき：この手番の終わりまで（敵の手番で目がもとに戻る）' : 'すき：この手番の終わりまで（敵の手番で起きあがる）';
           ctx.font = 'bold 15px ' + FONT;
           const w = ctx.measureText(lab).width + 16;
           ctx.fillStyle = 'rgba(24,18,8,0.78)'; ctx.fillRect(sx - w / 2, sy - 27, w, 22);
@@ -2176,7 +2279,7 @@
         // 敵の次の手番：逃げていく（すきの「休む・起きあがる」は、すきの札にまとめて出す）
         for (const it of G.intents) {
           const e = S.unitById(G.st, it.id); if (!e || e.ko || e.flipped > 0) continue;
-          const lab = it.rest ? '休む（すきのまま）' : it.rise ? '起きあがる' : it.stuck ? '逃げていく' : (it.idle && S.ENEMY[e.k].raid ? '行き場がなく、待つ' : '');
+          const lab = it.rest ? '休む（すきのまま）' : it.rise ? (e.k === 'boar' ? '目がもとに戻る' : '起きあがる') : it.stuck ? '逃げていく' : (it.idle && S.ENEMY[e.k].raid ? '行き場がなく、待つ' : '');
           if (!lab) continue;
           const [sx, sy] = toScreen(e.x, e.y, e.z + (e.k === 'turtle' ? 4.4 : 3.8));
           txt(lab, sx, sy - 6, 15, it.rest ? '#ffe680' : it.rise ? '#ff9a80' : '#c8c0e0', 'center');
@@ -2234,9 +2337,9 @@
     if (G.banner) drawBanner();
     if (G.loseMenu) {
       panel(390, 260, 500, 200);
-      txt(G.st.raid && G.st.raid.sacks <= 0 ? '米俵を、ぜんぶ盗られてしまった' : 'みんな倒れてしまった', 640, 310, 26, '#ffb0a0', 'center');
+      txt(G.st.raid && G.st.raid.sacks <= 0 ? '米俵を、ぜんぶ盗られてしまった' : G.st.loseWhy && G.st.loseWhy.k === 'escort' ? G.st.loseWhy.name + 'が倒れてしまった（依頼は失敗）' : 'みんな倒れてしまった', 640, 310, 26, '#ffb0a0', 'center');
       button('retryPhase', 'この手番の始めから', 420, 340, 440, 48, retryPhase);
-      button('retryFight', '戦いの前にもどる', 420, 396, 440, 48, retryFight);
+      button('retryFight', G.st.obj && G.st.obj.k === 'escort' && S.escorts(G.st).some(n => n.found) ? '戦いの前にもどる（見つける直前。近道は残る）' : '戦いの前にもどる', 420, 396, 440, 48, retryFight);
     }
     if (G.menu) drawMenu();
     if (G.help) drawHelp();
@@ -2377,17 +2480,25 @@
         // v0.4
         snowball: '雪玉（大きさ' + (o.sz || 1) + '・当てる傷' + S.SNOW_DMG[o.sz || 1] + '。押すと転がる。深い雪を2升通るごとに大きくなる' + ((o.sz || 1) > 1 ? '' : '。ナギがあおげる') + '）',
         rubble: o.snow ? '雪の山（のれる・足場になる）' : 'がれき（のれる・足場になる）',
-        plate: o.need === 'block' ? (o.done ? '重さの床（沈んでいる）' : '重さの床（石の重さでないと沈まない）') : o.done ? '重さの床（沈んでいる）' : '重さの床（物をのせると沈む）' }[o.k];
+        plate: o.need === 'block' ? (o.done ? '重さの床（沈んでいる）' : '重さの床（石の重さでないと沈まない）') : o.done ? '重さの床（沈んでいる）' : '重さの床（物をのせると沈む）',
+        // v0.5
+        den: (S.ENEMY[o.foe] ? S.ENEMY[o.foe].name : '雪狼') + 'のねぐら。いまは静か',
+        icepillar: '氷の柱（押せない。大猪がぶつかると砕けて、目を回す。発破でも砕ける）',
+        statue: o.sub === 'windstone' ? '風の石（眠っている。かたい：大猪は手前で止まる）' : '像（かたい）' }[o.k];
       if (nm) lines.unshift([nm, '#c8c0e0']);
     }
     if (hv.waftAlly && hv.target) lines.push(['（' + nameOf(hv.target.id) + 'を選ぶときは、札か Tab）', '#a8a0c8']);
     // 重さの床（升の上にある。v0.4 で、石の重さだけで沈む床ができた）
     if (hv.cell) { const pl = st.objs.find(o => !o.gone && o.k === 'plate' && o.x === hv.cell[0] && o.y === hv.cell[1]); if (pl) lines.push([(pl.need === 'block' ? '重さの床：石の重さでないと沈まない' : '重さの床：物をのせると沈む') + (pl.done ? '（もう沈んでいる）' : ''), '#c8c0e0']); }
+    // ねぐらの印（v0.5。05 4.8 の3）：立てる・ふさがない。合図で、ここに敵が起きあがる
+    if (hv.cell) { const dn = st.objs.find(o => !o.gone && o.k === 'den' && o.x === hv.cell[0] && o.y === hv.cell[1]); if (dn) lines.push([(S.ENEMY[dn.foe] ? S.ENEMY[dn.foe].name : '雪狼') + 'のねぐら。いまは静か', '#d8d0f0']); }
     if (hv.target && hv.target.team === 'e') {
       const e = hv.target;
       const E = S.ENEMY[e.k];
-      if (E.armor && e.flipped > 0) lines.unshift(['すき：' + (e.flipped >= 2 ? '次の手番の終わりまで' : 'この手番の終わりまで') + '、お腹が出ている（どの攻撃も +1）', '#ffe680']);
-      lines.unshift([E.name + '　体力 ' + e.hp + '/' + e.mhp + (E.fly ? '　飛ぶ' : '') + (E.iceBody ? '　凍らない' : '') + (E.heavy ? '　重い' : '') + (E.ranged ? '　弓 ' + E.range : '') + (E.raid ? '　米倉へ一直線' : '') + (E.armor ? '　甲羅（ひっくり返すと攻撃が通る）' : '') + (E.climb ? '　段を2段のぼる・群れ' : E.snow ? '　雪でも遅くならない' : ''), '#ffb8a0']);
+      if (E.armor && e.flipped > 0) lines.unshift(['すき：' + (e.flipped >= 2 ? '次の手番の終わりまで' : 'この手番の終わりまで') + (e.k === 'boar' ? '、毛皮がゆるんでいる（どの攻撃も +1）' : '、お腹が出ている（どの攻撃も +1）'), '#ffe680']);
+      // 大猪（v0.5）：ねらい（次の手番に突進）／ねらわれる相手の決まり
+      if (E.charge) lines.unshift([e.aim !== undefined && e.aim !== null ? 'ねらいを定めている：次の手番、赤い帯の列を突進する（ぶつかると目を回す）' : 'ねらう相手は、体力のいちばん低い仲間。その仲間と同じ列か行へ動く', '#ffc8b8']);
+      lines.unshift([E.name + '　体力 ' + e.hp + '/' + e.mhp + (E.fly ? '　飛ぶ' : '') + (E.iceBody ? '　凍らない' : '') + (E.heavy ? '　重い' : '') + (E.ranged ? '　弓 ' + E.range : '') + (E.raid ? '　米倉へ一直線' : '') + (E.armor ? (e.k === 'boar' ? (e.furOff ? '　毛皮の霜がはがれた（攻撃が通る）' : '　凍った毛皮（目を回させると攻撃が通る）') : '　甲羅（ひっくり返すと攻撃が通る）') : '') + (E.climb ? '　段を2段のぼる・群れ' : E.snow ? '　雪でも遅くならない' : ''), '#ffb8a0']);
     }
     if (!lines.length) return;
     const w = Math.max(...lines.map(l => l[0].length)) * 17 + 26, h = lines.length * 24 + 14;
@@ -2454,7 +2565,10 @@
       ['セナの切りかえ', '氷晶の杖・霜降りの杖を持つと、札の上のボタンで「水・敵／氷のかたまり／床」を切りかえる（Shift を押す間は氷のかたまり）。床を凍らせると、その上で押した物はすべる'],
       ['トビの置き発破', '置き発破を持つと、戦いの中で札の上のボタン（または Shift）で「置く」に。置いた発破は、敵が動き終えてから爆発する。赤い線と同じ見こみに、爆発のようすも出る'],
       ['ガルドの熊の籠手', '押した先にもう一つ物か敵があれば、二つまとめて押す（連ね押し）。敵を押す傷は2になる'],
-      ['お守り', '「だれと行く？」で一人に一つ持たせる。毛皮の襟巻は、深い雪でも歩数がかさまない'],
+      ['お守り', '「だれと行く？」で一人に一つ持たせる。地図の中や、依頼の報酬で手に入るものもある'],
+      // v0.5：画面の新しい予告
+      ['白い点線', 'だれかを守りながら進む依頼では、守る人の次の歩み（2升）が白い点線で見える。赤い線と見くらべて、間に立つ'],
+      ['赤い帯', 'まっすぐ突進してくる相手の次の列は、赤い帯で見える（うすい帯は、その次にねらう列）。帯の先に、止まる理由が出る'],
     ];
     const page = G.helpPage === 1 ? L2 : L;
     txt(G.helpPage === 1 ? '（2 / 2　第二章の力と道具）' : '（1 / 2　基本）', 640, 112, 15, '#a8a0c8', 'center', 'normal');
@@ -2513,7 +2627,7 @@
     y += 96;
     button('sound', '音：' + (G.opt.on ? 'あり' : 'なし'), bx, y, 180, 44, toggleSound);
     txt('マウスで遊ぶ。キーボードも使える（遊んでいる間に ？ で操作の一覧）', 114, 690, 15, '#a8a0c8', 'left', 'normal');
-    txt('BEYOND ONE PROMPT 02　v0.4.1', 1260, 700, 14, '#8a84a8', 'right', 'normal');
+    txt('BEYOND ONE PROMPT 02　v0.5', 1260, 700, 14, '#8a84a8', 'right', 'normal');
   }
   let titleDirty = false;
   function resumeSave(sv) {

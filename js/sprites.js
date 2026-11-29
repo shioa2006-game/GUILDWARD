@@ -525,6 +525,26 @@
     '.....AAA..........AAA...',
   ];
 
+  // ---------- 第二章（v0.5） ----------
+  // 雪喰い大猪：霜の凍りついた白い毛皮の背、黒い鼻づら、牙。前向き（頭が右）。後ろ向きは左右を返して頭を左に
+  const BOAR_F = [
+    '.........llllll...........',
+    '......lllllEllll..........',
+    '....llllEllllllEll........',
+    '...lllLlllllllllllll......',
+    '..llllllllLllllllllll.....',
+    '..lLllllllllllllLllllLL...',
+    '.llllllllllllllllllllLnn..',
+    '.LLlllllllllllllllllLnnbb.',
+    '.LLLLlllLLLlllllllLLndnbbb',
+    '..LLLLLLLLLLLLLLLLLnnnnbBB',
+    '..nnLLLnnnnnnnnLLLnnTtnBB.',
+    '..nn.nnn......nnnn..tt....',
+    '..BB.BB.......BB.BB.......',
+    '.BBB.BBB.....BBB.BBB......',
+  ];
+  const BOAR_B = BOAR_F.map(r => r.padEnd(26, '.').split('').reverse().join(''));
+
   // ---------- 第二章（v0.3） ----------
   // ツル：峠の茶屋のおかみ（赤い手ぬぐい・灰色の髪・白い前掛け）
   const TURU_F = [
@@ -767,6 +787,12 @@
       mitsu: { F: KID_F, B: KID_F, legs: 2, pal: { r: '#2e4a6a', h: '#2a1e1a', u: '#d89040', v: '#5a4a3a' } },
       otane: { F: TURU_F, B: TURU_F, legs: 0, pal: { R: '#4a3a5a', r: '#7a5a8a', '%': '#3a2a2a', V: '#5a6a8a', '0': '#e0d8c8' } },
       hanzo: { F: TONBO_F, B: TONBO_F, legs: 3, pal: { '5': '#3a4a5a', c: '#8a7a5a', m: '#c8c0b0' } },
+      // 第二章（v0.5）：「灰色の狼」のロウ（ガルドの絵を、灰色の毛皮の外套に）と、若手のキヌ（リコの絵を、灰色の頭巾に）
+      rou: { F: GARD_F, B: GARD_B, legs: 5, pal: { R: '#3e3e4a', r: '#686874', w: '#b4b4bc', W: '#7e7e88', o: '#808088', O: '#50505a', y: '#a8a8b2', M: '#c8ccd8', m: '#8a909e' } },
+      kinu: { F: RIKO_F, B: RIKO_B, legs: 4, pal: { G: '#4a4a58', g: '#7c7c8a', j: '#a6a6b4', h: '#3a2a24', u: '#d0c0a4', U: '#8e7e62', c: '#8a8a96', b: '#5e5e6a' } },
+      // 雪喰い大猪（凍った毛皮）と、風鳴り石で霜がはがれたあと（茶色の毛皮）
+      boar: { F: BOAR_F, B: BOAR_B, legs: 3, pal: { l: '#dfe8f4', L: '#9fb0c8', E: '#ffffff', n: '#4a5066', b: '#6a4a36', B: '#3a2a20', d: '#ff4a2a', t: '#f4efe0', T: '#c8c0a8' } },
+      boarbare: { F: BOAR_F, B: BOAR_B, legs: 3, pal: { l: '#9a7656', L: '#6e5038', E: '#c8a47c', n: '#3e2c22', b: '#6a4a36', B: '#3a2a20', d: '#ff4a2a', t: '#f4efe0', T: '#c8c0a8' } },
     };
     for (const k in defs) {
       const d = defs[k];

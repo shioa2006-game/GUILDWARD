@@ -343,4 +343,44 @@ module.exports = {
       'GN:fan': R(nagi2, gardP), 'SN:fan': R(sena, nagi), 'TN:fan': R(tobi, nagi, tobiP),
     };
   })(),
+  // m12 灰色の狼の足あと（v0.5）：下の段 → 西の坂 → 中の段（見張りの狼2。ボット）→ 西の坂 → 上の段 → 岩かげのロウ・キヌを見つける（組2。ボット）
+  // 近道（A 上→中・B 中→下）を、見つける前にどう作っておくかで手順を分ける。':none' は近道を一つも作らない
+  m12: (() => {
+    const go = [['riko', { k: 'move', x: 0, y: 9 }], ['riko', { k: 'move', x: 0, y: 6 }], ['riko', { k: 'move', x: 1, y: 2 }], ['riko', { k: 'move', x: 1, y: 1 }]];
+    const find = [['riko', { k: 'move', x: 11, y: 1 }]];
+    const A = { pull: [['riko', { k: 'pull', ref: { o: 'cA' }, dir: 3 }]], push: [['gard', { k: 'push', ref: { o: 'cA' }, dir: 3 }], ['gard', { k: 'push', ref: { o: 'cA' }, dir: 3 }]],
+      freeze: [['sena', { k: 'freeze', ref: { o: 'fA' } }]], blast: [['tobi', { k: 'blast', x: 9, y: 3 }]], waft: [['nagi', { k: 'waft', ref: { o: 'cA' }, dir: 3, d: 2 }]] };
+    const B = { pull: [['riko', { k: 'pull', ref: { o: 'cB' }, dir: 3 }]], push: [['gard', { k: 'push', ref: { o: 'cB' }, dir: 3 }], ['gard', { k: 'push', ref: { o: 'cB' }, dir: 3 }]],
+      freeze: [['sena', { k: 'freeze', ref: { o: 'fB' } }]], blast: [['tobi', { k: 'blast', x: 9, y: 7 }]], waft: [['nagi', { k: 'waft', ref: { o: 'cB' }, dir: 3, d: 2 }]] };
+    const R = (a, b) => go.concat(a || [], b || [], find);
+    const out = {};
+    // 編成ごとの「その組らしい近道」（両方を先に作る）／近道なし／A だけ先に（B は戦いの中でボットに任せる）／リコの引き鉤だけ
+    const own = { GS: ['push', 'freeze'], GT: ['push', 'blast'], ST: ['freeze', 'blast'], GN: ['push', 'waft'], SN: ['freeze', 'waft'], TN: ['blast', 'waft'] };
+    for (const pk of Object.keys(own)) {
+      const [m1, m2] = own[pk];
+      out[pk] = R(A[m1], B[m2]);
+      out[pk + ':' + m2 + m1] = R(A[m2], B[m1]);
+      out[pk + ':none'] = R();
+      out[pk + ':A'] = R(A[m1]);
+      out[pk + ':pull'] = R(A.pull, B.pull);
+    }
+    // 近道なし＋上の段の雪玉を西の坂の上まで転がしておく（大きさ3で砕けて雪の山。重い岩人形は2段をのぼれず、坂の上へ来られない）
+    const mound = [['gard', { k: 'push', ref: { o: 'sb' }, dir: 2 }]];
+    out['GS:none:mound'] = go.concat(mound, find); out['GN:none:mound'] = go.concat(mound, find); out['GT:none:mound'] = go.concat(mound, find);
+    return out;
+  })(),
+  // m13 氷瀑の上の巣（v0.5。任意）：下の段 → 西の坂 → 中の段（組1。ボット）→ 宝箱（銀貨80）→ 東の坂 → 上の段（組2。ボット）→ 宝箱（風切り羽）
+  m13: (() => {
+    // 東の坂 (11,6) の上で中の段の氷の岩人形が倒れると、氷のかたまりが坂をふさぐ（m11 と同じ）。リコが引き鉤で南へ引いてどける
+    const R = [['riko', { k: 'move', x: 1, y: 9 }], ['riko', { k: 'move', x: 1, y: 5 }], ['riko', { k: 'pull', ref: { o: '@11,6' }, dir: 1 }, 'free:11,6'],
+      // 上の段の組の岩人形が、坂の上 (11,3)〜(11,5) で倒れたときも同じ（二度引けば、坂の下まで下りてくる）
+      ['riko', { k: 'pull', ref: { o: '@11,5' }, dir: 1 }, 'free:11,5'], ['riko', { k: 'pull', ref: { o: '@11,6' }, dir: 1 }, 'free:11,6'],
+      ['riko', { k: 'pull', ref: { o: '@11,4' }, dir: 1 }, 'free:11,4'], ['riko', { k: 'pull', ref: { o: '@11,5' }, dir: 1 }, 'free:11,5'], ['riko', { k: 'pull', ref: { o: '@11,6' }, dir: 1 }, 'free:11,6'],
+      ['riko', { k: 'move', x: 11, y: 4 }], ['riko', { k: 'move', x: 11, y: 1 }]];
+    const out = {};
+    for (const pk of ['GS', 'GT', 'ST', 'GN', 'SN', 'TN']) out[pk] = R;
+    return out;
+  })(),
+  // m14 雪喰い大猪：入るとすぐ戦い（大猪は tools/boar_plan.js の想定攻略手順で戦う）
+  m14: { GS: [], GT: [], ST: [], GN: [], SN: [], TN: [] },
 };

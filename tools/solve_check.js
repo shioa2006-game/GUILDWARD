@@ -7,7 +7,8 @@ require(path.join(__dirname, '..', 'js', 'data.js'));
 const D = globalThis.D21;
 const BOT = require(path.join(__dirname, 'bot.js'));
 const ROUTES = require(path.join(__dirname, 'routes.js'));
-const PR = require(path.join(__dirname, 'plan_route.js'));   // m6 はボットが段取りを組めないので、想定攻略手順で戦う（v0.2）
+const PR = require(path.join(__dirname, 'plan_route.js'));
+const BP = require(path.join(__dirname, 'boar_plan.js'));   // m14 の想定攻略手順（v0.5）   // m6 はボットが段取りを組めないので、想定攻略手順で戦う（v0.2）
 const PARTY = { GS: ['riko', 'gard', 'sena'], GT: ['riko', 'gard', 'tobi'], ST: ['riko', 'sena', 'tobi'], GN: ['riko', 'gard', 'nagi'], SN: ['riko', 'sena', 'nagi'], TN: ['riko', 'tobi', 'nagi'] };
 
 const args = process.argv.slice(2).filter(a => !a.startsWith('--') && a !== '-v');
@@ -17,8 +18,11 @@ const verbose = process.argv.includes('-v');
 let allOk = true;
 // 依頼ごとの持ち物（その依頼を受けるころに必ず持っている物だけ）
 const UP = { m1: {}, m2: {}, m3: { rope2: true }, m4: { rope2: true }, m5: { rope2: true }, m6: { rope2: true }, m7: { rope2: true }, m8: { rope2: true, hook: true },
-  m9: { rope2: true, hook: true }, m10: { rope2: true, hook: true }, m11: { rope2: true, hook: true } };   // v0.4：峠の三つの依頼（m8 のあと。★5）
-const HPB = { m1: 0, m2: 0, m3: 1, m4: 1, m5: 1, m6: 2, m7: 3, m8: 3, m9: 4, m10: 4, m11: 4 };
+  m9: { rope2: true, hook: true }, m10: { rope2: true, hook: true }, m11: { rope2: true, hook: true },   // v0.4：峠の三つの依頼（m8 のあと。★5）
+  m12: { rope2: true, hook: true }, m13: { rope2: true, hook: true }, m14: { rope2: true, hook: true } };   // v0.5：灰色の狼（★5 か ★6）・氷瀑・大猪（★6）
+// m12 は、峠の三つのうち二つで受ければ ★5（+4）、三つとも済ませてからなら ★6（+5）。--hpb=5 で ★6 を見る
+const HPB = { m1: 0, m2: 0, m3: 1, m4: 1, m5: 1, m6: 2, m7: 3, m8: 3, m9: 4, m10: 4, m11: 4, m12: 4, m13: 5, m14: 5 };
+{ const hb = process.argv.find(a => a.startsWith('--hpb=')); if (hb) for (const k of Object.keys(HPB)) if (['m12', 'm13', 'm14'].includes(k)) HPB[k] = +hb.slice(6); }
 const extra = process.argv.find(a => a.startsWith('--up='));
 // 受ける場所（v0.4）：ボットがその範囲の外へ出ない方針。m10 は関所の段の上（y≦4。石なので足が重くならず、敵は幅1の出口から上がってくる）
 const HOLD = { m10: Object.assign((x, y) => y <= 4, { label: '関所の段の上' }) };
@@ -35,14 +39,16 @@ const skipped = (st, c) => SKIP.skipped(S, st, c);
 for (const id of Object.keys(ROUTES)) {
   if (only && only !== id) continue;
   const def = D.MAPS[id];
+  const onlyPk = (process.argv.find(a => a.startsWith('--pk=')) || '').slice(5);   // --pk=GS:none（その手順だけ。v0.5）
   for (const pk of Object.keys(ROUTES[id])) {
+    if (onlyPk && pk !== onlyPk) continue;
     const up = Object.assign({}, UP[id]);
     if (extra) for (const k of extra.slice(5).split(',')) up[k] = true;
     // 持ち物は「物語で必ず持っている物だけ」（v0.3.3：店の品は前提にしない。04 6.2）。
     // 依頼1〜3のガルド＋セナ以外は受けなおし（長い鉤縄を持っている）。ナギ入りの編成は、第二章のあとの受けなおし（長い鉤縄・引き鉤）
     const pair = pk.split(':')[0], replay = ['m1', 'm2', 'm3'].includes(id) && pair !== 'GS';
     if (replay) up.rope2 = true;
-    const nagi = pair.includes('N') && !['m7', 'm8', 'm9', 'm10', 'm11'].includes(id);
+    const nagi = pair.includes('N') && !['m7', 'm8', 'm9', 'm10', 'm11', 'm12', 'm13', 'm14'].includes(id);
     if (nagi) Object.assign(up, { rope2: true, hook: true });
     if (pk.includes(':fan')) up.fan = true;                       // 大うちわがあるときの別の手
     if (FULL) Object.assign(up, ALL_UP);                           // --full：店の品を全部買った持ち物（v0.3 の人に近い）
@@ -72,6 +78,14 @@ for (const id of Object.keys(ROUTES)) {
         for (const k of Object.keys(st)) delete st[k];
         Object.assign(st, st1);
         return true;
+      }
+      // m14（v0.5）：大猪は「ねらう→突進」の二拍子をボットが読めないので、想定攻略手順（tools/boar_plan.js）で戦う。参考にボットだけの結果も出す
+      if (id === 'm14') {
+        const ref = BOT.fight(S.clone(st), policy, 40, false);
+        log.push('（参考：ボットだけ）' + ref.result + ' 手番' + ref.turns + ' 受けた' + ref.taken + ' 倒れた' + ref.downs);
+        const r = BP.fight(st, verbose, 40);
+        log.push('戦い（想定攻略手順）:' + (r.win ? 'win' : r.lost ? 'lose' : 'timeout') + ' 大猪を倒した手番' + r.bossTurn + ' 目を回した' + r.flips.length + '回（' + r.flips.join(' ') + '） 突進' + r.charges + '回 受けた' + r.taken + (r.furOff ? ' 毛皮がはがれた' : '') + (r.bossFall ? ' くぼ地へ落ちた' : ''));
+        return r.win;
       }
       if (id === 'm5' && ['GS', 'GT', 'ST'].includes(pk)) {
         // 大岩の想定手順（右を止め、橋の出口をふさいで並ばせ、まとめて転がす）も、同じ地図の写しで試す

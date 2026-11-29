@@ -1568,5 +1568,413 @@ const noFoe = (id, extra) => Object.assign({}, D.MAPS[id], { enemies: [], waves:
   }
 }
 
+// ---- v0.5 段階5：護衛（05 5.1）・合図で起きる組（05 4.8 の3）・m12・牙の首かざり・風切りの弓・風切り羽 ----
+{
+  const noFoe12 = () => Object.assign({}, D.MAPS.m12, { enemies: D.MAPS.m12.enemies.filter(e => e.hide) });
+  const P = (pk) => ({ GS: ['gard', 'sena'], GT: ['gard', 'tobi'], GN: ['gard', 'nagi'], ST: ['sena', 'tobi'], SN: ['sena', 'nagi'], TN: ['tobi', 'nagi'] })[pk];
+  const mk = (pk, up, def) => S.create(def || D.MAPS.m12, { party: ['riko'].concat(P(pk || 'GS')), up: Object.assign({ hook: true, rope2: true }, up || {}), hpb: 4 });
+  // 合図で起きる組は、見つけるまで地図にいない（ねぐらの印だけ）
+  {
+    const st = mk('GS');
+    ok(st.hidden && st.hidden.length === 6 && !st.units.some(u => u.grp === 2), 'm12：組2（雪狼5・氷の岩人形1）は、見つけるまで地図にいない');
+    const dens = st.objs.filter(o => o.k === 'den');
+    ok(dens.length === 6 && dens.every(o => S.surface(st, o.x, o.y).stand), 'm12：ねぐらの印が六つ。印の升には立てる（ふさがない）');
+    const r = act(st, 'riko', { k: 'move', x: 4, y: 10 });
+    ok(r.ok && st.mode === 'explore' && !r.evs.some(e => e.k === 'combat'), 'm12：ねぐらのそばを歩いても、戦いは始まらない');
+    ok(r.evs.some(e => e.k === 'say' && /ねぐら/.test(e.text)), 'm12：下の段のねぐらのそばで、リコのひとこと（一度だけ）');
+    ok(S.wakeCheck(st, 5, 9) === 0, 'm12：ねぐらの升に立っても、起きる敵はいない');
+    // 見つける前は、ねぐらの升を発破しても敵に当たらない
+    const t = S.blastSet(st, 5, 9);
+    ok(!t.center && !t.push.some(q => q.ref.u), 'm12：見つける前の発破は、ねぐらの敵に届かない（地図にいない）');
+  }
+  // 見つける：二人ともそろって見つかり、組2がねぐらの升に起きあがる。ふさがっていれば近くの空いた升
+  {
+    const st = mk('GS', {}, noFoe12());
+    act(st, 'riko', { k: 'move', x: 1, y: 2 });
+    const g = S.unitById(st, 'gard'); g.x = 5; g.y = 9; g.z = 1; g.fixed = true;   // ねぐら (5,9) の上に立っておく（ついて歩かない）
+    const r = act(st, 'riko', { k: 'move', x: 11, y: 1 });
+    const rou = S.unitById(st, 'rou'), kinu = S.unitById(st, 'kinu');
+    ok(r.ok && rou.found && kinu.found && st.mode === 'combat' && st.grp === 2, 'm12：ロウのとなりへ行くと、ロウとキヌがそろって見つかり、組2との戦い');
+    ok(r.evs.some(e => e.k === 'spawn' && e.den && e.units.length === 6), 'm12：組2が、ねぐらから起きあがる（6体）');
+    const w = st.units.filter(u => u.grp === 2 && u.team === 'e');
+    ok(w.every(u => u.active) && !st.hidden, 'm12：起きた組2は戦いに加わる。ねぐらの印は消える');
+    ok(!w.some(u => u.x === 5 && u.y === 9) && w.some(u => Math.abs(u.x - 5) + Math.abs(u.y - 9) === 1), 'm12：ふさがっていたねぐら (5,9) の狼は、となりの空いた升に起きる');
+    const rs = r.evs.filter(e => e.k === 'say').map(e => e.who + ':' + e.text);
+    ok(rs.some(s => s === 'rou:…遅いぞ、ガルド') && rs.some(s => /^gard:口のへらん/.test(s)) && rs.some(s => /^kinu:す、すみません/.test(s)), 'm12：見つけた場面の会話（ガルドがいるとき）');
+    const st2 = mk('ST', {}, noFoe12());
+    act(st2, 'riko', { k: 'move', x: 1, y: 2 });
+    const r2 = act(st2, 'riko', { k: 'move', x: 11, y: 1 });
+    const rs2 = r2.evs.filter(e => e.k === 'say').map(e => e.who + ':' + e.text);
+    ok(!rs2.some(s => /ガルド/.test(s) || /^gard:/.test(s)) && rs2.some(s => /^rou:…風見鶏の者か/.test(s)), 'm12：ガルドがいないときは、ガルドあての台詞を出さない（別の一行）');
+  }
+  // けが人の数値と、歩ける道（05 5.1）
+  {
+    const st = mk('GS');
+    const rou = S.unitById(st, 'rou');
+    ok(rou.escort && rou.hp === 6 && rou.mhp === 6 && S.movOf(rou) === 2, 'けが人：体力6・移動2（08 の既定）');
+    st.mode = 'combat';
+    ok(S.snowCost(st, rou, 1, 1) === 1, 'けが人：深い雪でも歩数1');
+    st.mode = 'explore';
+    const L = (pk, prep) => { const s = mk(pk, {}, noFoe12()); prep(s); const r = S.escortRoute(s, S.unitById(s, 'rou')); return r ? r.length - 1 : -1; };
+    ok(L('GS', () => {}) === 32, 'm12：近道なしの、けが人の道のり 32升（仕様の表）');
+    ok(L('GS', (s) => { S.objById(s, 'cA').y = 3; S.objById(s, 'cB').y = 7; }) === 10, 'm12：木箱二つの近道で 10升');
+    ok(L('ST', (s) => { act(s, 'sena', { k: 'freeze', ref: { o: 'fA' } }); act(s, 'sena', { k: 'freeze', ref: { o: 'fB' } }); }) === 12, 'm12：氷の段二つで 12升（凍った滝は、けが人も通れる）');
+    ok(L('ST', (s) => { act(s, 'tobi', { k: 'blast', x: 9, y: 3 }); act(s, 'tobi', { k: 'blast', x: 9, y: 7 }); }) === 14, 'm12：がれき二つで 14升');
+    // 縄は渡れない
+    const s2 = mini(['111', '...', '1.1'], null, [], [], [[0, 0], [1, 0], [2, 0]]);
+    s2.units.push({ id: 'n1', k: 'kid', team: 'n', x: 0, y: 0, z: 1, hp: 6, mhp: 6, mv: 0, escort: true, mov: 2, found: true, rescue: true });
+    s2.links.push({ k: 'rope', a: [0, 0], b: [0, 2] }); s2.links.push({ k: 'ice', a: [2, 0], b: [2, 2] });
+    const d = S.reach(s2, S.unitById(s2, 'n1'), { ignoreUnits: true });
+    ok(!d.has(S.idx(s2, 0, 2)) && d.has(S.idx(s2, 2, 2)), 'けが人：縄の道は渡れない。氷の段（凍った滝）は通れる');
+  }
+  // 敵の手番のあとに2升。敵のいる升には入らない。仲間の升は通りぬけるが、そこでは止まらない。白い点線＝実際の歩み
+  {
+    const mk2 = (enemies) => {
+      const st = S.create({ id: 't', W: 8, H: 3, hmap: ['11111111', '11111111', '11111111'], objs: [{ k: 'wagon', x: 7, y: 0 }],
+        npcs: [{ id: 'n1', k: 'kid', name: 'けが人', x: 0, y: 1, escort: true, found: true }], enemies: enemies || [], start: [[0, 0], [1, 0], [2, 0]],
+        objective: { k: 'escort', to: [[7, 1]] } }, { party: ['riko', 'gard', 'sena'] });
+      st.mode = 'combat'; st.turn = 1; st.grp = 1; for (const e of S.enemies(st)) e.active = true;
+      return st;
+    };
+    let st = mk2([{ k: 'slime', x: 6, y: 2, wake: 99 }]);
+    let it = S.intents(st);
+    ok(it.escort && it.escort[0].path.map(q => q[0] + ',' + q[1]).join('>') === '0,1>1,1>2,1', 'けが人：次の2升の予告（白い点線）');
+    S.endPlayerPhase(st);
+    const n = S.unitById(st, 'n1');
+    ok(n.x === 2 && n.y === 1, 'けが人：敵の手番のあとに、予告のとおり2升進む');
+    // 敵が道の上にいれば、その手前で止まる
+    st = mk2([{ k: 'goblin', x: 2, y: 1, wake: 99 }]);
+    S.unitById(st, 'e1').frozen = 2;   // 動かない敵
+    it = S.intents(st);
+    S.endPlayerPhase(st);
+    ok(S.unitById(st, 'n1').x === 1 && it.escort[0].path.length === 2 && it.escort[0].blocked === 'e1', 'けが人：敵のいる升には入らない（手前で止まる。予告も同じ）');
+    // 仲間の升は通りぬける。止まる升に仲間がいれば、一つ手前
+    st = mk2([{ k: 'slime', x: 6, y: 2, wake: 99 }]);
+    const g = S.unitById(st, 'gard'); g.x = 1; g.y = 1;
+    S.endPlayerPhase(st);
+    ok(S.unitById(st, 'n1').x === 2, 'けが人：仲間の升は通りぬけられる');
+    st = mk2([{ k: 'slime', x: 6, y: 2, wake: 99 }]);
+    const g2 = S.unitById(st, 'gard'); g2.x = 2; g2.y = 1;
+    it = S.intents(st);
+    S.endPlayerPhase(st);
+    ok(S.unitById(st, 'n1').x === 1 && it.escort[0].path.length === 2, 'けが人：止まる升に仲間がいれば、一つ手前で止まる（予告も同じ）');
+    // 敵は、けが人もねらう。倒れたら失敗
+    st = mk2([{ k: 'goblin', x: 1, y: 2, wake: 99 }]);
+    for (const h of S.heroes(st)) { h.x = 5 + (h.id === 'riko' ? 0 : h.id === 'gard' ? 1 : 2); h.y = 0; }
+    S.unitById(st, 'n1').hp = 2;
+    it = S.intents(st);
+    ok(it.some(r => r.target === 'n1'), '敵は、けが人をねらう（赤い線）');
+    const ev = flat(S.endPlayerPhase(st));
+    ok(st.lost && ev.some(e => e.k === 'lose' && e.why === 'escort') && st.loseWhy && st.loseWhy.k === 'escort', 'けが人が倒れたら、失敗');
+    // 傷を受けた：字幕と、印①の数
+    st = mk2([{ k: 'goblin', x: 1, y: 2, wake: 99 }]);
+    for (const h of S.heroes(st)) { h.x = 5 + (h.id === 'riko' ? 0 : h.id === 'gard' ? 1 : 2); h.y = 0; }
+    const ev2 = flat(S.endPlayerPhase(st));
+    ok(!st.lost && st.stats.escortHurt === 1 && ev2.some(e => e.k === 'caption' && /けが人が傷を受けた（体力 4）。倒れると失敗/.test(e.text)), 'けが人が傷を受けた：字幕「…が傷を受けた（体力 n）。倒れると失敗」');
+    // 全員が着いたら、戦いの途中でも達成。残った敵は追ってこない
+    st = mk2([{ k: 'slime', x: 0, y: 2, wake: 99 }]);
+    const nn = S.unitById(st, 'n1'); nn.x = 5; nn.y = 1;
+    it = S.intents(st);
+    const ev3 = flat(S.endPlayerPhase(st));
+    ok(it.escortWin && st.flags.cleared && st.mode === 'explore' && ev3.some(e => e.k === 'flee') && S.liveEnemies(st).length === 0, '全員が着いたら、戦いの途中でも達成。残った敵は引きあげる（追ってこない）');
+    ok(st.stats.escortTurn === 1, '着いた手番を数える（印②）');
+    // 敵を全滅させたら探索に戻り、道があれば一気に歩いて着く
+    st = mk2([{ k: 'goblin', x: 3, y: 2, wake: 99 }]);
+    S.unitById(st, 'e1').hp = 1;
+    const r = S.unitById(st, 'riko'); r.x = 3; r.y = 0;
+    const rr = act(st, 'riko', { k: 'shoot', ref: { u: 'e1' } });
+    ok(rr.ok && st.mode === 'explore' && S.unitById(st, 'n1').safe && st.flags.cleared, '敵を全滅させたら、けが人は探索と同じく荷馬車まで歩いて着く');
+  }
+  // m12 の近道は、雪狼の近道でもある（木箱の上 → 2段のぼる）。冒険者は2段をのぼれない
+  {
+    const st = mk('GS', {}, noFoe12());
+    S.objById(st, 'cB').y = 7;   // 木箱を (11,7)
+    st.mode = 'combat';
+    const wolf = { k: 'wolf', team: 'e', x: 11, y: 8, z: 1, frozen: 0 };
+    ok(S.canStep(st, wolf, 11, 8, 11, 7) && S.canStep(st, Object.assign({}, wolf, { z: 2 }), 11, 7, 11, 6), 'm12：雪狼は、近道の木箱の上から中の段へのぼる');
+    const g = S.unitById(st, 'gard');
+    ok(!S.canStep(st, Object.assign({}, g, { z: 2 }), 11, 7, 11, 6), 'm12：冒険者は、木箱の上から中の段へはのぼれない（上りは西の坂だけ）');
+    st.mode = 'explore';
+    const st2 = mk('GS', {}, noFoe12());
+    const r = act(st2, 'gard', { k: 'push', ref: { o: 'cB' }, dir: 3 });
+    act(st2, 'gard', { k: 'push', ref: { o: 'cB' }, dir: 3 });
+    ok(r.ok && S.objById(st2, 'cB').y === 7, 'm12：ガルドが木箱 cB を北へ2回押すと (11,7)');
+  }
+  // 近道をひらいたときのひとこと（探索中、一度だけ）
+  {
+    const st = mk('ST', {}, noFoe12());
+    const r = act(st, 'sena', { k: 'freeze', ref: { o: 'fB' } });
+    ok(r.evs.some(e => e.k === 'say' && e.text === 'これで、ここは下りられる'), 'm12：探索中にはじめて近道をひらくと、リコのひとこと');
+    const r2 = act(st, 'tobi', { k: 'blast', x: 9, y: 7 });
+    ok(!r2.evs.some(e => e.k === 'say' && e.text === 'これで、ここは下りられる'), 'm12：近道のひとことは一度だけ');
+  }
+  // 探索中、見つけると戦いになる人のとなりには、ほかに升があれば立たない（引き鉤で cA を引く升）
+  {
+    const st = mk('GS', {}, noFoe12());
+    act(st, 'riko', { k: 'move', x: 1, y: 2 });
+    const p = S.plan(st, 'riko', { k: 'pull', ref: { o: 'cA' }, dir: 3 });
+    ok(p.ok && p.stand[0] === 11 && p.stand[1] === 2, 'm12：cA を引く升は (11,2)（ロウのとなり (11,1) には立たない）');
+    S.apply(st, p);
+    ok(!S.unitById(st, 'rou').found && st.mode === 'explore' && S.objById(st, 'cA').y === 3, 'm12：cA を引いても、まだロウを見つけない（近道 A がひらく）');
+  }
+  // 印（m12）
+  {
+    const st = mk('GS');
+    st.flags.cleared = true; st.stats.escortTurn = 8;
+    const a = D.STAMPS.m12.find(s => s.id === 'm12a'), b = D.STAMPS.m12.find(s => s.id === 'm12b');
+    ok(a.test(st) && b.test(st), 'm12 印①（一度も傷を受けない）・②（8手番以内）が付く');
+    st.stats.escortHurt = 1; st.stats.escortTurn = 9;
+    ok(!a.test(st) && !b.test(st), 'm12 印①・②は、傷を受けた・9手番では付かない');
+  }
+  // 狼の牙の首かざり：となりに仲間がいるとき、与える傷+1。風切りの弓：矢+1（高所の毛皮・甲羅は 1→2）。風切り羽：移動+1・飛びおり3段
+  {
+    const base = (charms, up) => { const st = S.create({ id: 't', W: 6, H: 3, hmap: ['111111', '111111', '111111'], enemies: [{ k: 'golem', x: 4, y: 1, wake: 99, active: true }], start: [[0, 1], [1, 1], [0, 2]] }, { party: ['riko', 'gard', 'sena'], charms: charms || {}, up: up || {} }); st.mode = 'combat'; st.turn = 1; return st; };
+    let st = base({ riko: 'c_fang' });
+    let r = act(st, 'riko', { k: 'shoot', ref: { u: 'e1' } });
+    ok(r.ok && S.unitById(st, 'e1').hp === 7 - 3, '牙の首かざり：となりに仲間がいれば、矢の傷 2→3');
+    st = base({ riko: 'c_fang' });
+    S.unitById(st, 'gard').x = 3; S.unitById(st, 'gard').y = 0; S.unitById(st, 'sena').x = 5; S.unitById(st, 'sena').y = 0;
+    r = act(st, 'riko', { k: 'shoot', ref: { u: 'e1' } });
+    ok(r.ok && S.unitById(st, 'e1').hp === 7 - 2, '牙の首かざり：となりに仲間がいなければ、ふつう');
+    st = base({}, { bow: true, bow2: true });
+    r = act(st, 'riko', { k: 'shoot', ref: { u: 'e1' } });
+    ok(r.ok && S.unitById(st, 'e1').hp === 7 - 4, '風切りの弓：矢の傷 さらに+1（長弓と合わせて 4）');
+    const tst = S.create({ id: 't', W: 6, H: 3, hmap: ['555111', '555111', '555111'], enemies: [{ k: 'turtle', x: 4, y: 1, wake: 99, active: true }], start: [[1, 1], [0, 0], [0, 2]] }, { party: ['riko', 'gard', 'sena'], up: { bow2: true } });
+    tst.mode = 'combat'; tst.turn = 1;
+    r = act(tst, 'riko', { k: 'shoot', ref: { u: 'e1' } });
+    ok(r.ok && S.unitById(tst, 'e1').hp === 22 - 2, '風切りの弓：高所の矢が甲羅のすきまに刺さる傷 1→2');
+    const fst = S.create({ id: 't', W: 3, H: 2, hmap: ['411', '111'], start: [[0, 0], [2, 1], [1, 1]] }, { party: ['riko', 'gard', 'sena'], charms: { riko: 'c_feather' } });
+    const fr = S.unitById(fst, 'riko');
+    ok(S.movOf(fr) === 5 && S.canStep(fst, fr, 0, 0, 1, 0), '風切り羽：移動+1、3段を飛びおりられる');
+    const fst2 = S.create({ id: 't', W: 3, H: 2, hmap: ['411', '111'], start: [[0, 0], [2, 1], [1, 1]] }, { party: ['riko', 'gard', 'sena'] });
+    ok(!S.canStep(fst2, S.unitById(fst2, 'riko'), 0, 0, 1, 0), '風切り羽なしでは、3段は飛びおりられない');
+  }
+  // 解放・報酬・ギルドの変化（m12）
+  {
+    const q = C.newProfile();
+    Object.assign(q, { chapterDone: true, roster: ['gard', 'sena', 'tobi', 'nagi'], merit: 15 });
+    for (const id of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8']) q.done[id] = { times: 1, party: ['gard', 'sena'] };
+    ok(C.reqState(q, D.req('m12')) === 'locked', 'm12：峠の三つの依頼が一つもないうちは、まだ貼られない');
+    q.done.m9 = { times: 1 }; ok(C.reqState(q, D.req('m12')) === 'locked', 'm12：一つだけでは、まだ');
+    q.done.m11 = { times: 1 }; q.merit = 21;
+    ok(C.reqState(q, D.req('m12')) === 'open' && C.rankInfo(q).star === 5, 'm12：三つのうち二つで貼られる（★5）');
+    const st = S.create(D.MAPS.m12, C.carry(q, ['gard', 'sena'], 'm12'));
+    st.flags.cleared = true; for (const n of S.escorts(st)) { n.found = true; n.safe = true; }
+    const res = C.complete(q, 'm12', st);
+    ok(res.charms.includes('c_fang') && q.charms.includes('c_fang') && res.trophy === 'wolfscarf', 'm12 の報酬：お守り「狼の牙の首かざり」（ロウから）・飾り棚「灰色の狼の首巻き」');
+    ok(C.rankInfo(q).star === 6 && res.rankUp && res.rankUp.to.star === 6, 'm12 で ★6「風呼びの星」');
+    ok(res.shopNew.includes('bow2') && D.PEOPLE.filter(p => p.when(q)).some(p => p.id === 'rou') && D.PEOPLE.filter(p => p.when(q)).some(p => p.id === 'kinu'), 'm12 のあと：鍛冶屋に風切りの弓、ギルドの広間にロウとキヌ');
+    ok(res.newReqs.includes('m14') && res.newReqs.includes('m13'), 'm12 のあと：依頼板に m14（必須）と m13（任意・★6）');
+    const rl = D.RETURN_SAY.m12(q, res).map(l => l[0] + ':' + l[1]);
+    const k = rl.findIndex(l => /^rou:ヤシャは/.test(l));
+    ok(k >= 0 && /^sena:石板の文と同じです/.test(rl[k + 1]), 'm12 の帰還：m11 を済ませていれば、ロウの「ヤシャは…」のあとにセナの一行');
+    const q2 = JSON.parse(JSON.stringify(q)); delete q2.done.m11;
+    const rl2 = D.RETURN_SAY.m12(q2, res).map(l => l[0] + ':' + l[1]);
+    const k2 = rl2.findIndex(l => /^rou:ヤシャは/.test(l));
+    ok(k2 >= 0 && /^dora:石を眠らせる、だって/.test(rl2[k2 + 1]), 'm12 の帰還：m11 がまだなら、ドーラの一行');
+    // 三つとも済ませてから m12 を受けると ★6（v0.4 の「★6 は m12 の前」はそのまま）
+    const q3 = JSON.parse(JSON.stringify(q2)); q3.done.m11 = { times: 1 }; q3.done.m10 = { times: 1 }; delete q3.done.m12; q3.merit = 24;
+    ok(C.reqState(q3, D.req('m12')) === 'open' && C.rankInfo(q3).star === 6, 'm12：三つとも済ませてから受けると ★6（+5）');
+  }
+}
+
+// ---- v0.5 段階6：雪喰い大猪（05 4.6）・氷の柱（05 3.5）・m14・m13・第二章の結末 ----
+{
+  const def14 = Object.assign({}, D.MAPS.m14, { waves: [] });
+  const P = (pk) => ({ GS: ['gard', 'sena'], GT: ['gard', 'tobi'], GN: ['gard', 'nagi'], ST: ['sena', 'tobi'], SN: ['sena', 'nagi'], TN: ['tobi', 'nagi'] })[pk];
+  const mk = (pk, up, prep) => { const st = S.create(def14, { party: ['riko'].concat(P(pk || 'GS')), up: Object.assign({ hook: true, rope2: true }, up || {}), hpb: 5 }); S.startCombat(st, 1, []); if (prep) prep(st); return st; };
+  const boar = (st) => st.units.find(u => u.k === 'boar');
+  const put = (st, id, x, y) => { const u = S.unitById(st, id); u.x = x; u.y = y; u.z = S.surface(st, x, y).z; };
+  const pass = (st) => { for (const h of S.heroes(st)) h.acted = true; const it = S.intents(st); const evs = flat(S.endPlayerPhase(st)); return { it, evs, b: it.find(q => q.id === boar(st).id) }; };
+  // 迷路のような小さな地図で、表の一行ずつ（大猪 (1,1) が東をねらう。列 y=1）
+  const row = (cells, extra) => {
+    const st = S.create({ id: 't', W: 8, H: 3, hmap: ['33333333', cells.h || '33333333', '33333333'], tmap: [cells.t0 || 'kkkkkkkk', cells.t || 'kkkkkkkk', 'kkkkkkkk'], objs: cells.objs || [], enemies: [{ k: 'boar', x: 1, y: 1, boss: true, wake: 99 }].concat(cells.foes || []), start: [[0, 0], [0, 2], [1, 0]] }, Object.assign({ party: ['riko', 'gard', 'tobi'] }, extra || {}));
+    S.startCombat(st, 1, []); const b = boar(st); b.aim = 0; return st;
+  };
+  {
+    // 冒険者：傷4、手前で止まる
+    let st = row({}); put(st, 'riko', 4, 1);
+    let r = pass(st);
+    ok(r.b.charge && r.b.charge.kind === 'hero' && boar(st).x === 3 && S.unitById(st, 'riko').hp === S.unitById(st, 'riko').mhp - 4, '突進：冒険者に傷4、手前で止まる');
+    ok(boar(st).aim === null, '突進のあと、ねらいは消える');
+    // 置き発破：その場で爆発。爆心の傷は毛皮を通る（3、大玉は4）。すき
+    for (const big of [false, true]) {
+      st = row({}, { up: { setbomb: true, bigbomb: big } }); st.setBomb = { x: 4, y: 1, z: 3, by: 'tobi' };
+      r = pass(st); const b = boar(st);
+      ok(r.b.charge.kind === 'bomb' && b.x === 4 && b.hp === 30 - (big ? 4 : 3) && b.flipped === 1 && !st.setBomb, '突進：置き発破を踏むと、その場で爆発（' + (big ? '大玉 傷4' : '傷3') + '・すき）');
+    }
+    // 氷の柱：砕ける。傷3・すき
+    st = row({ objs: [{ k: 'icepillar', x: 5, y: 1 }] }); r = pass(st);
+    ok(r.b.charge.kind === 'pillar' && boar(st).x === 4 && boar(st).hp === 27 && boar(st).flipped === 1 && st.objs.find(o => o.k === 'icepillar').gone && !st.objs.some(o => o.k === 'iceblock'), '突進：氷の柱が砕ける。大猪に傷3・すき（突進で砕けた柱は、何も残らない）');
+    // 大岩・大きさ3の雪玉・石のブロック：傷2・すき。雪玉は雪の山、大岩・ブロックは残る
+    for (const [o, keep] of [[{ k: 'boulder', x: 5, y: 1 }, 'boulder'], [{ k: 'block', x: 5, y: 1 }, 'block'], [{ k: 'snowball', x: 5, y: 1, sz: 3 }, 'rubble']]) {
+      st = row({ objs: [o] }); r = pass(st);
+      ok(r.b.charge.kind === 'hit' && boar(st).x === 4 && boar(st).hp === 28 && boar(st).flipped === 1 && st.objs.some(q => !q.gone && q.k === keep && q.x === 5), '突進：' + o.k + (o.sz ? '（大きさ3）' : '') + 'にぶつかって傷2・すき（' + keep + 'が残る）');
+    }
+    // 木箱・氷のかたまり・大きさ1〜2の雪玉・雪の山：砕いて進む。傷1（毛皮を通る）
+    st = row({ objs: [{ k: 'crate', x: 3, y: 1 }, { k: 'iceblock', x: 4, y: 1 }, { k: 'snowball', x: 5, y: 1, sz: 2 }, { k: 'rubble', snow: true, x: 6, y: 1, rh: 1 }] }); r = pass(st);
+    ok(r.b.charge.smash.length === 4 && boar(st).hp === 26 && boar(st).x === 7 && !(boar(st).flipped > 0), '突進：木箱・氷のかたまり・小さい雪玉・雪の山を砕いて進む（一つにつき傷1・すきなし）');
+    // ほかの敵：その敵に傷2。手前で止まる
+    st = row({ foes: [{ k: 'wolf', x: 4, y: 1, wake: 99 }] }); r = pass(st);
+    const w = st.units.find(u => u.k === 'wolf');
+    ok(r.b.charge.kind === 'foe' && boar(st).x === 3 && w.hp === 1, '突進：ほかの敵に傷2。手前で止まる');
+    // 壁・動かせない物（風の石・風鳴り石）・2段以上高い升：手前で止まる（傷・すきなし）
+    for (const o of [{ k: 'statue', sub: 'windstone', x: 5, y: 1, h: 2 }, { k: 'chime', x: 5, y: 1 }]) {
+      st = row({ objs: [o] }); r = pass(st);
+      ok(r.b.charge.kind === 'wall' && boar(st).x === 4 && boar(st).hp === 30 && !(boar(st).flipped > 0), '突進：' + (o.sub || o.k) + 'の手前で止まる（傷・すきなし）');
+    }
+    st = row({ h: '33335333' }); r = pass(st);
+    ok(r.b.charge.kind === 'wall' && boar(st).x === 3, '突進：2段以上高い升の手前で止まる');
+    // 谷・水：手前で踏んばる
+    st = row({ h: '3333.333', t: 'kkkk.kkk' }); r = pass(st);
+    ok(r.b.charge.kind === 'brace' && boar(st).x === 3, '突進：谷の手前で踏んばる');
+    // 2段以上低い升：いまの升が氷なら、すべって落ちる（傷2・すき）。氷でなければ踏んばる
+    st = row({ h: '33331111' }); r = pass(st);
+    ok(r.b.charge.kind === 'brace' && boar(st).x === 3, '突進：2段低い升のふちで踏んばる（いまの升が氷でないとき）');
+    st = row({ h: '33331111', t: 'kkkikkkk' }); r = pass(st);
+    ok(r.b.charge.kind === 'fall' && boar(st).x === 4 && boar(st).z === 1 && boar(st).hp === 28 && boar(st).flipped === 1 && st.stats.bossFall, '突進：いまの升が氷の床なら、すべって落ちる（傷2・すき）');
+    // 同じ高さ・1段上・1段下は進む
+    st = row({ h: '33432333' }); r = pass(st);
+    ok(boar(st).x === 7 && r.b.charge.kind === 'edge', '突進：1段上・1段下の升は進む（地図のはしで止まる）');
+    // 予告と結果は同じ（赤い帯）
+    st = row({ objs: [{ k: 'icepillar', x: 6, y: 1 }] }); const it = S.intents(st).find(q => q.charge);
+    pass(st);
+    ok(it && it.to[0] === boar(st).x && it.charge.kind === 'pillar', '赤い帯（予告）の止まる升と、実際の突進が同じ');
+  }
+  // (B) ねらう：体力のいちばん低い仲間（同じなら近い者、それも同じなら出撃の順）に並ぶ升へ、いちばん少ない歩数で
+  {
+    const st = mk('GS');
+    S.unitById(st, 'gard').hp = 3;
+    const r = pass(st); const b = boar(st);
+    ok(r.b.aimAt === 'gard' && (b.x === S.unitById(st, 'gard').x || b.y === S.unitById(st, 'gard').y) && b.aim !== null, 'ねらう：体力のいちばん低い仲間（ガルド）に並ぶ升へ動き、ねらいを定める');
+    const st2 = mk('GS');
+    const r2 = pass(st2);
+    ok(r2.b.aimAt === 'riko' && boar(st2).x === 7 && boar(st2).y === 3 && boar(st2).aim === 1, 'm14 第1手番：体力が同じなら近い者（リコ）。もう列 x=7 に並んでいるので動かずに、南をねらう');
+    const r3 = pass(st2);
+    ok(r3.b.charge && r3.b.charge.kind === 'wall' && boar(st2).x === 7 && boar(st2).y === 6 && /風の石/.test(r3.b.charge.text), 'm14 第2手番：最初の突進は、列 x=7 に立ったままなら風の石の手前 (7,6) で止まる');
+    ok(r2.evs.some(e => e.k === 'say' && /まっすぐしか走れない/.test(e.text)), 'はじめてねらいを定めたときの、リコのひとこと');
+    // うすい帯：次にねらう列
+    ok(r2.b.line && r2.b.line.kind === 'wall' && /風の石/.test(r2.b.line.text), 'うすい帯：次にねらう列（いまの地図のまま突進したら、風の石の手前で止まる）');
+    // 牙ではらう：となりの冒険者に傷2（相手を優先）
+    const st3 = mk('GS', {}, (s) => { put(s, 'riko', 8, 3); });
+    const h0 = S.unitById(st3, 'riko').hp;
+    pass(st3);
+    ok(S.unitById(st3, 'riko').hp === h0 - 2, '牙ではらう：動いたあと、となりの冒険者に傷2');
+  }
+  // 凍らせる：その番は休み、ねらいは保つ。次は凍らない（大亀と同じ）。すき：自分の手番なら直後の敵の手番を休む／敵の手番（突進）なら次は動く
+  {
+    const st = mk('GS', { staff: true });
+    pass(st);   // ねらう（南）
+    const b = boar(st); const s0 = S.unitById(st, 'sena'); put(st, 'sena', 7, 10); s0.acted = false; s0.mv = 3;
+    const r = act(st, 'sena', { k: 'freeze', ref: { u: b.id } });
+    ok(r.ok && b.frozen === 1, '大猪を凍らせられる');
+    pass(st);
+    ok(b.x === 7 && b.y === 3 && b.aim === 1 && b.resist === 1, '凍っている番は休み、ねらいは残る（次は凍らない）');
+    const p2 = S.plan(st, 'sena', { k: 'freeze', ref: { u: b.id } });
+    ok(!p2.ok, '振りはらったばかりで、いまは凍らない');
+    const r2 = pass(st);
+    ok(r2.b.charge && b.y === 6, '凍りが解けた次の敵の手番に、残っていたねらいで突進する');
+  }
+  {
+    // 自分の手番のすき（つらら）：直後の敵の手番を休み、次の自分の手番の終わりまで
+    const st = mk('GS', {}, (s) => { put(s, boar(s).id, 4, 1); });
+    const b = boar(st);
+    put(st, 'riko', 4, 6); const rk = S.unitById(st, 'riko'); rk.acted = false; rk.mv = 4;
+    const r = act(st, 'riko', { k: 'shoot', ref: { o: 'ic1' } });
+    ok(r.ok && b.flipped === 2 && b.hp === 28 && r.evs.some(e => e.k === 'caption' && /目を回した/.test(e.text)), '型3：北の壁ぎわのつららを射る → 傷2・すき（字幕は「目を回した」）');
+    const r2 = pass(st);
+    ok(r2.b.rest && b.flipped === 1, 'すき（自分の手番にできた）：直後の敵の手番は休む');
+    const r3 = pass(st);
+    ok(!(b.flipped > 0) && (r3.b.aimNext !== undefined || r3.b.charge), 'すきが切れた次の敵の手番は、ふつうに動く');
+    // すきの間は +1、重ねても延びない
+    const st2 = mk('GS', {}, (s) => { put(s, boar(s).id, 4, 1); });
+    const b2 = boar(st2); b2.flipped = 2;
+    put(st2, 'riko', 4, 6); const rk2 = S.unitById(st2, 'riko'); rk2.acted = false; rk2.mv = 4;
+    act(st2, 'riko', { k: 'shoot', ref: { u: b2.id } });
+    ok(b2.hp === 30 - 3 && b2.flipped === 2, 'すきの間は毛皮が効かず、矢の傷+1（重ねても、すきは延びない）');
+  }
+  // 型1・型4・型5・置き発破（m14 の地図で）
+  {
+    // 型1：柱を背にして立ち、よける
+    let st = mk('GS', {}, (s) => { put(s, boar(s).id, 2, 11); put(s, 'gard', 8, 7); put(s, 'sena', 9, 7); put(s, 'riko', 4, 11); S.unitById(s, 'riko').hp = 3; });
+    pass(st); put(st, 'riko', 4, 12);
+    let r = pass(st);
+    ok(r.b.charge.kind === 'pillar' && boar(st).hp === 27 && boar(st).flipped === 1, '型1：柱を背にして立ち、突進の手番によける → 柱が砕けて傷3・すき');
+    // 型2：柱のかげに立つ（よけなくても、柱にぶつかる）
+    st = mk('GS', {}, (s) => { put(s, boar(s).id, 9, 6); put(s, 'riko', 9, 13); S.unitById(s, 'riko').hp = 3; put(s, 'gard', 3, 12); put(s, 'sena', 4, 12); });
+    pass(st); r = pass(st);
+    ok(r.b.charge.kind === 'pillar' && boar(st).x === 9 && boar(st).y === 10, '型2：柱のかげに立つ（大猪・柱・仲間の順）→ よけなくても柱にぶつかる');
+    // 型4：くぼ地の手前の氷 (10,6)
+    st = mk('GS', {}, (s) => { put(s, boar(s).id, 6, 6); put(s, 'riko', 12, 6); S.unitById(s, 'riko').hp = 3; put(s, 'gard', 3, 12); put(s, 'sena', 4, 13); });
+    pass(st); put(st, 'riko', 12, 7); r = pass(st);
+    ok(r.b.charge.kind === 'fall' && boar(st).x === 11 && boar(st).z === 1 && boar(st).flipped === 1 && r.evs.some(e => e.k === 'say' && /落ちた！/.test(e.text)), '型4：くぼ地の手前の氷 (10,6) を通る列 → すべって落ちる（傷2・すき）');
+    // くぼ地からは、坂 (12,10) から上がれる（閉じこめにならない）
+    const d = S.reach(st, boar(st), { ignoreUnits: true });
+    ok(d.has(S.idx(st, 12, 11)), 'くぼ地へ落ちた大猪は、坂 (12,10) から上がれる（閉じこめにならない）');
+    // 型5：雪玉。列 y=5 の大猪へ、西の棚の雪玉
+    st = mk('GS', {}, (s) => { put(s, boar(s).id, 8, 5); put(s, 'gard', 1, 5); put(s, 'riko', 12, 13); put(s, 'sena', 11, 13); });
+    const g = S.unitById(st, 'gard'); g.acted = false; g.mv = 3;
+    r = act(st, 'gard', { k: 'push', ref: { o: 'sb1' }, dir: 0 });
+    ok(r.ok && boar(st).flipped === 2 && boar(st).hp === 28, '型5：西の棚の雪玉を東へ → 列 y=5 の大猪に当たって傷2・すき');
+    // トビ：置き発破を帯の上に → 踏むと爆発（予告どおり）
+    st = mk('TN', { bigbomb: true, setbomb: true }, (s) => { put(s, 'riko', 7, 12); S.unitById(s, 'riko').hp = 3; });
+    pass(st); put(st, 'riko', 3, 12);
+    put(st, 'tobi', 5, 8); const tb = S.unitById(st, 'tobi'); tb.acted = false; tb.mv = 3;
+    act(st, 'tobi', { k: 'blast', x: 7, y: 5, set: true });
+    const fc = S.intents(st).find(q => q.charge);
+    r = pass(st);
+    ok(fc.charge.kind === 'bomb' && fc.charge.boarDmg === 4 && boar(st).hp === 26 && boar(st).x === 7 && boar(st).y === 5 && boar(st).flipped === 1, '置き発破：帯の上に置く → 踏むと爆発（大玉で傷4・すき）。予告と結果が同じ');
+  }
+  // 風鳴り石を三つ（ナギ）→ 毛皮の霜がはがれる。以後、矢・押し・爆心・霜がふつうに入る
+  {
+    const st = mk('GN', {}, (s) => { put(s, boar(s).id, 11, 12); });
+    st.mode = 'explore';
+    const said = [];
+    for (const id of ['cm1', 'cm2', 'cm3']) { const r = act(st, 'nagi', { k: 'waft', ref: { o: id } }); for (const e of r.evs) if (e.k === 'say') said.push(e.text); }
+    ok(boar(st).furOff && st.flags.furOff && said.some(t => /（1／3）/.test(t)) && said.some(t => /霜がはがれて/.test(t)), '風鳴り石を三つ鳴らすと、大猪の毛皮の霜がはがれる（1／3・2／3・三つめの語り）');
+    st.mode = 'combat';
+    put(st, 'riko', 11, 8); const rk = S.unitById(st, 'riko'); rk.acted = false; rk.mv = 4;
+    const h0 = boar(st).hp; act(st, 'riko', { k: 'shoot', ref: { u: boar(st).id } });
+    ok(h0 - boar(st).hp === 2, '毛皮がはがれたあとは、矢がふつうに通る（傷2）');
+  }
+  // 氷の柱：押せない・発破で砕けて氷のかたまりが一つ残る
+  {
+    const st = mk('GT');
+    st.mode = 'explore';
+    ok(!S.pushInfo(st, { o: 'ip3' }, { dir: 0 }).ok, '氷の柱は押せない');
+    put(st, 'tobi', 3, 13);
+    const r = act(st, 'tobi', { k: 'blast', x: 5, y: 12 });
+    ok(r.ok && S.objById(st, 'ip3').gone && st.objs.some(o => !o.gone && o.k === 'iceblock' && o.x === 5 && o.y === 11), '氷の柱は、発破で砕けて氷のかたまりが一つ残る');
+  }
+  // 印・報酬・解放・★7・第二章の結末（m14・m13）
+  {
+    const st = mk('GS'); st.stats.bossFall = true; st.stats.bossTurn = 12;
+    const a = D.STAMPS.m14.find(s => s.id === 'm14a'), b = D.STAMPS.m14.find(s => s.id === 'm14b');
+    ok(a.test(st) && b.test(st), 'm14 印①（くぼ地へ落とす）・②（12手番以内）');
+    const q = C.newProfile();
+    Object.assign(q, { chapterDone: true, roster: ['gard', 'sena', 'tobi', 'nagi'], merit: 24 });
+    for (const id of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'm10', 'm12']) q.done[id] = { times: 1, party: ['gard', 'sena'] };
+    q.rank = C.rankInfo(q).star;
+    ok(C.reqState(q, D.req('m14')) === 'open' && C.reqState(q, D.req('m13')) === 'open', 'm12 のあと：m14 と m13（★6）が受けられる');
+    const q5 = JSON.parse(JSON.stringify(q)); q5.merit = 21; q5.rank = 5;
+    ok(C.reqState(q5, D.req('m13')) === 'locked' && C.reqState(q5, D.req('m14')) === 'open', 'm13 は ★6 にならないと貼られない（m14 は m12 のあとすぐ）');
+    // m14 を達成：第二章の結末。m11 を残していれば、語りの五枚めが変わる
+    const s14 = S.create(D.MAPS.m14, C.carry(q, ['gard', 'sena'], 'm14')); s14.flags.cleared = true;
+    const r14 = C.complete(q, 'm14', s14);
+    ok(r14.chapter === 2 && q.chapter2Done && r14.trophy === 'boartusk', 'm14 の達成で第二章の結末（chapter2Done）・飾り棚「大猪の牙」');
+    const ep = D.epilogue2(q);
+    ok(ep.length === 5 && /まだ見ぬもう一枚の石板/.test(ep[4]), '結末の五枚め：m11 を残していれば「風穴の奥には、まだ見ぬもう一枚の石板…」');
+    const q11 = JSON.parse(JSON.stringify(q)); q11.done.m11 = { times: 1 };
+    ok(/石板は二枚になった/.test(D.epilogue2(q11)[4]), '結末の五枚め：m11 を済ませていれば「石板は二枚になった…」');
+    ok(C.reqState(q, D.req('m11')) === 'open' && C.reqState(q, D.req('m13')) === 'open', '結末のあとも、残した m11 と m13 を受けられる');
+    // m13 を達成：★7、風切り羽
+    const s13 = S.create(D.MAPS.m13, C.carry(q, ['gard', 'tobi'], 'm13')); s13.flags.cleared = true; s13.items.push('feather'); s13.found.push('chCharm');
+    const r13 = C.complete(q, 'm13', s13);
+    ok(C.rankInfo(q).star === 7 && r13.rankUp && r13.rankUp.to.star === 7 && q.charms.includes('c_feather') && r13.trophy === 'iceflower', 'm13 で ★7「峠越えの星」・お守り「風切り羽」・飾り棚「氷瀑の氷の花」');
+    const rl = D.RETURN_SAY.m13(q, r13).map(l => l[0] + ':' + l[1]);
+    ok(rl.some(l => /^dora:峠越えの星/.test(l)), 'm13 の帰還：★7 に届いたときのドーラの一行');
+  }
+}
+
 console.log('pass', pass, 'fail', fail);
 process.exit(fail ? 1 : 0);

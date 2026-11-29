@@ -59,8 +59,16 @@ function evalState(st, policy) {
   // 置き発破の予告（v0.4）：敵の手番の終わりに爆発して与える傷・倒す数も、良さに入れる
   const bomb = recI.bomb || null;
   const bombGain = bomb ? Object.keys(bomb.dmg).filter(id => { const u = S.unitById(st, id); return u && u.team === 'e'; }).reduce((s, id) => s + bomb.dmg[id], 0) * 12 + bomb.ko.length * 30 : 0;
-  if (policy === 'evade') return boss - enemyHp(st) * 20 - live.length * 45 + hp * 6 - inc * 16 - koRisk * 90 + frozen * 6 + bombGain;
-  return boss - enemyHp(st) * 20 - live.length * 45 + hp * 6 - inc * 9 - koRisk * 70 + frozen * 6 + sacks * 400 - steal * 300 - raidNear * 3 - far * 0.6 + bombGain;
+  // 護衛（v0.5）：けが人の受ける見こみ・倒れる見こみを重く、荷馬車までの残りの道を短く（全員が着けば戦いは終わる）
+  let esc = 0;
+  if (S.escorts) for (const n of S.escorts(st)) {
+    if (!n.found || n.safe || n.ko) continue;
+    const r = S.escortRoute(st, n);
+    esc -= (r ? r.length - 1 : 40) * 6 + (per[n.id] || 0) * 40 + ((per[n.id] || 0) >= n.hp ? 3000 : 0);
+  }
+  if (recI.escortWin) esc += 5000;
+  if (policy === 'evade') return boss - enemyHp(st) * 20 - live.length * 45 + hp * 6 - inc * 16 - koRisk * 90 + frozen * 6 + bombGain + esc;
+  return boss - enemyHp(st) * 20 - live.length * 45 + hp * 6 - inc * 9 - koRisk * 70 + frozen * 6 + sacks * 400 - steal * 300 - raidNear * 3 - far * 0.6 + bombGain + esc;
 }
 // ZONE（v0.4）：仲間がこの範囲の外へ出る行動は選ばない（m10 の「関所の段の上で受ける」を確かめる。fight の opts.zone）
 let ZONE = null;

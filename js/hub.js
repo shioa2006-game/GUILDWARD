@@ -59,6 +59,8 @@
     const extra = [];
     if (G.prof.done.m5) extra.push({ k: 'deco', sub: 'flagdeco', x: 11, y: 1, h: 2, col: '#3a7a5a', id: 'flag_m5' });
     if (G.prof.chapterDone) extra.push({ k: 'deco', sub: 'flagdeco', x: 1, y: 1, h: 2, col: '#c84a3a', id: 'flag_end' });
+    // 第二章の結末のあと：赤い旗がもう一本（v0.5。07 5章）
+    if (G.prof.chapter2Done) extra.push({ k: 'deco', sub: 'flagdeco', x: 5, y: 1, h: 2, col: '#c84a3a', id: 'flag_end2' });
     for (const o of extra) { o.z = 1; st.objs.push(o); }
     return st;
   }
@@ -97,7 +99,7 @@
       }
       if (res.rankUp) H.seq.push({ k: 'rank', res });
       for (const j of res.joined) H.seq.push({ k: 'join', who: j });
-      if (res.chapter) H.seq.push({ k: 'ending' });
+      if (res.chapter) H.seq.push({ k: 'ending', ch: res.chapter === 2 ? 2 : 1 });
       else if (res.newReqs.length || res.shopNew.length || res.teaser) H.seq.push({ k: 'news', res });
     } else if (first) {
       H.seq.push({ k: 'talk', who: 'dora', lines: ['リコ、今日から正式な冒険者だね。おめでとう', '三人一組がうちの決まりさ。ガルドとセナが、ちょうど手が空いてる'] });
@@ -115,7 +117,7 @@
     if (s.k === 'rank') { H.panel = 'rank'; H.res = s.res; H.rankT = 0; A.sfx('rank'); refreshDeco(); return; }
     if (s.k === 'join') { H.panel = 'join'; H.joinWho = s.who; H.joinT = 0; A.sfx('win'); return; }
     if (s.k === 'news') { H.panel = 'news'; H.res = s.res; H.newsT = 0; A.sfx('page'); return; }
-    if (s.k === 'ending') { H.panel = 'ending'; H.ending = { k: 0, t: 0, final: false }; A.bgm('ending'); for (let i = 0; i < 80; i++) H.confetti.push(confettiBit(true)); return; }
+    if (s.k === 'ending') { H.panel = 'ending'; H.ending = { k: 0, t: 0, final: false, ch: s.ch || 1 }; A.bgm('ending'); for (let i = 0; i < 80; i++) H.confetti.push(confettiBit(true)); return; }
     void G;
   }
   function confettiBit(init) {
@@ -373,8 +375,8 @@
     txt('依頼を選んで「だれと行く？」で同行する二人を決める', 220, 102, 15, '#c8c0e0', 'left', 'normal');
     const list = C.board(G.prof);
     // 第二章の予告の札は、第二章の依頼が貼られるまで（v0.3 で m7 に置きかわる）。風守りの里のあとは、峠の三つの依頼が貼られる（v0.4）。
-    // 三つのうち二つを済ませたら、次の依頼（m12。v0.5）の予告
-    const teaser = G.prof.chapterDone && !list.some(x => x.r.chapter === 2) ? D.TEASER : D.trioDone && D.trioDone(G.prof) >= 2 ? D.TEASER3 : !D.req('m9') && G.prof.done.m8 && D.TEASER2 ? D.TEASER2 : null;
+    // v0.4 の m12 の予告の札（TEASER3）は、v0.5 で本物の依頼に置きかえた。第二章の結末のあとは、第三章の予告（v0.5）
+    const teaser = G.prof.chapterDone && !list.some(x => x.r.chapter === 2) ? D.TEASER : G.prof.chapter2Done && D.TEASER4 && !list.some(x => x.r.chapter === 3) ? D.TEASER4 : !D.req('m9') && G.prof.done.m8 && D.TEASER2 ? D.TEASER2 : null;
     // 章ごとのタブ（v0.4.1）。札は章の中だけを並べ、入りきらなければ送れる。まだ依頼のない章は出さない（予告の札だけの章は出す）
     const chOf = (r) => r.chapter || 1;
     const chs = [...new Set(list.map(x => chOf(x.r)).concat(teaser ? [teaser.chapter || 2] : []))].sort((p, q) => p - q);
@@ -424,8 +426,9 @@
     });
     // 詳しく
     const dx = 540, dw = 650;
-    if (H.selReq === 'ch2' || H.selReq === 'ch2b' || H.selReq === 'ch2c') {
-      const T = H.selReq === 'ch2c' ? D.TEASER3 : H.selReq === 'ch2b' ? D.TEASER2 : D.TEASER;
+    const TS = [D.TEASER, D.TEASER2, D.TEASER4].filter(Boolean);
+    if (TS.some(q => q.id === H.selReq)) {
+      const T = TS.find(q => q.id === H.selReq);
       txt(T.title, dx, 160, 26, '#e8e0f8');
       wrap(T.text, 34).forEach((l, k) => txt(l, dx, 204 + k * 26, 18, '#d8d0f0', 'left', 'normal'));
     } else if (H.selReq) {
@@ -993,8 +996,7 @@
     let y = 290;
     if (r.newReqs.length) { txt('依頼板に、新しい依頼が ' + r.newReqs.length + ' 件', 640, y, 22, '#ffe08a', 'center'); y += 34; for (const id of r.newReqs) { txt('・' + D.req(id).title + '（' + D.req(id).kind + '）', 640, y, 18, '#e8e0f8', 'center', 'normal'); y += 28; } }
     if (r.shopNew.length) { y += 6; txt('鍛冶屋に新しい品：' + r.shopNew.map(id => D.SHOP.find(s => s.id === id).name).join('・'), 640, y, 17, '#bfe0ff', 'center', 'normal'); y += 30; }
-    // 峠の三つの依頼のうち二つめ：次の依頼の予告の札（v0.4。m12 は準備中）
-    if (r.teaser && D.TEASER3) { txt('依頼板に、次の依頼の予告「' + D.TEASER3.title + '」（準備中）', 640, y, 17, '#d8d0f0', 'center', 'normal'); y += 30; }
+    // v0.4 の「次の依頼の予告（準備中）」の行は、v0.5 で m12 が本物の依頼になったので出さない（新しい依頼の行に出る）
     if (H.newsT > 0.5) button('newsnext', 'わかった', 560, 450, 160, 44, nextStep, { pulse: true });
   }
   function drawMenu() {
@@ -1011,20 +1013,36 @@
     b('hm_title', 'タイトルへ（保存ずみ）', () => { a.save(); H.panel = null; a.endingDone(); });
   }
 
-  // ---------- 第一章の結末 ----------
+  // ---------- 章の結末（第一章 v0.1／第二章 v0.5。07 6章） ----------
+  function endingPages(e) { const { D, G } = app(); return e.ch === 2 && D.epilogue2 ? D.epilogue2(G.prof) : D.EPILOGUE; }
   function endingNext() {
     const e = H.ending; if (!e || e.t < 0.6) return;
-    const { D, A } = app();
-    if (!e.final && e.k < D.EPILOGUE.length - 1) { e.k++; e.t = 0; A.sfx('click'); return; }
+    const { A } = app();
+    const pages = endingPages(e);
+    if (!e.final && e.k < pages.length - 1) {
+      e.k++; e.t = 0; A.sfx('click');
+      // 第二章：峠を風が下りていく一枚と、ナギのうちわがふくらむ一枚（07 6章・m14 の9章）
+      if (e.ch === 2 && e.k === 1) A.sfx('whoosh');
+      if (e.ch === 2 && e.k === 2) { A.sfx('waft'); A.sfx('chime'); }
+      return;
+    }
     if (!e.final) { e.final = true; e.t = 0; A.sfx('rank'); return; }
   }
   function drawEnding() {
-    const a = app(); const { G, txt, button, wrap, ctx, D } = a;
+    const a = app(); const { G, txt, button, wrap, ctx, SP } = a;
     const e = H.ending;
+    const pages = endingPages(e);
     if (!e.final) {
+      // 第二章の三枚目：ナギのうちわが、ひとりでにふくらむ（絵を一枚）
+      if (e.ch === 2 && e.k === 2 && SP) {
+        const fr = SP.frame('nagi', 0, e.t % 1.2 < 0.6 ? 'idle' : 'act');
+        ctx.fillStyle = 'rgba(4,3,12,0.35)'; ctx.fillRect(0, 0, 1280, 500);
+        if (fr) { ctx.imageSmoothingEnabled = false; const sc = 7 + Math.min(1, e.t) * 0.6; ctx.drawImage(fr.c, 640 - fr.w * sc / 2, 150, fr.w * sc, fr.h * sc); }
+        for (let k = 0; k < 18; k++) { const q = (e.t * 0.7 + k / 18) % 1; ctx.fillStyle = 'rgba(244,248,255,' + (0.6 * (1 - q)) + ')'; ctx.fillRect(300 + q * 680, 180 + ((k * 53) % 260) - q * 40, 14 + (k % 3) * 6, 2); }
+      }
       ctx.fillStyle = 'rgba(4,3,12,0.62)'; ctx.fillRect(0, 500, 1280, 180);
       ctx.globalAlpha = Math.min(1, e.t * 2);
-      const lines = wrap(D.EPILOGUE[e.k], 34);
+      const lines = wrap(pages[e.k], 34);
       lines.forEach((l, k) => txt(l, 640, 574 + k * 38 - (lines.length - 1) * 19, 26, '#f6eed8', 'center', 'normal'));
       ctx.globalAlpha = 1;
       txt('クリックで次へ', 1240, 668, 15, '#9a94b8', 'right', 'normal');
@@ -1033,11 +1051,11 @@
     ctx.fillStyle = 'rgba(4,3,12,0.7)'; ctx.fillRect(0, 0, 1280, 720);
     const p = Math.min(1, e.t * 1.5);
     ctx.globalAlpha = p;
-    txt('第一章　おわり', 640, 250, 52, '#ffe08a', 'center');
+    txt(e.ch === 2 ? '第二章　おわり' : '第一章　おわり', 640, 250, 52, '#ffe08a', 'center');
     txt('― 依頼帳は、まだつづく ―', 640, 310, 26, '#e8e0f8', 'center', 'normal');
     const t = G.prof;
     txt('ここまでの時間 ' + Math.floor(t.time / 60) + '分　達成した依頼 ' + Object.keys(t.done).length + '　連携 ' + t.stats.combos + '回', 640, 370, 18, '#c8c0e0', 'center', 'normal');
-    txt('ギルドにもどると、ほかの仲間と依頼を受けなおしたり、第二章の予告を見たりできる', 640, 410, 16, '#a8a0c8', 'center', 'normal');
+    txt(e.ch === 2 ? 'ギルドにもどると、残した依頼を受けたり、第三章の予告を見たりできる' : 'ギルドにもどると、ほかの仲間と依頼を受けなおしたり、第二章の予告を見たりできる', 640, 410, 16, '#a8a0c8', 'center', 'normal');
     ctx.globalAlpha = 1;
     if (e.t > 1) {
       button('end_guild', 'ギルドにもどる', 420, 460, 210, 54, () => { H.ending = null; H.panel = null; HUB.enter(null); }, { pulse: true, size: 19 });

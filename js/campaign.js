@@ -171,6 +171,8 @@
     p.coins += out.coins + out.found + out.sackBonus;
     p.merit += out.merit;
     if (first && r.reward.item) { p.items.push(r.reward.item); p.up[r.reward.item] = true; out.items.push(r.reward.item); }
+    // 報酬のお守り（v0.5。m12 のロウの「狼の牙の首かざり」）：初回だけ
+    if (first && r.reward.charm && !p.charms.includes(r.reward.charm)) { p.charms.push(r.reward.charm); out.charms.push(r.reward.charm); }
     for (const it of st.items || []) {
       // 地図の宝箱のお守り（毛皮の襟巻。v0.4）は、お守りとして持ち帰る
       const cm = D.ITEM_CHARM && D.ITEM_CHARM[it];
@@ -212,7 +214,9 @@
     out.newReqs = board(p).filter(x => x.state === 'open' && !before.includes(x.r.id)).map(x => x.r.id);
     out.shopNew = D.SHOP.filter(s => s.when(p) && !shopBefore.includes(s.id)).map(s => s.id);
     out.teaser = !!D.trioDone && trio0 < 2 && D.trioDone(p) >= 2;
-    if (first && r.final) { p.chapterDone = true; out.chapter = true; }
+    // 章のしめくくり（final: true は第一章の m6、final: 2 は第二章の m14。v0.5）
+    if (first && r.final === 2) { p.chapter2Done = true; out.chapter = 2; }
+    else if (first && r.final) { p.chapterDone = true; out.chapter = 1; }
     return out;
   }
 
