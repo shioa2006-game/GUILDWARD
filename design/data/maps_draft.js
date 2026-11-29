@@ -378,16 +378,25 @@ MAPS.m12 = {
     { k: 'wagon', x: 13, y: 10 },
   ],
   npcs: [
-    { id: 'rou', k: 'rou', name: 'ロウ', x: 12, y: 1, face: 1, escort: true, onFound: 'wake:2' },
-    { id: 'kinu', k: 'kinu', name: 'キヌ', x: 13, y: 1, face: 1, escort: true },
+    // v0.6（REVIEW_v0.5 の S1）：けが人の体力 6 → 8（二度かまれても残る。08 4.2 の幅 5〜8 の内）
+    { id: 'rou', k: 'rou', name: 'ロウ', x: 12, y: 1, face: 1, escort: true, hp: 8, onFound: 'wake:2' },
+    { id: 'kinu', k: 'kinu', name: 'キヌ', x: 13, y: 1, face: 1, escort: true, hp: 8 },
   ],
   start: [[10, 10, 3], [9, 10, 3], [10, 11, 3]],
   enemies: [
     { k: 'wolf', x: 3, y: 5, wake: 3 }, { k: 'wolf', x: 4, y: 4, wake: 3 },
     // 組2（hide）：合図（けが人を見つける）まで地図に出さない。升には、ねぐらの印だけを置く（05 4.8 の3）
-    { k: 'wolf', x: 5, y: 9, wake: 0, grp: 2, hide: true }, { k: 'wolf', x: 6, y: 10, wake: 0, grp: 2, hide: true }, { k: 'wolf', x: 3, y: 8, wake: 0, grp: 2, hide: true },
-    { k: 'wolf', x: 1, y: 10, wake: 0, grp: 2, hide: true }, { k: 'wolf', x: 2, y: 9, wake: 0, grp: 2, hide: true },
-    { k: 'icegolem', x: 5, y: 11, wake: 0, grp: 2, hide: true },
+    // v0.6（S1）：「追っ手」。ねぐらを下の段のまんなかへ寄せた（近道 B のふもとまで一手番。B が閉じていれば、西の坂へ回って二手番おくれる）
+    //   v0.5 まで：雪狼 (5,9)(6,10)(3,8)(1,10)(2,9)・氷の岩人形 (5,11)
+    { k: 'wolf', x: 6, y: 8, wake: 0, grp: 2, hide: true }, { k: 'wolf', x: 7, y: 10, wake: 0, grp: 2, hide: true }, { k: 'wolf', x: 8, y: 9, wake: 0, grp: 2, hide: true },
+    { k: 'wolf', x: 5, y: 10, wake: 0, grp: 2, hide: true },
+    { k: 'icegolem', x: 6, y: 11, wake: 0, grp: 2, hide: true },
+  ],
+  // v0.6（S1）：遠ぼえで起きる二つの群れ。grp：その組の戦いの中でだけ数え、その戦いの手番で出る（見張りとの戦いでは出ない）。
+  //   den：地図のはじめから、出る升に「ねぐらの印」を置く（立てる・ふさがない。指すと、何番めの遠ぼえで起きるかが出る）。05 4.8 の5
+  waves: [
+    { turn: 3, grp: 2, den: true, text: '西の坂の上で、遠ぼえ', units: [{ k: 'wolf', x: 0, y: 5 }, { k: 'wolf', x: 1, y: 6 }, { k: 'wolf', x: 1, y: 4 }] },
+    { turn: 5, grp: 2, den: true, text: '荷馬車のそばのねぐらが、動いた', units: [{ k: 'wolf', x: 8, y: 10 }, { k: 'wolf', x: 8, y: 11 }, { k: 'wolf', x: 12, y: 8 }] },
   ],
   objective: { k: 'escort', to: [[12, 9], [13, 9], [14, 9], [14, 10], [12, 11], [13, 11], [14, 11], [12, 10]] },
 };
@@ -406,7 +415,7 @@ MAPS.m13 = {
     '9444444444449',
     '9444444444449',
     '9444444444449',
-    '9321111111119',
+    '9321111111239',   // v0.6（S2）：東の坂を下の段までのばす。(10,10) 高さ2・(11,10) 高さ3 → 中の段 (11,9)
     '9111111111119',
     '9111111111119',
     '9...........9',
@@ -422,7 +431,7 @@ MAPS.m13 = {
     'xnnnnnnnnnnnx',
     'xnnnnnnnnnnnx',
     'xnnniiiiinnnx',
-    'xffnnnnnnnnnx',
+    'xffnnnnnnnffx',   // v0.6（S2）：東の坂の二升は石
     'xnnnnnnnnnnnx',
     'xnniiiiiiinnx',
     'x...........x',
@@ -438,10 +447,16 @@ MAPS.m13 = {
   ],
   start: [[9, 12, 3], [8, 12, 3], [10, 11, 3]],
   enemies: [
+    // v0.6（REVIEW_v0.5 の S2）：一つの巣。組はすべて 1（だれか一体が起きれば、全部が起きる。戦いは一つ）。
+    //   v0.5 まで：下の二行（上の段の五体）は grp: 2 で、別の戦いだった
     { k: 'wolf', x: 5, y: 7, wake: 4 }, { k: 'wolf', x: 7, y: 8, wake: 4 }, { k: 'wolf', x: 3, y: 6, wake: 4 },
     { k: 'icegolem', x: 9, y: 7, wake: 4 }, { k: 'archer', x: 6, y: 4, wake: 6 },
-    { k: 'icegolem', x: 4, y: 2, wake: 4, grp: 2 }, { k: 'icegolem', x: 8, y: 2, wake: 4, grp: 2 },
-    { k: 'wolf', x: 6, y: 1, wake: 4, grp: 2 }, { k: 'wolf', x: 10, y: 2, wake: 4, grp: 2 }, { k: 'archer', x: 2, y: 1, wake: 4, grp: 2 },
+    { k: 'icegolem', x: 4, y: 2, wake: 4 }, { k: 'icegolem', x: 8, y: 2, wake: 4 },
+    { k: 'wolf', x: 6, y: 1, wake: 4 }, { k: 'wolf', x: 10, y: 2, wake: 4 }, { k: 'archer', x: 2, y: 1, wake: 4 },
+    // v0.6（S2）で足す四体（10体 → 14体）。数値は変えない。きついときの下げ先（軽い案・12体）は、lite: true の二体を外す
+    { k: 'icegolem', x: 2, y: 8, wake: 4 },                         // 中の段の西。西の坂の上のそば
+    { k: 'archer', x: 10, y: 4, wake: 6 },                          // 上の段の東のふち。東の階段を上がる冒険者を射おろす
+    { k: 'wolf', x: 3, y: 2, wake: 4, lite: true }, { k: 'wolf', x: 9, y: 3, wake: 4, lite: true },
   ],
   objective: { k: 'kill' },
 };

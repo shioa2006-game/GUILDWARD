@@ -8,6 +8,10 @@
 //   node design/data/review_v05_check.js m13bot [案]   … m13 の現行（cur）と改善案（new・lite）を、六組×持ち物でボットに通す
 //   node design/data/review_v05_check.js m10roll       … m10 の「ひと転がりの最大」を、ほかの組・ボットの戦い方でも
 //   node design/data/review_v05_check.js curve         … 依頼ごとの受けた傷（ボット。初期の三人の三組）。4分ほど
+//   node design/data/review_v05_check.js m13edge       … m13 の v0.6 の地図で、「谷のふちで受ける」がルールとして成り立つか（すぐ終わる。2026-11-29 に追加）
+//   node design/data/review_v05_check.js m12edge       … m12 の待ち伏せの二匹（(8,10)・(8,11)）を、谷へ落とす手（すぐ終わる。2026-11-29 に追加）
+//   node design/data/review_v05_check.js m13hold [案] [組] [受ける所] … m13 を、物語の持ち物で、受ける場所を決めたボットに通す
+//                                                        （案：new・g3・lite・g3lite／組：GS,GN,SN など／受ける所：free,low,south,mid。一組一か所で20秒ほど）
 //
 // 注意：ボットは、一手番先しか読まない。待って並ばせる・段のふちへさそう・けが人の前に立つ、といった段取りは組めない。
 //       ボットの勝ち負け・手番数は、難しさそのものではない（「まっすぐ戦うと、どうなるか」の目安として読む）。
@@ -46,6 +50,9 @@ const M13 = {
   new: { merge: true, eastSlope: true, add: [{ k: 'icegolem', x: 2, y: 8 }, { k: 'wolf', x: 3, y: 2 }, { k: 'wolf', x: 9, y: 3 }, { k: 'archer', x: 10, y: 4, wake: 6 }] },
   // 軽い案（きついときの下げ先）：氷の岩人形+1・射手+1 だけ
   lite: { merge: true, eastSlope: true, add: [{ k: 'icegolem', x: 2, y: 8 }, { k: 'archer', x: 10, y: 4, wake: 6 }] },
+  // 下げ先①（2026-11-29 に追加）：足した氷の岩人形 (2,8) を、雪狼に置きかえる（14体のまま。岩人形は3体）
+  g3: { merge: true, eastSlope: true, add: [{ k: 'wolf', x: 2, y: 8 }, { k: 'wolf', x: 3, y: 2 }, { k: 'wolf', x: 9, y: 3 }, { k: 'archer', x: 10, y: 4, wake: 6 }] },
+  g3lite: { merge: true, eastSlope: true, add: [{ k: 'wolf', x: 2, y: 8 }, { k: 'archer', x: 10, y: 4, wake: 6 }] },
 };
 function m12def(D, v) {
   const m = Object.assign({}, D.MAPS.m12);
@@ -263,6 +270,106 @@ function curve() {
   }
 }
 
+// ---------- 7. m13（v0.6 の地図）：「谷のふちで受ける」は、ルールとして成り立つか（2026-11-29 に追加） ----------
+// トビのいない組が、買い物なしで、氷の岩人形を手ぎわよく片づけられるか（人の補足）の、ルールの段の確かめ。通しの確かめではない。
+function m13edge() {
+  const g = load(), S = g.S, D = g.D;
+  const mk = (party) => S.create(m13def(D, M13.new), { party, up: Object.assign({}, STORY.m13), hpb: HPB.m13 });
+  const place = (st, id, x, y) => { const u = S.unitById(st, id); u.x = x; u.y = y; u.z = S.standZ(st, x, y, u); return u; };
+  const only = (st, keep) => { for (const e of st.units) if (e.team === 'e' && e !== keep) { e.ko = true; e.gone = true; } };
+  const combat = (st) => { st.mode = 'combat'; st.turn = 1; st.grp = 1; for (const e of st.units) if (e.team === 'e' && !e.ko) e.active = true; for (const h of S.heroes(st)) { h.acted = false; h.mv = S.HERO[h.k].mov; } };
+  let pass = 0, fail = 0;
+  const ok = (c, msg) => { if (c) pass++; else fail++; console.log('  ' + (c ? 'ok ' : 'NG ') + msg); };
+  console.log('\n■ m13（v0.6 の地図・物語の持ち物）：谷のふちで受ける手の、ルールの確かめ');
+  { // 1. ふちの列の岩人形を、籠手なしのガルドが谷へ
+    const st = mk(PARTY.GN), e = st.units.find(u => u.k === 'icegolem'); only(st, e); combat(st);
+    place(st, e.id, 6, 12); place(st, 'gard', 6, 11); place(st, 'riko', 5, 12); place(st, 'nagi', 2, 11);
+    const p = S.plan(st, 'gard', { k: 'push', ref: { u: e.id }, dir: 1 }); if (p.ok) S.apply(st, p);
+    ok(p.ok && e.ko, 'ふちの列 (6,12) の氷の岩人形を、ガルド（籠手なし）が南へ押す → 谷へ落ちて倒れる');
+    const st2 = mk(PARTY.GN), e2 = st2.units.find(u => u.k === 'icegolem'); only(st2, e2); combat(st2);
+    place(st2, e2.id, 6, 11); place(st2, 'gard', 6, 10); place(st2, 'riko', 3, 11); place(st2, 'nagi', 2, 11);
+    ok(!S.plan(st2, 'gard', { k: 'push', ref: { u: e2.id }, dir: 1 }).ok, '一つ北 (6,11) の岩人形は、平らなので押せない（ふちの列まで来させる必要がある）');
+  }
+  { // 2. y=11 の雪狼：押す・あおぐ → ふちの氷をすべって谷へ
+    for (const [who, label] of [['gard', 'ガルドが押す'], ['nagi', 'ナギがあおぐ']]) {
+      const st = mk(PARTY.GN), e = st.units.find(u => u.k === 'wolf'); only(st, e); combat(st);
+      place(st, e.id, 6, 11); place(st, who, 6, 10); place(st, 'riko', 3, 11); place(st, who === 'gard' ? 'nagi' : 'gard', 2, 11);
+      const p = S.plan(st, who, { k: who === 'gard' ? 'push' : 'waft', ref: { u: e.id }, dir: 1 }); if (p.ok) S.apply(st, p);
+      ok(p.ok && e.ko, '(6,11) の雪狼を、' + label + ' → ふちの氷をすべって谷へ');
+    }
+  }
+  { // 3. ナギの木箱
+    const st = mk(PARTY.SN), e = st.units.find(u => u.k === 'icegolem'); only(st, e); combat(st);
+    place(st, e.id, 7, 11); place(st, 'nagi', 4, 11); place(st, 'riko', 2, 11); place(st, 'sena', 2, 12);
+    const c = st.objs.find(o => o.k === 'crate' && o.x === 5 && o.y === 11);
+    const p = S.plan(st, 'nagi', { k: 'waft', ref: { o: c.id }, dir: 0 }); const hp0 = e.hp; if (p.ok) S.apply(st, p);
+    ok(p.ok && hp0 - e.hp === 3 && c.gone, 'ナギが木箱 (5,11) を、2升先の岩人形 (7,11) へあおぐ → 傷3。木箱はこわれる（一度きり）');
+  }
+  for (const kind of ['icegolem', 'wolf']) { // 4. えさ：リコをふちの列、ガルドをその北
+    const st = mk(PARTY.GN), e = st.units.find(u => u.k === kind && u.y >= 5 && u.y <= 9); only(st, e); combat(st);
+    place(st, 'riko', 6, 12); place(st, 'gard', 6, 11); place(st, 'nagi', 9, 12); place(st, e.id, kind === 'wolf' ? 3 : 4, 10);
+    let came = false, bit = 0;
+    for (let t = 1; t <= 4 && !came; t++) { for (const v of flat(S.endPlayerPhase(st))) if (v.k === 'eatk') bit++; came = e.y === 12 && Math.abs(e.x - 6) === 1; }
+    const p = came ? S.plan(st, 'gard', { k: 'push', ref: { u: e.id }, dir: 1 }) : { ok: false }; if (p.ok) S.apply(st, p);
+    ok(came && p.ok && e.ko, 'リコ (6,12)・ガルド (6,11) で待つと、' + S.ENEMY[kind].name + 'は、となりのふちの升へ来る（リコは' + bit + '回かまれる）→ ガルドが一歩動いて南へ押す → 谷へ');
+  }
+  console.log('  → ' + pass + ' 項目 ok／' + fail + ' 項目 NG');
+}
+// ---------- 8. m12（v0.6）：荷馬車のそばの待ち伏せ（(8,10)・(8,11)。南の谷へ向かって縦に並ぶ）を落とす手（2026-11-29 に追加） ----------
+function m12edge() {
+  const g = load(), S = g.S, D = g.D;
+  const mk = (party, up) => {
+    const st = S.create(D.MAPS.m12, { party, up: Object.assign({}, STORY.m12, up || {}), hpb: HPB.m12 });
+    const proto = JSON.parse(JSON.stringify(st.units.find(u => u.k === 'wolf')));
+    for (const e of st.units) if (e.team === 'e') { e.ko = true; e.gone = true; }
+    st.mode = 'combat'; st.turn = 5; st.grp = 2;
+    const w = (id, x, y) => { const u = JSON.parse(JSON.stringify(proto)); Object.assign(u, { id, x, y, ko: false, gone: false, hp: 3, active: true }); u.z = S.standZ(st, x, y, u); st.units.push(u); return u; };
+    const a = w('wa', 8, 10), b = w('wb', 8, 11);
+    for (const h of S.heroes(st)) { h.acted = false; h.mv = S.HERO[h.k].mov; }
+    return { st, a, b };
+  };
+  const place = (st, id, x, y) => { const u = S.unitById(st, id); u.x = x; u.y = y; u.z = S.standZ(st, x, y, u); };
+  let pass = 0, fail = 0;
+  const ok = (c, msg) => { if (c) pass++; else fail++; console.log('  ' + (c ? 'ok ' : 'NG ') + msg); };
+  const tell = (a, b) => '手前 ' + (a.ko ? '倒れた' : '残り' + a.hp + ' @' + a.x + ',' + a.y) + '／奥 ' + (b.ko ? '倒れた' : '残り' + b.hp + ' @' + b.x + ',' + b.y);
+  console.log('\n■ m12（v0.6）：待ち伏せの二匹 (8,10)・(8,11) を、谷へ落とす手');
+  { const { st, a, b } = mk(PARTY.GS, { gauntlet: true, gauntlet2: true }); place(st, 'gard', 8, 9); place(st, 'riko', 12, 10); place(st, 'sena', 12, 11);
+    const p = S.plan(st, 'gard', { k: 'push', ref: { u: 'wa' }, dir: 1 }); if (p.ok) S.apply(st, p);
+    ok(p.ok && b.ko && !a.ko && a.y === 11, '熊の籠手：(8,9) から南へ押す → 連ね押しで、奥は谷へ・手前はふちへ（' + tell(a, b) + '）'); }
+  { const { st, a, b } = mk(PARTY.GS); place(st, 'gard', 8, 9); place(st, 'riko', 12, 10); place(st, 'sena', 12, 11);
+    const p = S.plan(st, 'gard', { k: 'push', ref: { u: 'wa' }, dir: 1 }); if (p.ok) S.apply(st, p);
+    ok(!a.ko && !b.ko, '籠手なしのガルド：押しても、二匹がぶつかるだけで落ちない（' + tell(a, b) + '）'); }
+  { const { st, a, b } = mk(PARTY.GN); place(st, 'nagi', 8, 9); place(st, 'riko', 12, 10); place(st, 'gard', 12, 11);
+    const p = S.plan(st, 'nagi', { k: 'waft', ref: { u: 'wa' }, dir: 1 }); if (p.ok) S.apply(st, p);
+    ok(p.ok && a.ko, 'ナギ：(8,9) から手前の一匹をあおぐ → 奥を飛びこえて谷へ（' + tell(a, b) + '）'); }
+  { const { st, a, b } = mk(PARTY.GT); place(st, 'tobi', 8, 6); place(st, 'riko', 12, 10); place(st, 'gard', 12, 11);
+    const p = S.plan(st, 'tobi', { k: 'blast', x: 8, y: 10 }); if (p.ok) S.apply(st, p);
+    ok(p.ok && b.ko, 'トビ：手前の一匹の升 (8,10) へ発破 → 奥の一匹が、爆風で谷へ（' + tell(a, b) + '）'); }
+  console.log('  → ' + pass + ' 項目 ok／' + fail + ' 項目 NG');
+}
+// 受ける場所を決めたボット（tools/bot.js の ZONE：仲間が、その範囲の外へ出ない）。買い物なし。三つの方針のうち、いちばん良かったものを出す
+function m13hold(names, pairs, zones) {
+  const ZONES = { free: null, low: (x, y) => y >= 10, south: (x, y) => y >= 11, mid: (x, y) => y >= 5 };
+  const ZN = { free: 'きめない', low: '下の段', south: '谷のふち（y≧11）', mid: '下の段と中の段' };
+  for (const name of names) {
+    const g = load(), S = g.S, D = g.D;
+    console.log('\n■ m13（' + name + '）：物語の持ち物・受ける場所を決めたボット（24手番まで）');
+    for (const pk of pairs) for (const zn of zones) {
+      let best = null;
+      for (const pol of ['greedy', 'evade', 'patient']) {
+        const st = S.create(m13def(D, M13[name]), { party: PARTY[pk], up: Object.assign({}, STORY.m13), hpb: HPB.m13 });
+        const p = S.plan(st, 'riko', { k: 'move', x: 6, y: 10 }); if (p.ok) S.apply(st, p);
+        if (st.mode !== 'combat') continue;
+        const pool = S.heroes(st).reduce((a, h) => a + h.mhp, 0), n0 = S.liveEnemies(st).length;
+        const r = g.BOT.fight(st, pol, 24, false, { zone: ZONES[zn] });
+        const row = { pol, res: r.result, turns: r.turns, pct: Math.round(100 * r.taken / pool), downs: r.downs, left: S.liveEnemies(st).length, n0, kills: JSON.stringify(st.stats.kills || {}) };
+        if (!best || (row.res === 'win' && (best.res !== 'win' || row.turns < best.turns)) || (best.res !== 'win' && row.res !== 'win' && row.left < best.left)) best = row;
+      }
+      if (best) console.log('  ' + pk + ' 受ける所：' + ZN[zn] + ' → ' + (best.res === 'win' ? '達成' : best.res === 'lose' ? '負け' : '倒しきれず') + ' 手番' + best.turns + ' 受けた傷' + best.pct + '% 倒れた' + best.downs + ' 残り' + best.left + '/' + best.n0 + ' 倒した数' + best.kills + ' 方針' + best.pol[0]);
+    }
+  }
+}
+
 const mode = process.argv[2] || 'quick';
 const arg = process.argv[3];
 if (mode === 'quick') { economy(); m12time(['cur', 'new']); m10roll(false); }
@@ -273,4 +380,7 @@ else if (mode === 'm13bot') m13bot((arg || 'cur,new').split(','));
 else if (mode === 'gear') gear((arg || 'm10,m12,m13').split(','));
 else if (mode === 'm10roll') m10roll(true);
 else if (mode === 'curve') curve();
+else if (mode === 'm13edge') m13edge();
+else if (mode === 'm12edge') m12edge();
+else if (mode === 'm13hold') m13hold((arg || 'new').split(','), (process.argv[4] || 'GS,GN,SN').split(','), (process.argv[5] || 'free,low,south').split(','));
 else console.log('使い方は、このファイルの先頭の注釈を見る');

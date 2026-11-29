@@ -391,6 +391,15 @@ T.m12 = () => {
   const evs = act(st, 'gard', { k: 'push', ref: { o: 'bd' }, dir: 2 }, 'm12 大岩を西へ'); const sl = evs && evs.find(e => e.k === 'slide');
   ok(sl && sl.path.length >= 12, 'm12 大岩は中の段の道(y=4)を西の端まで転がる');
   ok(canGo(st, 'gard', 9, 2), 'm12 雪玉(8,2)のうしろ(9,2)に立てる');
+  // v0.6（REVIEW_v0.5 の S1）：群れを三つに。波の升は立てて、空いている。数は 追っ手4＋岩人形1／西の群れ3／待ち伏せ3
+  const d = DRAFT.m12; st = mk('m12', ['gard', 'sena'], {}, false);
+  const g2 = d.enemies.filter(e => e.grp === 2);
+  ok(g2.filter(e => e.k === 'wolf').length === 4 && g2.filter(e => e.k === 'icegolem').length === 1 && g2.every(e => e.hide && e.wake === 0), 'm12 追っ手（合図で起きる組）は、雪狼4・氷の岩人形1。合図まで地図に出さない');
+  ok((d.waves || []).length === 2 && d.waves.every(w => w.grp === 2 && w.den && w.units.length === 3 && w.units.every(u => u.k === 'wolf')) && d.waves[0].turn === 3 && d.waves[1].turn === 5, 'm12 波は二つ（第3・第5手番）。どちらも組2の戦いで数え、ねぐらの印がある。雪狼3ずつ');
+  const taken = {}; for (const e of d.enemies) taken[e.x + ',' + e.y] = 1; for (const o of d.objs) taken[o.x + ',' + o.y] = 1; for (const n of d.npcs) taken[n.x + ',' + n.y] = 1; for (const p of d.start) taken[p[0] + ',' + p[1]] = 1; for (const c of d.objective.to) taken[c[0] + ',' + c[1]] = 1;
+  for (const w of d.waves) for (const u of w.units) { ok(S.surface(st, u.x, u.y).stand && !taken[u.x + ',' + u.y], 'm12 波のねぐら (' + u.x + ',' + u.y + ') は立てて、ほかの物・敵・出発の升・着く升と重ならない'); taken[u.x + ',' + u.y] = 1; }
+  ok(d.npcs.every(n => n.hp === 8), 'm12 けが人の体力は 8');
+  ok(d.waves[1].units.filter(u => u.x === 8).length === 2 && d.hmap[12][8] === '.', 'm12 待ち伏せの二匹 (8,10)(8,11) は、南の谷へ向かって縦に並ぶ（押す・発破・あおぐで落とせる並び）');
 };
 T.m13 = () => {
   let st = mk('m13', ['gard', 'tobi']);
@@ -411,6 +420,17 @@ T.m13 = () => {
   g.y = 9; teleport(st, 'gard', 6, 8);
   act(st, 'gard', { k: 'push', ref: { u: g.id }, dir: 1 }, 'm13 ふち(6,9)の岩人形を南へ押す');
   ok(g.y >= 10 && g.hp <= 8 - 3, 'm13 3段落ちて大きな傷（残り ' + g.hp + '）');
+  // v0.6（REVIEW_v0.5 の S2）：一つの巣・東の階段・14体
+  const d = DRAFT.m13; st = mk('m13', ['gard', 'sena']);
+  ok(d.hmap[10][10] === '2' && d.hmap[10][11] === '3' && d.tmap[10][10] === 'f' && d.tmap[10][11] === 'f', 'm13 東の坂は下の段まで：(10,10) 高さ2・(11,10) 高さ3（石）');
+  const west = steps(st, 'riko', 1, 9), east = steps(st, 'riko', 11, 9);
+  ok(east > 0 && east <= 5 && west > east, 'm13 出発の升から、東の階段で中の段 (11,9) へ ' + east + ' 歩（西の坂の上 (1,9) へは ' + west + ' 歩）');
+  { const c = S.clone(st); for (const x of [1, 2]) c.objs.push({ id: 'blk' + x, k: 'block', x, y: 10, z: S.surface(c, x, 10).z }); ok(canGo(c, 'riko', 11, 9) && canGo(c, 'riko', 1, 9), 'm13 西の坂がふさがっても、東の階段から中の段のどこへでも行ける'); }
+  const cnt = (list, k) => list.filter(e => e.k === k).length;
+  ok(d.enemies.length === 14 && cnt(d.enemies, 'icegolem') === 4 && cnt(d.enemies, 'wolf') === 7 && cnt(d.enemies, 'archer') === 3, 'm13 敵は14体（氷の岩人形4・雪狼7・骨の射手3）');
+  ok(d.enemies.every(e => (e.grp || 1) === 1), 'm13 組は一つ（だれか一体が起きれば、全部が起きる）');
+  const lite = d.enemies.filter(e => !e.lite);
+  ok(lite.length === 12 && cnt(lite, 'icegolem') === 4 && cnt(lite, 'wolf') === 5 && cnt(lite, 'archer') === 3, 'm13 軽い案（下げ先）は12体（氷の岩人形4・雪狼5・骨の射手3）');
 };
 T.m14 = () => {
   const st = mk('m14', ['gard', 'sena']);
