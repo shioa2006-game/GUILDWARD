@@ -22,6 +22,19 @@ MAPS.m6 = {
   objsRemove: [{ k: 'boulder', x: 4, y: 3 }, { k: 'boulder', x: 10, y: 3 }, { k: 'pillar', x: 2, y: 6 }, { k: 'pillar', x: 12, y: 6 }],
   objsAdd: [{ k: 'boulder', x: 1, y: 6 }, { k: 'boulder', x: 13, y: 6 }, { k: 'pillar', x: 2, y: 9 }, { k: 'pillar', x: 12, y: 9 }],
 };
+// ---- v0.3 の実プレイ評価のあとの直し（06 3.3・3.5。根拠は REVIEW_v0.3.md の D1・D3）。どちらも、初回の体験を変えない ----
+// m2 見張り塔の角笛：東の庭に、長い鉤縄（依頼2の報酬）だけが南の岸から届く鉄の輪を一つ足す。
+MAPS.m2 = {
+  id: 'm2', base: 'm2', note: 'js/data.js の m2 との差分だけを書く',
+  objsAdd: [{ k: 'anchor', id: 'anFar', x: 12, y: 4 }],
+};
+// m4 風見の遺跡：封印石 (2,12) のとなりに、引き鉤で引くレバーを一つ足す。封印石の灯（r4）の別の手で、灯の数は増えない。
+// 引くと、封印石が砕けたのと同じ結果になる（05 3.4）。先に封印石が砕けていたら、引けない。
+MAPS.m4 = {
+  id: 'm4', base: 'm4', note: 'js/data.js の m4 との差分だけを書く',
+  // on は「封印石 (2,12) を砕く」（＝その岩の on の rune:r4 が実行される）。命令の名前・書き方は、実装に委ねる。ここでは結果の rune:r4 だけを書いてある
+  objsAdd: [{ k: 'lever', id: 'lvSeal', x: 1, y: 12, on: 'rune:r4', label: '鎖を引いた。封印石が砕けて、門の灯がひとつともった' }],
+};
 
 // ---------------------------------------------------------------- 第二章
 // m7 峠の茶屋の荷（荷の回収・第二章の入口）
@@ -160,9 +173,9 @@ MAPS.m9 = {
     'wwwwwwwwwwwwwxx',
     'wwwwwwwwwwggwff',
     'wwwwwwwwwwggwff',
-    'wwggwwwwwwwiiff',
+    'wwggwwwwwwriiff',   // (10,4)＝すき間⑤：流れの速い水（凍らない。物は沈んで飛び石）。REVIEW_v0.3.md の D7
     'wwggwwwwwwiwwff',
-    'wwwwwwwggiwiiff',
+    'wwwrwwwggiwiiff',   // (3,6)＝すき間②：流れの速い水
     'wwwiwwwiwwwwwff',
     'wwwwwwwwwwwwwff',
     'wwwiwwwiwwwwwff',
@@ -371,9 +384,10 @@ MAPS.m12 = {
   start: [[10, 10, 3], [9, 10, 3], [10, 11, 3]],
   enemies: [
     { k: 'wolf', x: 3, y: 5, wake: 3 }, { k: 'wolf', x: 4, y: 4, wake: 3 },
-    { k: 'wolf', x: 5, y: 9, wake: 0, grp: 2 }, { k: 'wolf', x: 6, y: 10, wake: 0, grp: 2 }, { k: 'wolf', x: 3, y: 8, wake: 0, grp: 2 },
-    { k: 'wolf', x: 1, y: 10, wake: 0, grp: 2 }, { k: 'wolf', x: 2, y: 9, wake: 0, grp: 2 },
-    { k: 'icegolem', x: 5, y: 11, wake: 0, grp: 2 },
+    // 組2（hide）：合図（けが人を見つける）まで地図に出さない。升には、ねぐらの印だけを置く（05 4.8 の3）
+    { k: 'wolf', x: 5, y: 9, wake: 0, grp: 2, hide: true }, { k: 'wolf', x: 6, y: 10, wake: 0, grp: 2, hide: true }, { k: 'wolf', x: 3, y: 8, wake: 0, grp: 2, hide: true },
+    { k: 'wolf', x: 1, y: 10, wake: 0, grp: 2, hide: true }, { k: 'wolf', x: 2, y: 9, wake: 0, grp: 2, hide: true },
+    { k: 'icegolem', x: 5, y: 11, wake: 0, grp: 2, hide: true },
   ],
   objective: { k: 'escort', to: [[12, 9], [13, 9], [14, 9], [14, 10], [12, 11], [13, 11], [14, 11], [12, 10]] },
 };

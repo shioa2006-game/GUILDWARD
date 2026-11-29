@@ -29,7 +29,7 @@ function render(id) {
   const d = DRAFT[id]; const L = [];
   L.push('地図：' + d.W + '×' + d.H + '（x は列で左から 0、y は行で上から 0。`js/data.js` と同じ）。出どころ：`design/data/maps_draft.js` の `MAPS.' + id + '`');
   L.push(''); L.push('**高さ**（`hmap`。`.` は谷）'); L.push('```'); L.push(grid(d, (x, y) => d.hmap[y][x])); L.push('```');
-  L.push(''); L.push('**地面**（`tmap`。f 石／g 草／d 土／p 板／m 石畳／k 暗い石／s 砂／n 深い雪／i 氷／w 水／x 立てない壁の上／`.` 谷）'); L.push('```'); L.push(grid(d, (x, y) => d.tmap[y][x])); L.push('```');
+  L.push(''); L.push('**地面**（`tmap`。f 石／g 草／d 土／p 板／m 石畳／k 暗い石／s 砂／n 深い雪／i 氷／w 水／r 流れの速い水（凍らない）／x 立てない壁の上／`.` 谷）'); L.push('```'); L.push(grid(d, (x, y) => d.tmap[y][x])); L.push('```');
   // 配置
   const at = {}; const put = (x, y, c) => { at[x + ',' + y] = c; };
   const used = {};
@@ -39,7 +39,12 @@ function render(id) {
     if (o.k === 'fall') { put(o.bx, o.by, 'f'); }
   }
   for (const n of d.npcs || []) { put(n.x, n.y, 'N'); used.N = '助ける人'; }
-  for (const e of d.enemies || []) { const s = FOE[e.k] || ['?', e.k]; put(e.x, e.y, s[0]); used[s[0]] = s[1] + '（はじめからいる）'; }
+  for (const e of d.enemies || []) {
+    const s = FOE[e.k] || ['?', e.k];
+    // hide：合図まで地図に出さない組（05 4.8 の3）。升には、ねぐらの印だけがある
+    if (e.hide) { put(e.x, e.y, '*'); used['*'] = 'ねぐらの印（合図まで敵はいない。合図で、ここに起きあがる）'; continue; }
+    put(e.x, e.y, s[0]); used[s[0]] = s[1] + '（はじめからいる）';
+  }
   (d.start || []).forEach((p, k) => { put(p[0], p[1], String(k + 1)); });
   used['1〜' + d.start.length] = '出発の升（1＝リコ、2・3＝同行の順' + (d.guest ? '、4＝ゲストのナギ' : '') + '）';
   L.push(''); L.push('**配置**（`-` は谷、`#` は立てない壁、`·` は何もない升）'); L.push('```'); L.push(grid(d, (x, y) => at[x + ',' + y] || (d.hmap[y][x] === '.' ? '-' : d.tmap[y][x] === 'x' ? '#' : '·'))); L.push('```');
@@ -57,7 +62,7 @@ function render(id) {
   }
   if ((d.npcs || []).length) { L.push(''); L.push('| 助ける人（id） | 升 | そなえ |'); L.push('| --- | --- | --- |'); for (const n of d.npcs) L.push('| ' + n.name + '（' + n.id + '） | (' + n.x + ',' + n.y + ') | ' + [n.escort ? '護衛される' : '', n.onFound ? '見つけると `' + n.onFound + '`' : ''].filter(Boolean).join('・') + ' |'); }
   L.push(''); L.push('| 敵 | 升 | 起きる距離 | 組 |'); L.push('| --- | --- | --- | --- |');
-  for (const e of d.enemies || []) L.push('| ' + (FOE[e.k] || ['', e.k])[1] + ' | (' + e.x + ',' + e.y + ') | ' + (e.wake === 99 ? 'はじめから戦い' : e.wake === 0 ? '0（合図で起きる）' : e.wake) + ' | ' + (e.grp || 1) + ' |');
+  for (const e of d.enemies || []) L.push('| ' + (FOE[e.k] || ['', e.k])[1] + ' | (' + e.x + ',' + e.y + ') | ' + (e.wake === 99 ? 'はじめから戦い' : e.wake === 0 ? '0（合図で起きる' + (e.hide ? '。合図まで地図に出さない' : '') + '）' : e.wake) + ' | ' + (e.grp || 1) + ' |');
   for (const w of d.waves || []) L.push('| **第' + w.turn + '手番の波**「' + w.text + '」 | ' + w.units.map(u => (FOE[u.k] || ['', u.k])[1] + '(' + u.x + ',' + u.y + ')').join(' ') + ' | ― | ― |');
   L.push(''); L.push('出発の升：' + d.start.map(p => '(' + p[0] + ',' + p[1] + ')').join('・') + (d.startFight ? '。入るとすぐ戦い' : '') + (d.guest ? '。四つめはゲストのナギ' : ''));
   L.push('目的（データ）：`' + JSON.stringify(d.objective) + '`');

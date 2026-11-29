@@ -178,6 +178,26 @@ T.m6 = () => {
   ok(evs && evs.some(e => e.k === 'flip'), 'm6 列(y=6)にいる大亀に当たって、ひっくり返る');
   const t = mk('m6', ['sena', 'tobi']); ok(S.plan(t, 'tobi', { k: 'blast', x: 0, y: 6 }).ok && S.plan(t, 'tobi', { k: 'blast', x: 14, y: 6 }).ok, 'm6 トビは発破で左右の大岩を転がせる');
 };
+// ---- v0.3 の実プレイ評価のあとの直し（06 3.3・3.5）。くわしい確認は review_v03_check.js ----
+T.m2 = () => {
+  // 東の庭の鉄の輪 anFar：短い鉤縄では南の岸から届かず、長い鉤縄なら届く
+  let st = mk('m2', ['gard', 'sena'], { rope2: false });
+  ok(!S.plan(st, 'riko', { k: 'rope', o: 'anFar' }).ok, 'm2 初回（短い鉤縄）は、南の岸から新しい輪に届かない');
+  ok(!canGo(st, 'gard', 6, 7), 'm2 堀は歩いて渡れない');
+  st = mk('m2', ['gard', 'tobi']);
+  act(st, 'riko', { k: 'rope', o: 'anFar' }, 'm2 長い鉤縄で、南の岸から東の庭の輪へ');
+  ok(canGo(st, 'gard', 6, 7) && canGo(st, 'tobi', 6, 7), 'm2 縄を伝って、同行の二人も北の岸へ（ガルド＋トビ）');
+  st = mk('m2', ['gard', 'nagi']);
+  act(st, 'riko', { k: 'rope', o: 'anFar' }, 'm2 長い鉤縄で輪へ（ガルド＋ナギ）'); ok(canGo(st, 'nagi', 6, 7), 'm2 ナギも北の岸へ');
+};
+T.m4 = () => {
+  // 封印石のとなりのレバー lvSeal：置き場所だけを見る（引く動きは、現行のレバーで review_v03_check.js が確かめている）
+  const st = mk('m4', ['gard', 'sena']);
+  const lv = O(st, 'lvSeal'), seal = st.objs.find(o => o.k === 'crack');
+  ok(lv && seal && Math.abs(lv.x - seal.x) + Math.abs(lv.y - seal.y) === 1, 'm4 レバーは封印石のとなり');
+  ok([[1, 11], [1, 13], [0, 12]].every(([x, y]) => canGo(st, 'riko', x, y)), 'm4 レバーのとなりの升 (1,11)・(1,13)・(0,12) に立てる');
+  ok(!st.objs.some(o => o !== lv && o.x === 1 && o.y === 12), 'm4 レバーの升に、ほかの物がない');
+};
 // ================= 第二章 =================
 T.m7 = () => {
   // リコだけで通る道（どの編成でも使える）
@@ -241,23 +261,42 @@ T.m9 = () => {
   push('c3', 3, 2); ok(tile(st, 7, 8) === 'c', 'm9 木箱3：(7,8)に沈む');
   ok(canGo(st, 'gard', 14, 6) && canGo(st, 'gard', 14, 4), 'm9 ガルドは東の土手の雪玉のうしろに立てる');
   push('sb2', 2, 1); ok(tile(st, 10, 6) !== 'w', 'm9 雪玉2：氷(12,6)(11,6)を転がって(10,6)に沈む');
-  push('sb1', 2, 1); ok(tile(st, 10, 4) !== 'w', 'm9 雪玉1：(10,4)に沈む');
+  push('sb1', 2, 1); ok(S.surface(st, 10, 4).stand, 'm9 雪玉1：流れのある水(10,4)に沈んで、渡れるようになる');
   visit(st, 'riko', 11, 3); ok(safe(st, 'fb'), 'm9 島Bの子も、歩いて荷馬車へ');
   ok(S.objective(st).done, 'm9 ガルドの手で依頼達成');
   // 予備の木箱（岸の西の端）も、同じ列へ運べる
   st = mk('m9', ['gard', 'tobi']); push('c1', 3, 2);
   push('c4', 0, 2); ok(O(st, 'c4').x === 3 && O(st, 'c4').y === 11, 'm9 予備の木箱を(3,11)へ運べる');
-  // セナ：凍らせて道をつくる
+  // すき間②(3,6)・⑤(10,4) は、流れの速い水：凍らない（v0.3 の評価のあとの変更。REVIEW_v0.3.md の D7）
   st = mk('m9', ['sena', 'tobi']);
-  for (const [x, y] of [[3, 8], [3, 6], [7, 8]]) act(st, 'sena', { k: 'freeze', x, y }, 'm9 セナ：(' + x + ',' + y + ') を凍らせる');
-  visit(st, 'riko', 3, 5); ok(safe(st, 'fa'), 'm9 セナ：島Aの漁師が帰れる');
-  for (const [x, y] of [[10, 6], [10, 4]]) act(st, 'sena', { k: 'freeze', x, y }, 'm9 セナ：(' + x + ',' + y + ') を凍らせる');
-  visit(st, 'riko', 11, 3); ok(safe(st, 'fb') && S.objective(st).done, 'm9 セナの手で依頼達成');
-  // トビ：発破で木箱をすべらせる
+  ok(tile(st, 3, 6) === 'r' && tile(st, 10, 4) === 'r', 'm9 すき間②⑤は流れの速い水');
+  ok(!S.freezeCells(st, 3, 6).some(c => c[0] === 3 && c[1] === 6) && !S.freezeCells(st, 10, 4).some(c => c[0] === 10 && c[1] === 4), 'm9 流れの速い水は凍らない');
+  // セナ＋トビ：セナが①③④を凍らせ、②⑤は相方が物をすべらせて沈める（①を凍らせておくと、木箱は②まで止まらない）
+  for (const [x, y] of [[3, 8], [7, 8], [10, 6]]) act(st, 'sena', { k: 'freeze', x, y }, 'm9 セナ：(' + x + ',' + y + ') を凍らせる');
+  ok(tile(st, 3, 8) === 'i' && tile(st, 7, 8) === 'i' && tile(st, 10, 6) === 'i' && tile(st, 3, 6) === 'r', 'm9 セナ：①③④は氷の床になり、②は流れのある水のまま');
+  act(st, 'tobi', { k: 'blast', x: 3, y: 12 }, 'm9 セナ＋トビ：木箱1の南で発破'); act(st, 'tobi', { k: 'blast', x: 3, y: 11 }, 'm9 セナ＋トビ：もう一度');
+  ok(tile(st, 3, 6) === 'c', 'm9 セナ＋トビ：木箱1が、凍らせた①の上もすべって、②(3,6)に沈む');
+  visit(st, 'riko', 3, 5); ok(safe(st, 'fa'), 'm9 セナ＋トビ：島Aの漁師が帰れる');
+  act(st, 'tobi', { k: 'blast', x: 14, y: 4 }, 'm9 セナ＋トビ：土手の雪玉1の東で発破'); ok(S.surface(st, 10, 4).stand, 'm9 セナ＋トビ：雪玉1が⑤(10,4)に沈む');
+  visit(st, 'riko', 11, 3); ok(safe(st, 'fb') && S.objective(st).done, 'm9 セナ＋トビで依頼達成');
+  // セナ＋ガルド：①を凍らせて、ガルドが木箱1を2回押す
+  st = mk('m9', ['gard', 'sena']);
+  act(st, 'sena', { k: 'freeze', x: 3, y: 8 }, 'm9 セナ：①を凍らせる');
+  act(st, 'gard', { k: 'push', ref: { o: 'c1' }, dir: 3 }, 'm9 ガルド：木箱1を北へ'); act(st, 'gard', { k: 'push', ref: { o: 'c1' }, dir: 3 }, 'm9 ガルド：もう一度');
+  ok(tile(st, 3, 6) === 'c', 'm9 セナ＋ガルド：木箱1が、氷の上を②まですべって沈む');
+  // トビ：その一人の手だけで、五つのすき間を埋める（同行の条件の確かめ方。04 6.2）
   st = mk('m9', ['sena', 'tobi']);
-  act(st, 'tobi', { k: 'blast', x: 3, y: 12 }, 'm9 トビ：木箱1の南で発破'); act(st, 'tobi', { k: 'blast', x: 3, y: 11 }, 'm9 トビ：もう一度');
-  ok(tile(st, 3, 8) === 'c', 'm9 トビ：木箱1が氷をすべって(3,8)に沈む');
-  act(st, 'tobi', { k: 'blast', x: 14, y: 6 }, 'm9 トビ：土手の雪玉2の東で発破'); ok(tile(st, 10, 6) !== 'w', 'm9 トビ：雪玉2が(10,6)に沈む');
+  const boom = (x, y, label) => act(st, 'tobi', { k: 'blast', x, y }, 'm9 トビ：' + label);
+  boom(3, 12, '木箱1の南で発破'); boom(3, 11, 'もう一度');
+  ok(tile(st, 3, 8) === 'c', 'm9 トビ：木箱1が氷をすべって①(3,8)に沈む');
+  boom(0, 11, '予備の木箱4の西で発破'); boom(1, 11, 'もう一度'); ok(O(st, 'c4').x === 3 && O(st, 'c4').y === 11, 'm9 トビ：予備の木箱4を(3,11)へ');
+  boom(3, 12, '木箱4を北へ'); boom(3, 11, '北へ（氷をすべって、飛び石(3,8)の上で止まる）'); ok(O(st, 'c4').y === 8, 'm9 トビ：木箱4は飛び石の上');
+  boom(3, 9, '飛び石の上の木箱の南で発破');
+  ok(tile(st, 3, 6) === 'c', 'm9 トビ：木箱4が②(3,6)に沈む');
+  boom(7, 12, '木箱3の南で発破'); boom(7, 11, 'もう一度'); ok(tile(st, 7, 8) === 'c', 'm9 トビ：木箱3が③(7,8)に沈む');
+  boom(14, 6, '土手の雪玉2の東で発破'); ok(tile(st, 10, 6) !== 'w', 'm9 トビ：雪玉2が④(10,6)に沈む');
+  boom(14, 4, '土手の雪玉1の東で発破'); ok(S.surface(st, 10, 4).stand, 'm9 トビ：雪玉1が⑤(10,4)に沈む');
+  visit(st, 'riko', 3, 5); visit(st, 'riko', 11, 3); ok(safe(st, 'fa') && safe(st, 'fb') && S.objective(st).done, 'm9 トビの手だけで依頼達成');
   // ナギ：あおいで、氷の上へ下ろす
   st = mk('m9', ['gard', 'sena']);
   ok(waftObj(st, 'c1', 3, 2) === 'sink' && tile(st, 3, 8) === 'c', 'm9 ナギ：木箱1を北へあおぐ → 氷(3,9)に下りてすべり、(3,8)に沈む');
@@ -265,6 +304,9 @@ T.m9 = () => {
   waftObj(st, 'c2', 3, 2); ok(O(st, 'c2').x === 3 && O(st, 'c2').y === 8, 'm9 ナギ：北へ → 氷をすべって飛び石(3,8)の上で止まる → ' + O(st, 'c2').x + ',' + O(st, 'c2').y);
   ok(waftObj(st, 'c2', 3, 2) === 'sink' && tile(st, 3, 6) === 'c', 'm9 ナギ：もう一度北へ → (3,6)に沈む');
   ok(waftObj(st, 'sb2', 2, 2) === 'sink' && tile(st, 10, 6) === 'i', 'm9 ナギ：雪玉2を西へ → 氷(11,6)に下りて転がり、(10,6)に沈む');
+  ok(waftObj(st, 'c3', 3, 2) === 'sink' && tile(st, 7, 8) === 'c', 'm9 ナギ：木箱3を北へ → 氷(7,9)に下りてすべり、③(7,8)に沈む');
+  ok(waftObj(st, 'sb1', 2, 2) === 'sink' && tile(st, 10, 4) === 'i', 'm9 ナギ：雪玉1を西へ → 氷(11,4)に下りて転がり、⑤(10,4)に沈む');
+  visit(st, 'riko', 3, 5); visit(st, 'riko', 11, 3); ok(safe(st, 'fa') && safe(st, 'fb') && S.objective(st).done, 'm9 ナギの手（2升）だけで依頼達成');
 };
 T.m10 = () => {
   const st = mk('m10', ['gard', 'sena']);
