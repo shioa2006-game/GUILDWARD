@@ -216,6 +216,68 @@ console.log('\n■ 6. m9（下書き）：すき間②(3,6)・⑤(10,4) を「�
   ok(r.good, 'セナのいない組（ガルド）は、下書きと同じ手で通る', r.good ? '' : r.log);
 }
 
+// =====================================================================
+console.log('\n■ 7. 仲間がふえたとき：地形に働きかけない仲間（第三章の「誘う」を想定）と組む（REVIEW 7章）');
+{
+  // 戦いは見ない（敵を消して、主目的までの道がひらくかだけを見る）。仮の仲間は、メモリの中だけ
+  const S = NOW.S;
+  S.HERO.kinuX = { name: '（仮）誘う仲間', role: '', hp: 6, mov: 4, verbs: [], verbName: '', color: '#aaa' };
+  const up = { rope2: true, hook: true, bow: true };
+  const calm = (st) => { if (st.mode === 'combat') { st.mode = 'explore'; S.rescueCheck(st, []); } };
+  const mk = (def, party) => { const st = S.create(def, { party, up, hpb: 4 }); for (const e of S.enemies(st)) { e.ko = true; e.gone = true; } return st; };
+  const walk = (st, steps) => { for (const [h, I] of steps) { calm(st); const p = S.plan(st, h, I); if (!p.ok) return false; S.apply(st, p); } calm(st); return true; };
+  // リコが「引く」「歩く」、岩棚のトビ（ゲスト）が発破、だけで、目的に届くかを幅優先で調べる
+  const search = (st0, goal, cells, depth, useTb) => {
+    const key = (st) => { const r = S.unitById(st, 'riko'); return r.x + ',' + r.y + '|' + st.objs.filter(o => o.k === 'crate').map(o => o.x + ',' + o.y + (o.gone ? 'x' : '')).join(';'); };
+    if (goal(st0)) return [];
+    let fr = [{ st: st0, n: 0 }]; const seen = new Set([key(st0)]);
+    for (let d = 1; d <= depth; d++) {
+      const nx = [];
+      for (const nd of fr) {
+        const acts = [];
+        for (const o of nd.st.objs) if (o.k === 'crate' && !o.gone) { for (let dir = 0; dir < 4; dir++) acts.push(['riko', { k: 'pull', ref: { o: o.id }, dir }]); if (useTb) for (const [dx, dy] of S.DIRS) acts.push(['tb', { k: 'blast', x: o.x + dx, y: o.y + dy }]); }
+        for (const c of cells) acts.push(['riko', { k: 'move', x: c[0], y: c[1] }]);
+        for (const [h, I] of acts) {
+          const c = S.clone(nd.st); const p = S.plan(c, h, I); if (!p.ok) continue; S.apply(c, p); calm(c);
+          const k = key(c); if (seen.has(k)) continue; seen.add(k);
+          if (goal(c)) return d;
+          nx.push({ st: c });
+        }
+      }
+      fr = nx; if (!fr.length) break;
+    }
+    return null;
+  };
+  // m1・m7：リコだけ
+  let st = mk(D.MAPS.m1, ['riko']);
+  ok(walk(st, [['riko', { k: 'rope', o: 'o2' }]]), 'm1：リコだけで、上の畑へ渡れる（長い鉤縄）');
+  st = mk(D.MAPS.m7, ['riko']);
+  ok(walk(st, [['riko', { k: 'shoot', ref: { o: 'icA' } }], ['riko', { k: 'move', x: 6, y: 8 }], ['riko', { k: 'shoot', ref: { o: 'icB' } }], ['riko', { k: 'rope', o: 'an' }], ['riko', { k: 'move', x: 0, y: 2 }], ['riko', { k: 'pull', ref: { o: 'lv' } }], ['riko', { k: 'move', x: 12, y: 1 }]]) && S.objective(st).done, 'm7：リコだけで、本線が通る');
+  // m2（D1 の輪を足した写し）：リコだけ
+  const m2 = mapWith('m2', (d) => d.objs.push({ k: 'anchor', id: 'anFar', x: 12, y: 4 }));
+  st = mk(m2, ['riko']);
+  walk(st, [['riko', { k: 'rope', o: 'anFar' }], ['riko', { k: 'rope', o: 'o2' }]]);
+  const mid = []; for (let y = 3; y <= 5; y++) for (let x = 4; x <= 9; x++) mid.push([x, y]);
+  let n = search(st, (s) => S.partyReach(s).has(S.idx(s, 5, 1)), mid, 6, false);
+  ok(n !== null, 'm2（輪を足した写し）：リコだけで、てっぺんまで届く（台の上の木箱を引き鉤で足場に）', n === null ? '' : '引く ' + n + ' 回');
+  // m3：リコ＋岩棚のトビ（同行の二人は何もしない）
+  st = mk(D.MAPS.m3, ['riko']);
+  walk(st, [['riko', { k: 'rope', o: 'o2' }], ['tb', { k: 'blast', x: 1, y: 6 }]]);
+  n = search(st, (s) => S.objective(s).done, [[0, 3], [0, 5], [2, 5], [4, 5], [6, 6]], 9, true);
+  ok(n !== null, 'm3：リコと岩棚のトビだけで、三人を帰せる（木箱の上から岩棚の輪へ。木箱は引き鉤とトビの発破で運ぶ）', n === null ? '' : n + ' 手');
+  // m4（D3 のレバーを足した写し）：仮の仲間＋もう一人
+  const m4 = mapWith('m4', (d) => d.objs.push({ k: 'lever', id: 'lvSeal', x: 1, y: 12, on: 'rune:r4', label: 'レバー' }));
+  const T = ['riko', { k: 'shoot', ref: { o: 'o3' } }], LV = ['riko', { k: 'pull', ref: { o: 'lvSeal' } }];
+  const third = { gard: ['gard', { k: 'push', ref: { o: 'o5' }, dir: W }], sena: ['sena', { k: 'freeze', ref: { o: 'o4' } }], tobi: ['tobi', { k: 'blast', x: 12, y: 7 }] };
+  for (const who of ['gard', 'sena', 'tobi']) { st = mk(m4, ['riko', 'kinuX', who]); walk(st, [T, LV, third[who]]); ok(S.runeCount(st) === 3, 'm4（レバーを足した写し）：仮の仲間＋' + S.HERO[who].name + ' は、灯が三つ'); }
+  st = mk(m4, ['riko', 'kinuX', 'nagi']); walk(st, [T, LV]);
+  ok(S.runeCount(st) === 2 && !S.options(st, 'nagi').some(p => p.intent && p.intent.ref && p.intent.ref.o && ['o4', 'o5', 'o7'].includes(p.intent.ref.o)), 'm4（レバーを足した写し）：仮の仲間＋ナギ は、灯が二つまで（どちらも装置を持たない）');
+  // m3：仮の仲間＋もう一人
+  st = mk(D.MAPS.m3, ['riko', 'kinuX', 'sena']);
+  ok(walk(st, [['riko', { k: 'rope', o: 'o2' }], ['tb', { k: 'blast', x: 1, y: 6 }], ['sena', { k: 'freeze', ref: { o: 'o3' } }]]) && S.objective(st).done, 'm3：仮の仲間＋セナ は達成');
+  delete S.HERO.kinuX;
+}
+
 console.log('\n確認 ' + (pass + fail) + ' 項目：○ ' + pass + '　× ' + fail);
 console.log('（○は「REVIEW_v0.3.md に書いた事実・見こみと同じ結果だった」の意味。雪玉・氷の岩人形・護衛など、まだルールにない物は確かめていない）');
 process.exit(fail ? 1 : 0);
