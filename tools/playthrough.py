@@ -13,6 +13,8 @@
 #   v0.3：第一章の結末と受けなおしのあと、第二章（m7・m8）へ進む（--ch2 m7:GT,m8:ST）。ナギの加入・大うちわ・鷹の目の羽かざりを買い、
 #         ナギ入りの編成で第一章を受けなおす（--nagi-replay m4:TN）。引き鉤（引く）・あおぐも、本物のクリックでねらう
 import json, os, sys, time, subprocess
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from board_nav import reveal_req, click_canvas   # 依頼板の章のタブ（v0.4.1）
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -145,6 +147,7 @@ def main():
 
         def btn(name, ms=150):
             wait(ms)
+            reveal_req(pg, name, click_at)   # 依頼の札が別の章のタブにあれば、そのタブを押してから（v0.4.1）
             bs = pg.evaluate('G21.buttons()')
             hit = [b for b in bs if b['key'] == name and not b['off']]
             if not hit:
@@ -285,7 +288,8 @@ def main():
             mode = pg.evaluate('G21.state().mode')
             cur = pg.evaluate('G21.G.sel')
             # あおぐ・引く・射る（つらら）は、選んでいる人で決まるので、その人を選んでからねらう（v0.3）
-            if cur != hero and (mode == 'combat' or intent['k'] in ('move', 'blast', 'waft', 'pull')):
+            # v0.4.1：押す手も、押す人を選んでからねらう（ほかの人を選んだままだと、物のかげの升を指すことがある）
+            if cur != hero and (mode == 'combat' or intent['k'] in ('move', 'blast', 'waft', 'pull', 'push')):
                 kk = hero_key(hero)
                 if kk:
                     key(kk); wait(120)

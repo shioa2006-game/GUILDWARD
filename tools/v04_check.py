@@ -9,11 +9,13 @@
 #           重さの床に木箱をのせると「石の重さでないと、沈まない」／二枚目の石板（セナあり・なし）の台詞／帰還の場面でセナが読む
 #     ⑤三つのうち二つ：予告の札「灰色の狼の足あと（準備中）」・残った一つは受けられる
 #     ⑥鍛冶屋：二段目の道具は、一段目がないと「先に○○を」。お守り「毛皮の襟巻」を「だれと行く？」で持たせられる
+#     ⑦（v0.4.1）数が増えても画面からはみ出さない：依頼板・腕だめし帳の章のタブ、送れる一覧（▲▼・ホイール）、記録のタブ、お守りを選ぶ一覧
 #   記録は tools/playthrough.py の --from と同じく、ゲームのルールで組み立てる（その所までは、クリックで遊んでいない）。
 #   道具を全部そろえた記録（二段目の道具）は、確かめのためにページの中で持たせる（実際の進み方では、m9〜m11 のあとに店で買う）
 import os, sys, json
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from board_nav import reveal_req   # 依頼板の章のタブ（v0.4.1）
 from playthrough import PRESET_JS, URL
 from playwright.sync_api import sync_playwright
 
@@ -45,6 +47,7 @@ with sync_playwright() as p:
     def has(k): return any(b['key'] == k for b in buttons())
     def btn(k):
         W(200)
+        reveal_req(pg, k, click)
         bs = [b for b in buttons() if b['key'] == k and not b['off']]
         if not bs: raise RuntimeError('ボタンがない ' + k + ' ' + str([b['key'] for b in buttons()]))
         click(bs[-1]['x'], bs[-1]['y'])
@@ -88,7 +91,7 @@ with sync_playwright() as p:
     keys = [b['key'] for b in buttons()]
     cards = [b for b in buttons() if b['key'].startswith('req_')]
     check(all(('req_' + m) in keys for m in ['m9', 'm10', 'm11']) and 'req_ch2b' not in keys, '依頼板：m9・m10・m11 が並び、前の予告の札（峠の三つの依頼・準備中）は出ない → ' + ','.join(b['key'] for b in cards))
-    check(max(b['y'] for b in cards) < 670, '依頼板：十一枚の札が、板の中に収まる（いちばん下の札の中心 y=' + str(max(b['y'] for b in cards)) + '）')
+    check(max(b['y'] for b in cards) < 670, '依頼板：札が板の中に収まる（いちばん下の札の中心 y=' + str(max(b['y'] for b in cards)) + '）')
     check(fresh == 'm9,m10,m11', '依頼板：m9〜m11 に NEW → ' + fresh)
     btn('req_m9'); W(300); shot('1a_board_m9')
     btn('req_m11'); W(300); shot('1b_board_m11')
@@ -319,6 +322,55 @@ with sync_playwright() as p:
         check('c_scarf' in eq, '「だれと行く？」で毛皮の襟巻を持たせられる → ' + eq)
         shot('6c_party_with_scarf')
 
+
+    # ===== ⑦ 画面が、数が増えてもはみ出さない（v0.4.1：章のタブ・送れる一覧） =====
+    # 依頼・ごほうび・名場面・お守りを、ページの中で仮に足して（確かめのためだけ。保存はしない）、送れるかを本物のクリックとホイールで見る
+    start('m8')
+    btn('h_board'); W(400)
+    keys = [b['key'] for b in buttons()]
+    check('boardtab_1' in keys and 'boardtab_2' in keys and 'req_m9' in keys and 'req_m1' not in keys, '依頼板：章のタブ（第一章・第二章）。ひらくと新しい依頼の章（第二章）')
+    btn('boardtab_1'); W(300)
+    keys = [b['key'] for b in buttons()]
+    check(all('req_' + m in keys for m in ['m1', 'm2', 'm3', 'm4', 'm5', 'm6']) and 'req_m9' not in keys, '依頼板：第一章のタブで、依頼1〜6が並ぶ')
+    shot('7a_board_ch1')
+    btn('closeboard'); W(200)
+    pg.evaluate("(() => { const D = G21.D; for (let k = 1; k <= 6; k++) D.REQUESTS.push({ id: 'zz' + k, map: 'm9', title: '仮の依頼' + k, kind: '退治', client: '確かめ', area: '―', stars: 1, chapter: 2, text: '仮', goal: '仮', reward: { coins: 1, merit: 0 }, features: [], need: '', unlock: () => true, say: {} }); })()")
+    btn('h_board'); W(400)
+    if not has('boardlist_down'):
+        btn('boardtab_2'); W(300)
+    check(has('boardlist_down'), '依頼板：章の中の札が多ければ ▲▼ が出る')
+    shot('7b_board_scroll_top')
+    before = [b['key'] for b in buttons() if b['key'].startswith('req_')]
+    btn('boardlist_down'); W(250)
+    after = [b['key'] for b in buttons() if b['key'].startswith('req_')]
+    check(before != after, '依頼板：▼ で札が送られる → ' + ','.join(after))
+    lb = [b for b in buttons() if b['key'].startswith('req_')][0]
+    a_, b_ = px(lb['x'], lb['y']); pg.mouse.move(a_, b_); W(100)
+    for _ in range(4): pg.mouse.wheel(0, 120); W(120)
+    after2 = [b['key'] for b in buttons() if b['key'].startswith('req_')]
+    check(after2 != after, 'ホイールでも送れる → ' + ','.join(after2))
+    shot('7c_board_scroll_wheel')
+    btn('closeboard'); W(200)
+    # 腕だめし帳：ごほうびの段がふえたとき
+    pg.evaluate("(() => { for (let k = 1; k <= 5; k++) G21.D.LEDGER.push({ n: 50 + k * 4, coins: 10 }); })()")
+    pg.evaluate("HUB21.open('ledger')"); W(400)
+    check(has('ledrew_down') and has('ledtab_1') and has('ledtab_2'), '腕だめし帳：ごほうびの段が多ければ送れる。印の一覧は章のタブ')
+    shot('7d_ledger_more')
+    btn('ledrew_down'); W(250); shot('7e_ledger_scrolled')
+    btn('closeledger'); W(200)
+    # 記録：名場面が多いとき・お守りの選ぶ一覧が長いとき
+    pg.evaluate("(() => { const p = G21.prof(); for (let k = 0; k < 16; k++) p.moments.push({ req: 'm1', who: ['riko', 'gard'], text: '仮の名場面 ' + k, score: 1, cells: 0, kills: 0 }); })()")
+    pg.evaluate("HUB21.open('records')"); W(300)
+    btn('rectab_moment'); W(300)
+    check(has('recmoment_down'), '記録：名場面のタブ。多ければ送れる')
+    shot('7f_records_moments')
+    btn('closerec'); W(200)
+    pg.evaluate("(() => { const D = G21.D, p = G21.prof(); for (let k = 1; k <= 6; k++) { D.CHARMS['c_zz' + k] = { name: '仮のお守り' + k, text: '仮', from: '確かめ' }; p.charms.push('c_zz' + k); } })()")
+    btn('h_board'); W(400); btn('req_m9'); W(300); btn('take'); W(400)
+    hero = 'gard' if has('charm_gard') else 'sena'
+    btn('charm_' + hero); W(300)
+    check(has('charmpick_down'), 'お守りを選ぶ一覧：多ければ送れる（見えるのは7つまで）')
+    shot('7g_charm_picker_scroll')
     print('ページのエラー:', errs[:10] if errs else 'なし')
     ng = [r for r in res if r.startswith('NG')]
     print('NG の数:', len(ng), '/', len(res))

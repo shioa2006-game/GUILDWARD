@@ -10,6 +10,8 @@
 import json, os, sys
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 from playwright.sync_api import sync_playwright
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from board_nav import reveal_req, click_canvas   # 依頼板の章のタブ（v0.4.1）
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KEY = 'beyond2_guildward_save'
@@ -46,6 +48,7 @@ def main():
 
     def click_btn(pg, key):
         pg.wait_for_timeout(250)
+        reveal_req(pg, key, click_canvas(pg))
         bs = [b for b in pg.evaluate('G21.buttons()') if b['key'] == key and not b['off']]
         if not bs:
             return False

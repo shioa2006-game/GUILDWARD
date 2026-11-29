@@ -8,6 +8,45 @@
   const app = () => window.APP21;
   const HUB = {};
 
+  // ---------- 増えても収まる形（v0.4.1）：章のタブと、送れる一覧 ----------
+  // 依頼・印・品・仲間が増えても画面からはみ出さないように、一覧は「見えている数」をこえたら ▲▼ とつまみを出し、
+  // その一覧の上でマウスのホイールを回しても送れる。依頼板と腕だめし帳の印は、章ごとのタブで分ける（まだ解放されていない章は出さない）
+  const KANJI = ['〇', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+  function chName(n) { return '第' + (KANJI[n] || n) + '章'; }
+  H.scroll = {}; H.areas = [];
+  // 一覧の送り：key ごとに、いまの先頭の番号を覚える。n 件のうち vis 件を (x, y, w, h) に並べるとき、先頭の番号を返す
+  function listScroll(key, n, vis, x, y, w, h) {
+    const a = app();
+    const max = Math.max(0, n - vis);
+    const s = H.scroll[key] = Math.max(0, Math.min(max, H.scroll[key] || 0));
+    H.areas.push({ key, x, y, w: w + 44, h, max });
+    if (max > 0) {
+      const bx = x + w + 8;
+      a.button(key + '_up', '▲', bx, y, 32, 34, () => scrollBy(key, -1), { off: s <= 0, size: 14 });
+      a.button(key + '_down', '▼', bx, y + h - 34, 32, 34, () => scrollBy(key, 1), { off: s >= max, size: 14 });
+      const ty = y + 40, th = h - 80, kh = Math.max(16, th * vis / n), ky = ty + (th - kh) * (s / max);
+      a.ctx.fillStyle = 'rgba(170,160,210,0.22)'; a.ctx.fillRect(bx + 13, ty, 6, th);
+      a.ctx.fillStyle = 'rgba(232,200,96,0.85)'; a.ctx.fillRect(bx + 12, ky, 8, kh);
+    }
+    return s;
+  }
+  function scrollBy(key, d) { const ar = H.areas.find(q => q.key === key); H.scroll[key] = Math.max(0, Math.min(ar ? ar.max : 0, (H.scroll[key] || 0) + d)); }
+  // i 番目が見えるように送る
+  function scrollTo(key, i, vis) { const s = H.scroll[key] || 0; if (i < s) H.scroll[key] = i; else if (i >= s + vis) H.scroll[key] = i - vis + 1; }
+  // 章（または区切り）のタブ。tabs：[{ id, label, mark }]。押すと onPick(id)
+  function tabRow(key, tabs, cur, x, y, onPick) {
+    const a = app();
+    let xx = x;
+    for (const t of tabs) {
+      const w = Math.max(110, t.label.length * 16 + 30);
+      const on = cur === t.id;
+      a.button(key + '_' + t.id, t.label, xx, y, w, 36, () => { if (cur !== t.id) { onPick(t.id); a.A.sfx('click'); } }, { size: 15, bg: on ? 'rgba(96,84,150,0.97)' : undefined });
+      // 印（新しい依頼など）は、タブの右上の角に小さな札で（章の名前に重ねない）
+      if (t.mark) { a.ctx.fillStyle = '#c03a2a'; a.ctx.fillRect(xx + w - 40, y - 9, 40, 17); a.txt(t.mark, xx + w - 20, y + 4, 11, '#ffffff', 'center'); }
+      xx += w + 8;
+    }
+  }
+
   // ---------- 広間をつくる ----------
   function buildWorld() {
     const { S, D, G } = app();
@@ -85,6 +124,8 @@
   }
 
   HUB.busy = () => !!H.pending;
+  // 確かめ用（開発者向け）：画面をひらく（'ledger'・'records'・'board'・'shop'）
+  HUB.open = (panel) => { if (panel === 'ledger') openLedger(); else if (panel === 'shop') openShop(); else if (panel === 'board') openBoard(); else H.panel = panel; };
   HUB.debug = () => ({ panel: H.panel, pick: H.pick.slice(), selReq: H.selReq, count: H.count, ending: H.ending ? { k: H.ending.k, final: H.ending.final } : null, seq: H.seq.length,
     talk: H.talk ? { who: H.talk.who, line: H.talk.lines[H.talk.k] } : null, seqTalk: H.seq.filter(q => q.k === 'talk').map(q => q.who + ':' + q.lines[0]) });
   HUB.camTarget = function () {
@@ -201,7 +242,7 @@
     if (n) return talkTo('dora', openLedger, ['腕だめし帳だね。印が ' + C.stampCount(G.prof) + ' つ。ごほうびを受けとっていきな']);
     return talkTo('dora', openLedger);
   }
-  function openLedger() { H.panel = 'ledger'; H.ledgerMsg = null; }
+  function openLedger() { H.panel = 'ledger'; H.ledgerMsg = null; H.ledFocus = true; H.ledCh = null; H.scroll.ledst = 0; }
   function talkTo(key, then, lines) {
     const { D, G } = app();
     if (!lines) {
@@ -227,7 +268,12 @@
     H.panel = 'board';
     const list = C.board(G.prof);
     const fresh = list.find(x => x.fresh);
-    H.selReq = (fresh || list.find(x => x.state === 'open') || list[0] || {}).r ? (fresh || list.find(x => x.state === 'open') || list[0]).r.id : null;
+    // 新しい依頼がなければ、まだ済んでいない依頼のうち新しい章のもの、それもなければ、いちばん新しい章の最後の依頼（v0.4.1）
+    const pick = fresh || list.filter(x => x.state === 'open').pop() || list[list.length - 1];
+    H.selReq = pick ? pick.r.id : null;
+    // 章のタブは、選んだ依頼の章（新しい依頼があれば、その章）。札が見えるように送る（v0.4.1）
+    const sr = H.selReq && app().D.req(H.selReq);
+    H.boardCh = sr ? (sr.chapter || 1) : null; H.scroll.boardlist = 0; H.boardFocus = true;
   }
 
   HUB.update = function (dt) {
@@ -246,6 +292,7 @@
   HUB.draw = function () {
     const a = app(); const { G, ctx, txt, button, C, S } = a;
     if (!G.vs) return;
+    H.areas = [];   // 送れる一覧の場所（このコマで描いたもの。ホイールの行き先）
     const hi = {};
     if (H.hoverId) hi[H.hoverId] = '#ffffff';
     if (H.hoverId) { const u = S.unitById(G.vs, H.hoverId); if (u) { const d = G.disp[u.id] || (G.disp[u.id] = { x: u.x, y: u.y, z: u.z, tmp: true }); d.ring = '#ffffff'; } }
@@ -328,41 +375,53 @@
     // 第二章の予告の札は、第二章の依頼が貼られるまで（v0.3 で m7 に置きかわる）。風守りの里のあとは、峠の三つの依頼が貼られる（v0.4）。
     // 三つのうち二つを済ませたら、次の依頼（m12。v0.5）の予告
     const teaser = G.prof.chapterDone && !list.some(x => x.r.chapter === 2) ? D.TEASER : D.trioDone && D.trioDone(G.prof) >= 2 ? D.TEASER3 : !D.req('m9') && G.prof.done.m8 && D.TEASER2 ? D.TEASER2 : null;
-    // 札が多くなったら（第二章）、一枚を低くして並べる（v0.3）。峠の三つの依頼で十枚をこえたら、もっと低く（v0.4）
-    const nCards = list.length + (teaser ? 1 : 0);
-    const many = nCards > 6, tight = nCards > 9;
-    const CH = tight ? 38 : many ? 50 : 64, GAP = tight ? 4 : many ? 6 : 10;
-    const ty1 = tight ? 17 : many ? 21 : 26, ty2 = tight ? 33 : many ? 41 : 50;
-    let y = tight ? 122 : 128;
-    list.forEach((it, n) => {
-      const r = it.r, sel = H.selReq === r.id;
-      const x = 90, w = 420, h = CH;
-      if (r.chapter === 2 && !(list[n - 1] && list[n - 1].r.chapter === 2)) { txt('― 第二章　北の峠の風 ―', x + w / 2, y + (tight ? 10 : 12), tight ? 13 : 15, '#bfe0ff', 'center', 'normal'); y += tight ? 16 : 22; }
+    // 章ごとのタブ（v0.4.1）。札は章の中だけを並べ、入りきらなければ送れる。まだ依頼のない章は出さない（予告の札だけの章は出す）
+    const chOf = (r) => r.chapter || 1;
+    const chs = [...new Set(list.map(x => chOf(x.r)).concat(teaser ? [teaser.chapter || 2] : []))].sort((p, q) => p - q);
+    if (!H.boardCh || !chs.includes(H.boardCh)) H.boardCh = chs[chs.length - 1];
+    const x = 90, w = 400;   // 右の ▲▼（送れるとき）が、くわしい欄（540〜）にかからない幅
+    let y0 = 128;
+    if (chs.length > 1) {
+      tabRow('boardtab', chs.map(n => ({ id: n, label: chName(n), mark: list.some(it => it.fresh && chOf(it.r) === n) ? 'NEW' : '' })), H.boardCh, x, 124, (n) => {
+        H.boardCh = n; H.scroll.boardlist = 0;
+        const it = list.find(q => q.fresh && chOf(q.r) === n) || list.find(q => q.state === 'open' && chOf(q.r) === n) || list.find(q => chOf(q.r) === n);
+        H.selReq = it ? it.r.id : (teaser && (teaser.chapter || 2) === n ? teaser.id : H.selReq);
+      });
+      y0 = 172;
+    }
+    const cards = list.filter(it => chOf(it.r) === H.boardCh).map(it => ({ it })).concat(teaser && (teaser.chapter || 2) === H.boardCh ? [{ T: teaser }] : []);
+    const CH = 56, ROW = 64, vis = Math.max(1, Math.floor((650 - y0 + 8) / ROW));
+    const selK = cards.findIndex(c => (c.it ? c.it.r.id : c.T.id) === H.selReq);
+    if (H.boardFocus && selK >= 0) { scrollTo('boardlist', selK, vis); H.boardFocus = false; }
+    const s0 = listScroll('boardlist', cards.length, vis, x, y0, w, vis * ROW - 8);
+    cards.slice(s0, s0 + vis).forEach((c, k) => {
+      const y = y0 + k * ROW, h = CH;
+      if (c.T) {
+        const T = c.T;
+        ctx.fillStyle = H.selReq === T.id ? 'rgba(140,128,166,0.85)' : 'rgba(120,110,140,0.6)'; ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = '#a89cc8'; ctx.lineWidth = 1; ctx.setLineDash([4, 3]); ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1); ctx.setLineDash([]);
+        ctx.font = 'bold 18px ' + a.FONT; ctx.textAlign = 'left'; ctx.fillStyle = '#e8e0f8'; ctx.fillText(T.title, x + 14, y + 23);
+        ctx.font = '13px ' + a.FONT; ctx.fillStyle = '#d0c8e8'; ctx.fillText(T.kind + '　（準備中）', x + 14, y + 44);
+        G.buttons.push({ key: 'req_' + T.id, label: T.title, x, y, w, h, fn: () => { H.selReq = T.id; } });
+        return;
+      }
+      const it = c.it, r = it.r, sel = H.selReq === r.id;
       ctx.fillStyle = sel ? 'rgba(244,236,216,0.97)' : it.state === 'done' ? 'rgba(200,192,176,0.75)' : 'rgba(232,222,196,0.92)';
       ctx.fillRect(x, y, w, h);
       ctx.strokeStyle = sel ? '#e8c860' : '#8a6a4a'; ctx.lineWidth = sel ? 3 : 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
       ctx.fillStyle = '#c03a2a'; ctx.fillRect(x + w / 2 - 3, y - 3, 6, 6);
-      ctx.font = 'bold ' + (tight ? 16 : many ? 17 : 19) + 'px ' + a.FONT; ctx.textAlign = 'left'; ctx.fillStyle = '#2a2236'; ctx.fillText(r.title, x + 14, y + ty1);
-      ctx.font = (tight ? 12 : many ? 13 : 14) + 'px ' + a.FONT; ctx.fillStyle = '#5a4a3a'; ctx.fillText(r.kind + '　' + '★'.repeat(r.stars) + '　依頼人：' + r.client, x + 14, y + ty2);
-      if (it.fresh) { const bh = tight ? 18 : 22; ctx.fillStyle = '#c03a2a'; ctx.fillRect(x + w - 64, y + (tight ? 3 : many ? 5 : 8), 54, bh); ctx.font = 'bold ' + (tight ? 13 : 14) + 'px ' + a.FONT; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText('NEW', x + w - 37, y + (tight ? 17 : many ? 21 : 24)); }
-      if (it.state === 'done') { ctx.font = 'bold 16px ' + a.FONT; ctx.fillStyle = '#3a7a4a'; ctx.textAlign = 'right'; ctx.fillText('済', x + w - 14, y + ty1); }
+      ctx.font = 'bold 18px ' + a.FONT; ctx.textAlign = 'left'; ctx.fillStyle = '#2a2236'; ctx.fillText(r.title, x + 14, y + 23);
+      ctx.font = '13px ' + a.FONT; ctx.fillStyle = '#5a4a3a'; ctx.fillText(r.kind + '　' + '★'.repeat(r.stars) + '　依頼人：' + r.client, x + 14, y + 44);
+      if (it.fresh) { ctx.fillStyle = '#c03a2a'; ctx.fillRect(x + w - 64, y + 6, 54, 20); ctx.font = 'bold 14px ' + a.FONT; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText('NEW', x + w - 37, y + 21); }
+      if (it.state === 'done') { ctx.font = 'bold 16px ' + a.FONT; ctx.fillStyle = '#3a7a4a'; ctx.textAlign = 'right'; ctx.fillText('済', x + w - 14, y + 23); }
       // 腕だめしの印 ◆（とれた）◇（まだ）
       const sts = D.STAMPS[r.id] || [];
       if (sts.length) {
-        ctx.font = 'bold ' + (tight ? 15 : 17) + 'px ' + a.FONT; ctx.textAlign = 'right';
-        sts.forEach((s, k) => { ctx.fillStyle = G.prof.stamps[s.id] ? '#c8901e' : '#8a7a6a'; ctx.fillText(G.prof.stamps[s.id] ? '◆' : '◇', x + w - 74 - (sts.length - 1 - k) * 18, y + ty1 + 1); });
+        ctx.font = 'bold 16px ' + a.FONT; ctx.textAlign = 'right';
+        sts.forEach((st, k2) => { ctx.fillStyle = G.prof.stamps[st.id] ? '#c8901e' : '#8a7a6a'; ctx.fillText(G.prof.stamps[st.id] ? '◆' : '◇', x + w - 74 - (sts.length - 1 - k2) * 18, y + 24); });
       }
       G.buttons.push({ key: 'req_' + r.id, label: r.title, x, y, w, h, fn: () => { H.selReq = r.id; } });
-      y += h + GAP;
     });
-    if (teaser) {
-      const T = teaser, x = 90, w = 420, h = CH;
-      ctx.fillStyle = 'rgba(120,110,140,0.6)'; ctx.fillRect(x, y, w, h);
-      ctx.strokeStyle = '#a89cc8'; ctx.lineWidth = 1; ctx.setLineDash([4, 3]); ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1); ctx.setLineDash([]);
-      ctx.font = 'bold ' + (tight ? 16 : many ? 17 : 19) + 'px ' + a.FONT; ctx.textAlign = 'left'; ctx.fillStyle = '#e8e0f8'; ctx.fillText(T.title, x + 14, y + ty1);
-      ctx.font = (tight ? 12 : many ? 13 : 14) + 'px ' + a.FONT; ctx.fillStyle = '#d0c8e8'; ctx.fillText(T.kind + '　（準備中）', x + 14, y + ty2);
-      G.buttons.push({ key: 'req_' + T.id, label: T.title, x, y, w, h, fn: () => { H.selReq = T.id; } });
-    }
     // 詳しく
     const dx = 540, dw = 650;
     if (H.selReq === 'ch2' || H.selReq === 'ch2b' || H.selReq === 'ch2c') {
@@ -431,7 +490,7 @@
   function openParty(reqId) {
     const { G, D, C } = app();
     const r = D.req(reqId);
-    H.panel = 'party'; H.selReq = reqId; H.charmFor = null;
+    H.panel = 'party'; H.selReq = reqId; H.charmFor = null; H.scroll.charmpick = 0;
     const ids = C.pickable(G.prof, r);
     // 同行が決まっているのは初回だけ。受けなおしは、だれとでも（m3 はトビを選べない）
     if (C.fixedParty(G.prof, r) || ids.length <= 2) H.pick = (C.fixedParty(G.prof, r) ? G.prof.roster : ids).slice(0, 2);
@@ -570,12 +629,15 @@
     const a = app(); const { G, txt, panel, button, D, S, C } = a;
     const p = G.prof, who = H.charmFor;
     const list = p.charms.slice();
-    const w = 560, h = 120 + (list.length + 1) * 58, x = 640 - w / 2, y = Math.max(60, 330 - h / 2);
-    panel(x, y, w, h, 0.97, '#e8c860');
+    // お守りが増えても収まるように、見えるのは7つまで。多ければ送れる（v0.4.1）
+    const vis = Math.min(list.length, 7);
+    const w = 560, h = 120 + (vis + 1) * 58, x = 640 - w / 2, y = Math.max(40, 340 - h / 2);
+    panel(x, y, w + (list.length > vis ? 44 : 0), h, 0.97, '#e8c860');
     txt(S.HERO[who].name + 'に持たせるお守り', x + 24, y + 40, 22, '#f4ecd8');
     txt('一人に一つ。同じ物は二つとない', x + 24, y + 66, 14, '#c8c0e0', 'left', 'normal');
+    const s0 = listScroll('charmpick', list.length, vis, x + 20, y + 84, w - 40, vis * 58 - 8);
     let yy = y + 84;
-    for (const cid of list) {
+    for (const cid of list.slice(s0, s0 + vis)) {
       const c = D.CHARMS[cid];
       const hold = C.holder(p, cid);
       const mine = hold === who;
@@ -605,7 +667,14 @@
     const L = shopLists()[H.shopTab || 'tool'] || [];
     H.shopScroll = Math.max(0, Math.min(Math.max(0, L.length - SHOP_ROWS), (H.shopScroll || 0) + n));
   }
-  HUB.wheel = function (dy) { if (H.panel === 'shop') shopScrollBy(dy > 0 ? 1 : -1); };
+  // ホイール：鍛冶屋の一覧、またはマウスの下にある送れる一覧（なければ、その画面の最初の送れる一覧）を送る（v0.4.1）
+  HUB.wheel = function (dy) {
+    if (H.panel === 'shop') return shopScrollBy(dy > 0 ? 1 : -1);
+    const m = app().G.mouse || [0, 0];
+    const live = H.areas.filter(q => q.max > 0);
+    const ar = live.find(q => m[0] >= q.x && m[0] <= q.x + q.w && m[1] >= q.y && m[1] <= q.y + q.h) || live[0];
+    if (ar) scrollBy(ar.key, dy > 0 ? 1 : -1);
+  };
   function drawShop() {
     const a = app(); const { G, txt, panel, button, wrap, C, S, SP, ctx, A, D } = a;
     ctx.fillStyle = 'rgba(4,3,12,0.55)'; ctx.fillRect(0, 0, 1280, 720);
@@ -683,61 +752,86 @@
   }
 
   // ---------- 記録（飾り棚） ----------
+  // v0.4.1：「仲間／飾り棚／お守り／名場面」のタブに分けた（品や仲間が増えて、一枚に収まらなくなった）。どのタブも、入りきらなければ送れる
   function drawRecords() {
-    const a = app(); const { G, txt, panel, button, D, S, SP, ctx } = a;
+    const a = app(); const { G, txt, panel, button, D, S, SP, ctx, wrap } = a;
     ctx.fillStyle = 'rgba(4,3,12,0.55)'; ctx.fillRect(0, 0, 1280, 720);
     panel(80, 34, 1120, 652, 0.95, '#e8c860');
-    const p = G.prof;
+    const p = G.prof, C = a.C;
     txt('リコの依頼帳', 120, 78, 28, '#f4ecd8');
     if (p.titles && p.titles.length) txt('称号「' + p.titles[p.titles.length - 1] + '」', 330, 76, 18, '#ffd860', 'left');
     txt('達成した依頼 ' + Object.keys(p.done).length + ' / ' + D.REQUESTS.length + '　戦い ' + p.stats.fights + '回　連携 ' + p.stats.combos + '回', 120, 108, 16, '#d8d0f0', 'left', 'normal');
-    // 腕だめしの印
-    const C = a.C;
-    const allStamps = Object.values(D.STAMPS).reduce((s, l) => s + l.length, 0);
+    const allStamps = Object.values(D.STAMPS).reduce((n, l) => n + l.length, 0);
     const nl = C.nextLedger(p);
     txt('腕だめしの印 ' + C.stampCount(p) + ' / ' + allStamps + (C.ledgerReady(p) ? '　ドーラの帳面に、受けとれるごほうびがある' : nl ? '　次のごほうびまで あと ' + nl.left : ''), 640, 108, 16, '#ffe08a', 'left', 'normal');
-    // 飾り棚（左）
-    txt('飾り棚', 120, 146, 18, '#ffe08a');
-    const tr = Object.keys(D.TROPHY);
-    tr.forEach((id, k) => {
-      const have = p.trophies.includes(id);
-      const x = 120 + (k % 3) * 176, y = 172 + ((k / 3) | 0) * 36;
-      txt((have ? '◆ ' : '◇ ') + (have ? D.TROPHY[id].name : '？？？'), x, y, 14, have ? '#ffe6a0' : '#6a6488', 'left', have ? 'bold' : 'normal');
-      txt(have ? D.TROPHY[id].from : '', x + 18, y + 16, 11, '#a8a0c8', 'left', 'normal');
-    });
-    // お守り（右）
-    txt('お守り', 680, 146, 18, '#ffe08a');
-    Object.keys(D.CHARMS).forEach((cid, k) => {
-      const c = D.CHARMS[cid], have = (p.charms || []).includes(cid);
-      const y = 172 + k * 36, hold = have ? C.holder(p, cid) : null;
-      txt((have ? '◆ ' + c.name : '◇ ？？？'), 680, y, 15, have ? '#ffe6a0' : '#6a6488', 'left', have ? 'bold' : 'normal');
-      txt(have ? c.text + (hold ? '（' + S.HERO[hold].name + 'に持たせている）' : '') : '手がかり：' + c.from, 700, y + 16, 12, have ? '#d8d0f0' : '#a8a0c8', 'left', 'normal');
-    });
-    // 仲間ごとの働きと道具
-    txt('仲間の働きと道具', 120, 300, 18, '#ffe08a');
-    ['riko'].concat(p.roster).forEach((id, k) => {
-      const x = 120 + k * 262, y = 318;
-      const fr = SP.frame(id, 0, 'idle');
-      if (fr) { ctx.imageSmoothingEnabled = false; ctx.drawImage(fr.c, x, y, fr.w * 3, Math.min(66, fr.h * 3)); }
-      txt(S.HERO[id].name, x + 54, y + 20, 18, S.HERO[id].color);
-      txt(S.HERO[id].verbName + ' ' + (p.stats.acts[id] || 0) + '回　倒した敵 ' + (p.stats.kills[id] || 0), x + 54, y + 40, 13, '#ddd', 'left', 'normal');
-      const gear = D.SHOP.filter(s => s.who === id && p.up[s.id]).map(s => s.name).concat(id === 'riko' && p.up.rope2 ? ['長い鉤縄'] : []).concat(id === 'riko' && p.up.hook ? ['引き鉤'] : []);
-      txt('道具：' + (gear.length ? gear.join('・') : 'なし'), x + 54, y + 58, 12, gear.length ? '#ffe6a0' : '#8a84a8', 'left', 'normal');
-    });
-    txt('名場面', 120, 420, 18, '#ffe08a');
-    const ms = (p.moments || []).slice(0, 5);
-    if (!ms.length) txt('（依頼をこなすと、ここに残る）', 140, 446, 15, '#8a84a8', 'left', 'normal');
-    ms.forEach((m, k) => {
-      const r = D.req(m.req);
-      let xx = 140;
-      for (const id of m.who) { ctx.fillStyle = (S.HERO[id] || { color: '#bbb' }).color; ctx.fillRect(xx, 436 + k * 40, 12, 12); xx += 16; }
-      txt((r ? r.title : '') + '：' + m.who.map(w => (S.HERO[w] || {}).name || '').join('と') + (m.who.length > 1 ? 'の連携' : ''), xx + 6, 448 + k * 40, 15, '#e8e0f8', 'left', 'bold');
-      txt('　' + m.text + (m.cells ? '（' + m.cells + 'マスの道）' : '') + (m.kills ? '（' + m.kills + '体）' : ''), 150, 467 + k * 40, 14, '#cfc8e8', 'left', 'normal');
-    });
+    const members = ['riko'].concat(p.roster);
+    const trs = Object.keys(D.TROPHY), chs = Object.keys(D.CHARMS);
+    const ms = (p.moments || []);
+    H.recTab = H.recTab || 'party';
+    tabRow('rectab', [
+      { id: 'party', label: '仲間 ' + members.length + '人' },
+      { id: 'trophy', label: '飾り棚 ' + p.trophies.length + '/' + trs.length },
+      { id: 'charm', label: 'お守り ' + (p.charms || []).length + '/' + chs.length },
+      { id: 'moment', label: '名場面 ' + ms.length },
+    ], H.recTab, 120, 124, (t) => { H.recTab = t; });
+    const X = 120, Y = 178, W = 1000, BOTTOM = 620;
+    if (H.recTab === 'party') {
+      // 仲間の働きと道具（二列。仲間が増えたら送れる）
+      const CW = 484, RH = 108, vis = Math.floor((BOTTOM - Y) / RH);
+      const rowsN = Math.ceil(members.length / 2);
+      const s0 = listScroll('recparty', rowsN, vis, X, Y, W, vis * RH - 8);
+      members.slice(s0 * 2, (s0 + vis) * 2).forEach((id, k) => {
+        const x = X + (k % 2) * (CW + 20), y = Y + ((k / 2) | 0) * RH;
+        ctx.fillStyle = 'rgba(30,26,46,0.85)'; ctx.fillRect(x, y, CW, RH - 10);
+        const fr = SP.frame(id, 0, 'idle');
+        if (fr) { ctx.imageSmoothingEnabled = false; ctx.drawImage(fr.c, x + 12, y + 10, fr.w * 3, Math.min(78, fr.h * 3)); }
+        txt(S.HERO[id].name, x + 76, y + 28, 19, S.HERO[id].color);
+        txt(S.HERO[id].role + '　' + S.verbLabel(id, p.up) + ' ' + (p.stats.acts[id] || 0) + '回　倒した敵 ' + (p.stats.kills[id] || 0), x + 76, y + 50, 13, '#ddd', 'left', 'normal');
+        const gear = D.SHOP.filter(q => q.who === id && p.up[q.id]).map(q => q.name).concat(id === 'riko' && p.up.rope2 ? ['長い鉤縄'] : []).concat(id === 'riko' && p.up.hook ? ['引き鉤'] : []);
+        const hold = p.equip && p.equip[id] && (p.charms || []).includes(p.equip[id]) ? D.CHARMS[p.equip[id]] : null;
+        // 道具とお守りは、別の行に（折り返して読みにくくならないように）
+        txt('道具：' + (gear.length ? gear.join('・') : 'なし'), x + 76, y + 70, 12, gear.length ? '#ffe6a0' : '#8a84a8', 'left', 'normal');
+        if (hold) txt('お守り：' + hold.name, x + 76, y + 87, 12, '#e8c860', 'left', 'normal');
+      });
+    } else if (H.recTab === 'trophy') {
+      // 飾り棚（三列）
+      const CW = 320, RH = 54, vis = Math.floor((BOTTOM - Y) / RH);
+      const rowsN = Math.ceil(trs.length / 3);
+      const s0 = listScroll('rectrophy', rowsN, vis, X, Y, W, vis * RH - 6);
+      trs.slice(s0 * 3, (s0 + vis) * 3).forEach((id, k) => {
+        const have = p.trophies.includes(id);
+        const x = X + (k % 3) * (CW + 20), y = Y + ((k / 3) | 0) * RH;
+        ctx.fillStyle = have ? 'rgba(60,50,30,0.7)' : 'rgba(30,26,46,0.6)'; ctx.fillRect(x, y, CW, RH - 8);
+        txt((have ? '◆ ' : '◇ ') + (have ? D.TROPHY[id].name : '？？？'), x + 12, y + 20, 15, have ? '#ffe6a0' : '#6a6488', 'left', have ? 'bold' : 'normal');
+        txt(have ? D.TROPHY[id].from : '', x + 30, y + 38, 12, '#a8a0c8', 'left', 'normal');
+      });
+    } else if (H.recTab === 'charm') {
+      const RH = 60, vis = Math.floor((BOTTOM - Y) / RH);
+      const s0 = listScroll('reccharm', chs.length, vis, X, Y, W, vis * RH - 6);
+      chs.slice(s0, s0 + vis).forEach((cid, k) => {
+        const c = D.CHARMS[cid], have = (p.charms || []).includes(cid), hold = have ? C.holder(p, cid) : null, y = Y + k * RH;
+        ctx.fillStyle = have ? 'rgba(60,50,30,0.7)' : 'rgba(30,26,46,0.6)'; ctx.fillRect(X, y, W, RH - 8);
+        txt((have ? '◆ ' + c.name : '◇ ？？？'), X + 14, y + 22, 16, have ? '#ffe6a0' : '#6a6488', 'left', have ? 'bold' : 'normal');
+        txt(have ? c.text : '手がかり：' + c.from, X + 34, y + 42, 13, have ? '#d8d0f0' : '#a8a0c8', 'left', 'normal');
+        if (have) txt(hold ? S.HERO[hold].name + 'に持たせている' : 'だれにも持たせていない', X + W - 14, y + 22, 13, hold ? '#a8ffb0' : '#a8a0c8', 'right', 'normal');
+      });
+    } else {
+      const RH = 54, vis = Math.floor((BOTTOM - Y) / RH);
+      if (!ms.length) txt('（依頼をこなすと、ここに残る）', X + 20, Y + 30, 15, '#8a84a8', 'left', 'normal');
+      const s0 = listScroll('recmoment', ms.length, vis, X, Y, W, vis * RH - 6);
+      ms.slice(s0, s0 + vis).forEach((m, k) => {
+        const r = D.req(m.req), y = Y + k * RH;
+        let xx = X + 14;
+        for (const id of m.who) { ctx.fillStyle = (S.HERO[id] || { color: '#bbb' }).color; ctx.fillRect(xx, y + 8, 12, 12); xx += 16; }
+        txt((r ? r.title : '') + '：' + m.who.map(w => (S.HERO[w] || {}).name || '').join('と') + (m.who.length > 1 ? 'の連携' : ''), xx + 6, y + 20, 15, '#e8e0f8', 'left', 'bold');
+        txt(m.text + (m.cells ? '（' + m.cells + 'マスの道）' : '') + (m.kills ? '（' + m.kills + '体）' : ''), X + 34, y + 40, 14, '#cfc8e8', 'left', 'normal');
+      });
+    }
     button('closerec', '閉じる', 1040, 636, 140, 40, () => { H.panel = null; });
   }
 
   // ---------- ドーラの腕だめし帳 ----------
+  // v0.4.1：ごほうびの段は送れる一覧（はじめは、受けとれる段か次の段が見える所）。印の一覧は章のタブで分け、章の中で送れる
   function drawLedger() {
     const a = app(); const { G, txt, panel, button, D, S, C, ctx, A } = a;
     const p = G.prof;
@@ -748,9 +842,12 @@
     txt('依頼ごとに三つ。別のやり方でこなすと、一つにつき一度だけ印がつく（受けなおしても、もらえる銀貨は少なめ）', 110, 108, 14, '#c8c0e0', 'left', 'normal');
     // ごほうびの段（左）
     txt('ごほうび', 110, 146, 18, '#ffe08a');
-    let y = 160;
-    for (const row of C.ledger(p)) {
-      const t = row.t;
+    const rows = C.ledger(p);
+    const RW = 50, rvis = 9, ry0 = 160;
+    if (H.ledFocus) { const k = rows.findIndex(q => q.ready); scrollTo('ledrew', k >= 0 ? k : Math.max(0, rows.findIndex(q => !q.got)), rvis); }
+    const rs = listScroll('ledrew', rows.length, rvis, 110, ry0, 520, rvis * RW - 6);
+    rows.slice(rs, rs + rvis).forEach((row, k) => {
+      const t = row.t, y = ry0 + k * RW;
       const parts = [];
       if (t.charm) parts.push('お守り「' + D.CHARMS[t.charm].name + '」');
       if (t.coins) parts.push('銀貨 ' + t.coins);
@@ -771,24 +868,31 @@
         }
       }, { size: 15, pulse: true });
       else txt('あと ' + row.left, 618, y + 28, 14, '#8a84a8', 'right', 'normal');
-      y += 50;
-    }
-    // 印の一覧（右）
-    txt('印の一覧', 670, 146, 18, '#ffe08a');
-    let yy = 172;
-    for (const r of D.REQUESTS) {
-      const sts = D.STAMPS[r.id] || [];
-      if (!sts.length) continue;
-      const open = C.reqState(p, r) !== 'locked';
-      txt(open ? r.title : '？？？', 670, yy, 15, open ? '#e8e0f8' : '#6a6488', 'left');
-      sts.forEach((s, k) => {
-        const got = !!p.stamps[s.id];
-        txt((got ? '◆ ' : '◇ ') + (open ? s.name : '？？？'), 690 + k * 168, yy + 20, 13, got ? '#ffd860' : '#a8a0c8', 'left', got ? 'bold' : 'normal');
+    });
+    // 印の一覧（右）：章のタブ。解放された依頼のある章だけ
+    txt('印の一覧', 680, 146, 18, '#ffe08a');
+    const reqs = D.REQUESTS.filter(r => (D.STAMPS[r.id] || []).length);
+    const open = (r) => C.reqState(p, r) !== 'locked';
+    const chs = [...new Set(reqs.filter(open).map(r => r.chapter || 1))].sort((q, w) => q - w);
+    if (!H.ledCh || !chs.includes(H.ledCh)) H.ledCh = chs[chs.length - 1] || 1;
+    if (chs.length > 1) tabRow('ledtab', chs.map(n => {
+      const ids = reqs.filter(r => (r.chapter || 1) === n).flatMap(r => D.STAMPS[r.id].map(q => q.id));
+      return { id: n, label: chName(n) + ' ' + ids.filter(q => p.stamps[q]).length + '/' + ids.length };
+    }), H.ledCh, 780, 124, (n) => { H.ledCh = n; H.scroll.ledst = 0; });
+    const mine = reqs.filter(r => (r.chapter || 1) === H.ledCh);
+    const SW = 52, svis = 8, sy0 = 172;
+    const ss = listScroll('ledst', mine.length, svis, 680, sy0 - 6, 486, svis * SW - 4);
+    mine.slice(ss, ss + svis).forEach((r, k) => {
+      const yy = sy0 + 14 + k * SW, op = open(r);
+      txt(op ? r.title : '？？？', 680, yy, 15, op ? '#e8e0f8' : '#6a6488', 'left');
+      D.STAMPS[r.id].forEach((st, k2) => {
+        const got = !!p.stamps[st.id];
+        txt((got ? '◆ ' : '◇ ') + (op ? st.name : '？？？'), 696 + k2 * 160, yy + 21, 13, got ? '#ffd860' : '#a8a0c8', 'left', got ? 'bold' : 'normal');
       });
-      yy += 50;
-    }
-    txt('条件は、依頼板の札の「腕だめし」に出ている', 670, yy + 4, 13, '#a8a0c8', 'left', 'normal');
-    if (H.ledgerMsg && G.t - H.ledgerMsg.t < 5) txt(H.ledgerMsg.text, 640, 646, 16, '#ffe9a0', 'center');
+    });
+    txt('条件は、依頼板の札の「腕だめし」に出ている', 680, sy0 + svis * SW + 2, 13, '#a8a0c8', 'left', 'normal');
+    H.ledFocus = false;
+    if (H.ledgerMsg && G.t - H.ledgerMsg.t < 5) txt(H.ledgerMsg.text, 640, 662, 16, '#ffe9a0', 'center');
     button('closeledger', '閉じる', 1050, 640, 140, 36, () => { H.panel = null; }, { size: 16 });
     void S;
   }

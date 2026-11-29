@@ -9,6 +9,8 @@
 #   3. v0.2 の「依頼のつづき」（依頼5の途中）も、v0.3 でそのまま再開できる（保存の形は v: 2 のまま）
 import json, os, sys
 from playwright.sync_api import sync_playwright
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from board_nav import reveal_req, click_canvas   # 依頼板の章のタブ（v0.4.1）
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KEY = 'beyond2_guildward_save'
@@ -33,6 +35,7 @@ def main():
 
     def click_btn(pg, key):
         pg.wait_for_timeout(200)
+        reveal_req(pg, key, click_canvas(pg))
         bs = pg.evaluate('G21.buttons()')
         hit = [b for b in bs if b['key'] == key]
         if not hit:

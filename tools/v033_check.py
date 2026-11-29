@@ -13,6 +13,7 @@
 import os, sys, json
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from board_nav import reveal_req   # 依頼板の章のタブ（v0.4.1）
 from playthrough import PRESET_JS, URL
 from playwright.sync_api import sync_playwright
 
@@ -49,6 +50,7 @@ with sync_playwright() as p:
     def buttons(): return pg.evaluate('G21.buttons()')
     def btn(k):
         W(200)
+        reveal_req(pg, k, click)
         bs = [b for b in buttons() if b['key'] == k and not b['off']]
         if not bs: raise RuntimeError('ボタンがない ' + k + ' ' + str([b['key'] for b in buttons()]))
         click(bs[-1]['x'], bs[-1]['y'])
