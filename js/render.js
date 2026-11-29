@@ -347,7 +347,7 @@
   R.drawWeather = function (ctx, sec, t) { const bg = (sec && sec.bg) || {}; if (bg.snow) drawFlakes(ctx, t + 3.7, 26, 0.55); };
 
   // ---------- 物の絵 ----------
-  const OBJ_RECT = { crate: [-12, -16, 24, 20], block: [-14, -16, 28, 20], iceblock: [-14, -16, 28, 20], boulder: [-9, -16, 18, 18], pillar: [-11, -30, 22, 34],
+  const OBJ_RECT = { crate: [-12, -16, 24, 20], block: [-14, -16, 28, 20], iceblock: [-14, -16, 28, 20], boulder: [-9, -16, 18, 18], snowball: [-10, -20, 20, 22], pillar: [-11, -30, 22, 34],
     anchor: [-12, -26, 10, 26], target: [-7, -21, 16, 22], lantern: [-9, -30, 18, 32], crack: [-14, -24, 28, 28], crystal: [-7, -26, 14, 28],
     icicle: [-10, -31, 20, 18], lever: [-9, -22, 18, 24], chime: [-9, -28, 18, 30] };
   // ギルドの家具（指せる物）
@@ -399,6 +399,33 @@
         ctx.fillStyle = '#4e4a5a';
         for (let k = 0; k < 3; k++) { const a = ang + k * 2.1; ctx.fillRect((sx + Math.cos(a) * 4) | 0, (cy + Math.sin(a) * 3) | 0, 2, 2); }
         if (sel) { ctx.strokeStyle = sel; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(sx + 0.5, cy + 0.5, 9, 0, 6.3); ctx.stroke(); }
+        break;
+      }
+      case 'snowball': {
+        // 雪玉（v0.4）：大きさ1〜3で絵がふくらむ。転がっている間は disp.sz（演出）
+        const szn = (disp && disp.sz) || o.sz || 1;
+        const rad = [0, 5, 7, 9.5][szn] || 5;
+        const cy = sy - rad - 1;
+        const ang = (disp && disp.roll) || 0;
+        ctx.fillStyle = 'rgba(40,50,70,0.35)'; ellipse(ctx, sx, sy - 1, rad + 1, 3);
+        ctx.fillStyle = '#9fb0c8'; circle(ctx, sx, cy + 1, rad + 0.5);
+        ctx.fillStyle = '#e8eef8'; circle(ctx, sx, cy, rad);
+        ctx.fillStyle = '#ffffff'; circle(ctx, sx - rad * 0.3, cy - rad * 0.3, rad * 0.5);
+        ctx.fillStyle = '#c8d4e6';
+        for (let k = 0; k < 3; k++) { const a = ang + k * 2.1; ctx.fillRect((sx + Math.cos(a) * rad * 0.55) | 0, (cy + Math.sin(a) * rad * 0.45) | 0, 2, 1); }
+        if (sel) { ctx.strokeStyle = sel; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(sx + 0.5, cy + 0.5, rad + 2, 0, 6.3); ctx.stroke(); }
+        break;
+      }
+      case 'setbomb': {
+        // 置いた発破（v0.4）：導火線の火花が明滅する
+        const cy = sy - 5;
+        ctx.fillStyle = 'rgba(30,20,30,0.4)'; ellipse(ctx, sx, sy - 1, 6, 2);
+        ctx.fillStyle = '#2c2634'; circle(ctx, sx, cy, 4.5);
+        ctx.fillStyle = '#5a5066'; ctx.fillRect(sx - 2, cy - 3, 2, 1);
+        ctx.fillStyle = '#8a6a3a'; ctx.fillRect(sx + 1, cy - 7, 1, 3);
+        const fl = Math.sin(t * 18) > 0;
+        ctx.fillStyle = fl ? '#ffe08a' : '#ff8a2a'; ctx.fillRect(sx, cy - 9, 3, 2);
+        ctx.globalAlpha = 0.25 + 0.15 * Math.sin(t * 6); ctx.fillStyle = '#ffb070'; diamond(ctx, sx, sy, 12, '#ffb070'); ctx.globalAlpha = 1;
         break;
       }
       case 'pillar': {
@@ -526,6 +553,12 @@
       }
       case 'rubble': {
         const ht = (o.rh || 1) * 8;
+        if (o.snow) {
+          // 雪の山（大きさ3の雪玉が砕けた。v0.4）
+          box(ctx, sx, sy, 13, ht, '#eef3fa', '#c4d0e2', '#a4b2c8');
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(sx - 6, sy - ht - 2, 5, 2); ctx.fillRect(sx + 1, sy - ht - 1, 6, 2); ctx.fillRect(sx - 2, sy - ht + 1, 3, 2);
+          break;
+        }
         box(ctx, sx, sy, 13, ht, '#8e8276', '#6c6056', '#544a40');
         ctx.fillStyle = '#a89a8a'; ctx.fillRect(sx - 6, sy - ht - 2, 4, 2); ctx.fillRect(sx + 2, sy - ht - 1, 5, 2); ctx.fillRect(sx - 1, sy - ht + 1, 3, 2);
         ctx.fillStyle = '#5a5046'; ctx.fillRect(sx - 3, sy - ht, 2, 1); ctx.fillRect(sx + 4, sy - ht + 2, 2, 1);
@@ -709,9 +742,10 @@
         ctx.fillStyle = '#6a4a2e'; ctx.fillRect(sx - 13, sy - 39, 26, 38);
         ctx.fillStyle = '#3e2a1a'; for (let k = 0; k < 3; k++) ctx.fillRect(sx - 13, sy - 27 + k * 12, 26, 2);
         const tr = R.trophies || [];
-        const cols = tr.length > 6 ? 3 : 2;   // 7つめからは、一段に三つ並べる
+        const cols = tr.length > 9 ? 4 : tr.length > 6 ? 3 : 2;   // 7つめからは、一段に三つ。10こめからは四つずつ四段（v0.4）
+        const rowH = tr.length > 9 ? 9 : 12;
         tr.forEach((id, k) => {
-          const tx = cols === 3 ? sx - 9 + (k % 3) * 9 : sx - 8 + (k % 2) * 14, ty = sy - 30 + ((k / cols) | 0) * 12;
+          const tx = cols === 4 ? sx - 10 + (k % 4) * 7 : cols === 3 ? sx - 9 + (k % 3) * 9 : sx - 8 + (k % 2) * 14, ty = sy - (cols === 4 ? 32 : 30) + ((k / cols) | 0) * rowH;
           drawTrophy(ctx, id, tx, ty, t);
         });
         if (sel) { ctx.strokeStyle = sel; ctx.strokeRect(sx - 14.5, sy - 40.5, 29, 41); }
@@ -782,7 +816,10 @@
       const x = cx - (n - 1) * 5 + k * 10, y = cy;
       const lit = st.flags && st.flags[o.lamps[k]];
       ctx.fillStyle = '#3a3448'; ctx.fillRect(x - 3, y - 3, 7, 7);
-      ctx.fillStyle = lit ? (Math.sin(t * 4 + k) > -0.6 ? '#bff4ff' : '#8ae0ff') : '#1e1a28';
+      // だれの手でともしたかで、灯の色が変わる（v0.4。m11 の9章）
+      const by = lit && st.runeBy && st.runeBy[o.lamps[k]];
+      const hc = by && S.HERO[by] ? S.HERO[by].color : null;
+      ctx.fillStyle = lit ? (hc || (Math.sin(t * 4 + k) > -0.6 ? '#bff4ff' : '#8ae0ff')) : '#1e1a28';
       ctx.fillRect(x - 2, y - 2, 5, 5);
       if (lit) { ctx.fillStyle = 'rgba(170,240,255,0.35)'; ctx.fillRect(x - 4, y - 4, 9, 9); }
     }
@@ -798,6 +835,9 @@
       case 'shell': ctx.fillStyle = '#6a6a5a'; ellipse(ctx, x, y + 1, 5, 3); ctx.fillStyle = '#4e7a3a'; ctx.fillRect(x - 2, y - 1, 2, 1); break;
       case 'oldbook': ctx.fillStyle = '#7a3a2a'; ctx.fillRect(x - 3, y - 3, 6, 7); ctx.fillStyle = '#e8d8b0'; ctx.fillRect(x - 2, y - 2, 1, 5); ctx.fillStyle = '#c8a040'; ctx.fillRect(x, y, 2, 1); break;
       case 'vane_s': ctx.fillStyle = '#5a4a3a'; ctx.fillRect(x, y - 1, 1, 5); ctx.fillStyle = '#b8b0a0'; ctx.fillRect(x - 3, y - 3, 6, 2); ctx.fillRect(x + 1, y - 4, 2, 1); break;
+      case 'fish': ctx.fillStyle = '#8a9ab0'; ellipse(ctx, x, y, 5, 2); ctx.fillStyle = '#6a7a90'; ctx.fillRect(x + 4, y - 2, 2, 4); ctx.fillStyle = '#2a2a3a'; ctx.fillRect(x - 3, y - 1, 1, 1); ctx.fillStyle = '#c8a070'; ctx.fillRect(x - 1, y - 5, 1, 3); break;
+      case 'pass': ctx.fillStyle = '#e8dcc0'; ctx.fillRect(x - 3, y - 4, 7, 8); ctx.fillStyle = '#b8402e'; ctx.fillRect(x - 1, y - 2, 3, 3); ctx.fillStyle = '#5a4a3a'; ctx.fillRect(x - 2, y + 2, 5, 1); break;
+      case 'tablet2': ctx.fillStyle = '#7a8a9a'; ctx.fillRect(x - 5, y - 4, 5, 8); ctx.fillStyle = '#6a7a8c'; ctx.fillRect(x + 1, y - 4, 5, 8); ctx.fillStyle = '#a8e0ff'; ctx.fillRect(x - 4, y - 2, 3, 1); ctx.fillRect(x + 2, y - 2, 3, 1); ctx.fillRect(x + 2, y, 2, 1); break;
       case 'teacup': ctx.fillStyle = '#e8e0d0'; ctx.fillRect(x - 3, y - 1, 6, 5); ctx.fillStyle = '#5a8a6a'; ctx.fillRect(x - 3, y - 1, 6, 1); ctx.fillStyle = '#c8b8a0'; ctx.fillRect(x - 2, y + 3, 4, 1); ctx.fillStyle = 'rgba(240,240,255,0.6)'; ctx.fillRect(x - 1, y - 4, 1, 2); break;
       case 'windmill': { ctx.fillStyle = '#6a5038'; ctx.fillRect(x - 1, y - 1, 3, 6); const a = (R.time || 0) * 2.4; ctx.fillStyle = '#f4ecd8'; for (let k = 0; k < 4; k++) { const b = a + k * 1.5708; ctx.fillRect((x + Math.cos(b) * 3) | 0, (y - 2 + Math.sin(b) * 3) | 0, 2, 2); } ctx.fillStyle = '#c84a3a'; ctx.fillRect(x, y - 2, 1, 1); break; }
       case 'vane_g': ctx.fillStyle = '#5a4a3a'; ctx.fillRect(x, y - 1, 1, 5); ctx.fillStyle = '#e8c860'; ctx.fillRect(x - 3, y - 3, 6, 2); ctx.fillRect(x + 1, y - 4, 2, 1); ctx.fillStyle = '#fff4c0'; ctx.fillRect(x - 2, y - 3, 1, 1); break;
@@ -961,6 +1001,8 @@
       const s = Math.ceil(u - 1e-6) + Math.ceil(v - 1e-6);
       addB(s, { kind: 'o', o, d, z: d.z, w: Math.ceil(u - 1e-6) });
     }
+    // 置いた発破（v0.4）：物と同じように升に描く（指す対象にはしない）
+    if (st.setBomb) { const b = st.setBomb; const [u, v] = rotXY(st, b.x, b.y); const s = Math.ceil(u - 1e-6) + Math.ceil(v - 1e-6); const sb = { k: 'setbomb', id: '_setbomb', x: b.x, y: b.y, z: b.z }; addB(s, { kind: 'o', o: sb, d: sb, z: b.z - 0.1, w: Math.ceil(u - 1e-6) }); }
     for (const un of st.units) {
       if ((un.gone || (un.ko && un.team === 'e')) && !(view.disp && view.disp[un.id])) continue;
       const d = (view.disp && view.disp[un.id]) || un;

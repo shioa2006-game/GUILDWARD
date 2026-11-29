@@ -22,7 +22,7 @@ DEFAULT_CH2 = 'm7:GT,m8:ST'
 DEFAULT_NAGI_REPLAY = 'm4:TN'
 BUY_AFTER_CH2 = {'m8': ['fan', 'c_hawk']}
 # --from の記録（ふつうの通しと同じ編成・同じ買い物で、依頼を「達成した」ことにして組み立てる。宝箱・印・腕だめし帳もルールどおり）
-PRESETS = ['ch1', 'm7', 'm8']
+PRESETS = ['ch1', 'm7', 'm8', 'trio2']   # v0.4：trio2 ＝ m8 のあと、峠の三つの依頼のうち m9・m10 を済ませた記録（予告の札・残った m11）
 PRESET_JS = '''(preset) => {
   const S = G21.S, D = G21.D, C = G21.C;
   const p = G21.newProfile();
@@ -30,14 +30,31 @@ PRESET_JS = '''(preset) => {
   const claim = () => { for (const row of C.ledger(p)) if (row.ready) C.claim(p, row.t.n); };
   for (const [id, party] of [['m1', ['gard', 'sena']], ['m2', ['gard', 'sena']], ['m3', ['gard', 'sena']], ['m4', ['sena', 'tobi']], ['m5', ['gard', 'tobi']], ['m6', ['gard', 'sena']]]) done(id, party);
   C.buy(p, 'c_plate'); C.buy(p, 'bow'); C.buy(p, 'gauntlet'); claim();
-  if (preset === 'm7' || preset === 'm8') done('m7', ['gard', 'tobi'], (st) => { st.up.hook = true; st.items.push('hook', 'kettle'); st.found.push('chHook'); });
-  if (preset === 'm8') { done('m8', ['sena', 'tobi']); C.buy(p, 'fan'); C.buy(p, 'c_hawk'); }
+  if (preset === 'm7' || preset === 'm8' || preset === 'trio2') done('m7', ['gard', 'tobi'], (st) => { st.up.hook = true; st.items.push('hook', 'kettle'); st.found.push('chHook'); });
+  if (preset === 'm8' || preset === 'trio2') { done('m8', ['sena', 'tobi']); C.buy(p, 'fan'); C.buy(p, 'c_hawk'); }
+  if (preset === 'trio2') { done('m9', ['gard', 'sena'], (st) => { st.items.push('scarf'); st.found.push('chCoin', 'chCharm'); st.coins = 60; }); done('m10', ['gard', 'tobi']); }
   claim();
   G21.G.prof = p;
   G21.guild();
   window.APP21.save();
   return { roster: p.roster, coins: p.coins, rank: C.rankInfo(p).star, up: Object.keys(p.up).join(','), charms: p.charms.join(',') };
 }'''
+# 手順をとばす条件（solve_check.js と同じ判定。v0.4）と、物の番号 '@x,y'（その升の物）
+SKIP_JS = '''window.SKIP21 = (c) => {
+  const S = G21.S, st = G21.state();
+  if (c.includes('|')) return c.split('|').some(q => window.SKIP21(q));
+  if (c[0] === '!') return !window.SKIP21(c.slice(1));
+  const [k, a, b] = c.split(':');
+  const xy = (q) => q.split(',').map(Number);
+  if (k === 'dry') { const [x, y] = xy(a); return !'wr'.includes(st.t[S.idx(st, x, y)]); }
+  if (k === 'found' || k === 'safe') { const u = S.unitById(st, a); return !!u && !!u[k]; }
+  if (k === 'ox' || k === 'oxle' || k === 'oyle') { const o = S.objById(st, a); return !o || o.gone || (k === 'ox' ? o.x === +b : k === 'oxle' ? o.x <= +b : o.y <= +b); }
+  if (k === 'reach') { const [x, y] = xy(a); return S.partyReach(st).has(S.idx(st, x, y)); }
+  if (k === 'free') { const [x, y] = xy(a); return !S.surface(st, x, y).top; }
+  if (k === 'gone') { const o = S.objById(st, a); return !o || !!o.gone; }
+  return !!st.flags[c];
+};
+window.REF21 = (ref) => { if (!ref || typeof ref.o !== 'string' || ref.o[0] !== '@') return ref; const st = G21.state(); const [x, y] = ref.o.slice(1).split(',').map(Number); const o = st.objs.find(q => !q.gone && q.x === x && q.y === y && G21.S.PUSHABLE.includes(q.k)); return { o: o ? o.id : 'none' }; };'''
 DEFAULT_ORDER = 'm1:GS,m2:GS,m3:GS,m4:ST,m5:GT,m6:GS'
 # 依頼5・依頼6の想定手順は「道具なし」で書いてあるので、道具は第一章のあとに買う。お守りは石切り場のあとに買い、受けなおしで持たせる
 BUY_AFTER = {'m3': ['c_plate'], 'm6': ['bow', 'gauntlet']}
@@ -94,6 +111,7 @@ def main():
 
         def setup():
             pg.add_script_tag(path=os.path.join(ROOT, 'tools', 'bot.js'))
+            pg.evaluate(SKIP_JS)
             pg.add_script_tag(path=os.path.join(ROOT, 'tools', 'plans_lib.js'))
             if fast:
                 pg.evaluate("G21.setOpt({fast: true})")
@@ -183,6 +201,13 @@ def main():
             for f in ('x', 'y', 'o', 'dir'):
                 if f in intent and a.get(f) != intent[f]:
                     return False
+            # v0.4：あおぐ距離（d）・床を凍らせる（floor）・置き発破（set）も、ねらった行動と同じか
+            for f in ('d', 'floor', 'set'):
+                # あおぐ距離（d: 2）は、大うちわを持っているときだけ意味がある（持つ前は、いつも2升。v0.4 の直し）
+                if f == 'd' and not pg.evaluate('!!G21.state().up.fan'):
+                    continue
+                if bool(a.get(f)) != bool(intent.get(f)):
+                    return False
             if intent['k'] == 'pull' and 'dir' not in intent and a.get('dir') is not None and 'u' in (intent.get('ref') or {}):
                 return False
             if 'ref' in intent and a.get('ref') != intent['ref']:
@@ -270,6 +295,7 @@ def main():
                 if bool(pg.evaluate('!!G21.G.pullMode')) != want:
                     btn('pullMode'); wait(120)
                     stats['toggle'] = stats.get('toggle', 0) + 1
+            set_modes(hero, intent)
             before = sig()
             at = None
             for _try in range(3):
@@ -310,6 +336,28 @@ def main():
                     print('  !! 口からも失敗', r)
             idle()
 
+        def set_modes(hero, intent):
+            # v0.4：札の上の切りかえ（大うちわの2升／3升・セナの床・トビの置く）を、ねらう行動に合わせる
+            k = intent['k']
+            if k == 'waft' and pg.evaluate('!!G21.state().up.fan'):
+                want = intent.get('d') == 2
+                for _ in range(2):
+                    if bool(pg.evaluate('!!G21.G.waftShort')) == want:
+                        break
+                    btn('waftD'); wait(120); stats['toggle'] = stats.get('toggle', 0) + 1
+            if k == 'freeze' and hero == 'sena' and pg.evaluate('!!G21.state().up.staff'):
+                want = 2 if intent.get('floor') else 0
+                for _ in range(3):
+                    if pg.evaluate('G21.modes().iceRaw') == want:
+                        break
+                    btn('iceMode'); wait(120); stats['toggle'] = stats.get('toggle', 0) + 1
+            if k == 'blast' and hero == 'tobi' and pg.evaluate("!!G21.state().up.setbomb && G21.state().mode === 'combat'"):
+                want = bool(intent.get('set'))
+                for _ in range(2):
+                    if bool(pg.evaluate('G21.modes().bombRaw')) == want:
+                        break
+                    btn('bombMode'); wait(120); stats['toggle'] = stats.get('toggle', 0) + 1
+
         def fight(tag, pk=None):
             stats['fights'] += 1
             n = 0
@@ -324,7 +372,9 @@ def main():
                 if use_plan:
                     acts = json.loads(pg.evaluate(f"JSON.stringify(PLAN21.turnActions(G21.state(), '{pk}'))"))
                 else:
-                    acts = json.loads(pg.evaluate(f"JSON.stringify(BOT21.planPhase(G21.state(), '{policy}'))"))
+                    # v0.4：m10 は関所の段の上（y≦4）で受ける（ボットが坂へ下りて囲まれないように。solve_check の HOLD と同じ）
+                    zone = '{ zone: (x, y) => y <= 4 }' if mid == 'm10' else 'null'
+                    acts = json.loads(pg.evaluate(f"JSON.stringify(BOT21.planPhase(G21.state(), '{policy}', {zone}))"))
                 for pl in acts:
                     if pg.evaluate('G21.state().mode') != 'combat':
                         break
@@ -450,6 +500,9 @@ def main():
             print('  お守り：', pg.evaluate('JSON.stringify(G21.prof().equip)'))
 
         def skip_js(skip):
+            # v0.4：solve_check と同じ書き方（dry・found・safe・ox・oxle・oyle・reach・free・a|b・!a）は、ページの中の同じ判定で
+            if any(skip.startswith(p) for p in ('dry:', 'found:', 'safe:', 'ox:', 'oxle:', 'oyle:', 'reach:', 'free:', '!')) or '|' in skip:
+                return f"window.SKIP21({json.dumps(skip)})"
             if skip.startswith('ice:'):
                 return f"(() => {{ const st = G21.state(); const [x, y] = '{skip[4:]}'.split(',').map(Number); return st.t[G21.S.idx(st, x, y)] === 'i'; }})()"
             if skip.startswith('gone:'):
@@ -507,6 +560,8 @@ def main():
                 skip = step[2] if len(step) > 2 else None
                 if skip and pg.evaluate(skip_js(skip)):
                     continue
+                if intent.get('ref') and str(intent['ref'].get('o', '')).startswith('@'):
+                    intent = dict(intent, ref=pg.evaluate(f"window.REF21({json.dumps(intent['ref'])})"))
                 do(hero, intent)
                 if pg.evaluate('G21.state().mode') == 'combat':
                     shot(f'{12 + idx * 10}_{mid}_fight{k}')

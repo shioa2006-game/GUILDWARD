@@ -11,7 +11,8 @@ const PARTY = { GS: ['riko', 'gard', 'sena'], GT: ['riko', 'gard', 'tobi'], ST: 
 const only = process.argv[2] && !process.argv[2].startsWith('-') ? process.argv[2] : null;
 const policy = process.argv[3] && !process.argv[3].startsWith('-') ? process.argv[3] : 'greedy';
 const extra = process.argv.find(a => a.startsWith('--up='));
-const HPB = { m4: 1, m5: 1, m6: 2, m7: 3, m8: 3 };
+const HPB = { m4: 1, m5: 1, m6: 2, m7: 3, m8: 3, m9: 4, m10: 4, m11: 4 };
+const SKIP = require(path.join(__dirname, 'skip.js'));   // とばす条件（solve_check.js と共通。v0.4）
 
 function flat(evs) { const o = []; const w = (l) => { for (const e of l) { if (e.k === 'group') w(e.evs); else o.push(e); } }; w(evs); return o; }
 function tally(rec, st, hero, intent, evs) {
@@ -26,14 +27,14 @@ function tally(rec, st, hero, intent, evs) {
     if (e.k === 'dmg' && st.units.find(u => u.id === e.id && u.team === 'h')) rec.taken += e.n;
   }
 }
-for (const id of ['m4', 'm5', 'm6', 'm7', 'm8']) {
+for (const id of ['m4', 'm5', 'm6', 'm7', 'm8', 'm9', 'm10', 'm11']) {
   if (only && only !== id) continue;
   console.log('==== ' + id + ' ' + D.MAPS[id].name + '（' + policy + (extra ? ' ' + extra : '') + '）');
   // m8 はナギがゲスト（選ぶ二人はガルド・セナ・トビから）。ほかは、ナギ入りの組もためす
   const pks = id === 'm8' ? ['GS', 'GT', 'ST'] : ['GS', 'GT', 'ST', 'GN', 'SN', 'TN'];
   for (const pk of pks) {
     const up = { rope2: true };
-    if (pk.includes('N') || id === 'm7' || id === 'm8') Object.assign(up, { hook: id !== 'm7', bow: true });
+    if (pk.includes('N') || ['m7', 'm8', 'm9', 'm10', 'm11'].includes(id)) Object.assign(up, { hook: id !== 'm7', bow: true });
     if (extra) for (const k of extra.slice(5).split(',')) up[k] = true;
     const st = S.create(D.MAPS[id], { party: PARTY[pk], up, hpb: HPB[id] });
     if (D.MAPS[id].startFight) S.startCombat(st, D.MAPS[id].startFight, []);
@@ -41,7 +42,8 @@ for (const id of ['m4', 'm5', 'm6', 'm7', 'm8']) {
     const fight = () => {
       let n = 0;
       while (st.mode === 'combat' && !st.lost && n++ < 40) {
-        for (const pl of BOT.planPhase(st, policy)) {
+        // m10 は関所の段の上で受ける（solve_check の HOLD と同じ。v0.4）
+        for (const pl of BOT.planPhase(st, policy, id === 'm10' ? { zone: (x, y) => y <= 4 } : null)) {
           if (st.mode !== 'combat') break;
           const p = S.plan(st, pl.hero, pl.intent);
           if (!p.ok) continue;
@@ -58,10 +60,10 @@ for (const id of ['m4', 'm5', 'm6', 'm7', 'm8']) {
     for (const step of rt) {
       fight();
       const sk = step[2];
-      if (sk && (sk.startsWith('ice:') ? st.t[S.idx(st, +sk.slice(4).split(',')[0], +sk.slice(4).split(',')[1])] === 'i' : sk.startsWith('gone:') ? !S.objById(st, sk.slice(5)) || S.objById(st, sk.slice(5)).gone : sk.startsWith('down:') ? !!(S.objById(st, sk.slice(5)) || {}).down : sk.startsWith('yle:') ? S.unitById(st, sk.split(':')[1]).y <= +sk.split(':')[2] : st.flags[sk])) continue;
-      const p = S.plan(st, step[0], step[1]);
+      if (sk && SKIP.skipped(S, st, sk)) continue;
+      const p = S.plan(st, step[0], SKIP.resolveRef(S, st, step[1]));
       if (!p.ok) { console.log('  NG', step); break; }
-      tally(rec, st, step[0], step[1], S.apply(st, p));
+      tally(rec, st, step[0], p.intent, S.apply(st, p));
     }
     fight();
     const fmt = (o) => Object.entries(o).map(([k, v]) => k + '×' + v).join(' ');

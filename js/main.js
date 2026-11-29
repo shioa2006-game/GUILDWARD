@@ -10,7 +10,8 @@
   lx.imageSmoothingEnabled = false; ctx.imageSmoothingEnabled = false;
   const FONT = '"BIZ UDPGothic","Yu Gothic UI","Meiryo","Hiragino Sans",sans-serif';
   const HC = { riko: S.HERO.riko.color, gard: S.HERO.gard.color, sena: S.HERO.sena.color, tobi: S.HERO.tobi.color, tb: S.HERO.tobi.color, nagi: S.HERO.nagi.color, hiba: '#e8c060',
-    mimoza: '#e8c84a', dora: '#e8823a', tonbo: '#9aa6ba', turu: '#d8a878', hans: '#c8a070', kid: '#d86a5a', elder: '#b0b0b8', bolo: '#b0b0b8', dan: '#b0b0b8', m1: '#b0b0b8', m2: '#b0b0b8', narr: '#c8c0e0' };
+    mimoza: '#e8c84a', dora: '#e8823a', tonbo: '#9aa6ba', turu: '#d8a878', hans: '#c8a070', kid: '#d86a5a', elder: '#b0b0b8', bolo: '#b0b0b8', dan: '#b0b0b8', m1: '#b0b0b8', m2: '#b0b0b8', narr: '#c8c0e0',
+    gohei: '#8aa8c8', fa: '#8aa8c8', mitsu: '#e8a860', fb: '#e8a860', fisher: '#8aa8c8', otane: '#c8a0c8', hanzo: '#a8b0c0' };
   const SAVE_KEY = 'beyond2_guildward_save';
   const OPT_KEY = 'beyond2_guildward_opt';
   const QS = new URLSearchParams(location.search);
@@ -234,6 +235,10 @@
       case 'gust': return 0.16;
       case 'waft': return 0.5 + Math.min(0.2, (e.arc || 1) * 0.05);
       case 'chime': return 0.6;
+      // v0.4：置き発破・雪の山
+      case 'setbomb': return 0.3;
+      case 'setbombGone': return 0.2;
+      case 'mound': return 0.32;
       default: return 0;
     }
   }
@@ -298,6 +303,7 @@
       case 'arrow': A.sfx('arrow'); G.lines.push({ k: 'arrow', from: e.from, to: e.to, t: 0, dur: c.dur }); break;
       case 'bomb': G.lines.push({ k: 'bomb', from: e.from, to: e.to, t: 0, dur: c.dur }); break;
       case 'boom': {
+        if (e.placed) { G.vs.setBomb = null; G.camFocusOverride = [e.x, e.y, e.z]; }
         A.sfx('boom', { big: e.big ? 1.4 : 1 });
         G.shake = Math.max(G.shake, e.big ? 0.6 : 0.45);
         G.fx.push({ k: 'ring', x: e.x, y: e.y, z: e.z + 0.3, t: 0, life: 0.45, big: e.big });
@@ -314,12 +320,15 @@
       case 'crystal': { A.sfx('frost'); setTimeout(() => A.sfx('ding'), 200); const o = O(e.o); if (o) burst(o.x, o.y, o.z + 2, 20, '#dff8ff', 2); break; }
       case 'rune': A.sfx('rune', { n: e.n }); G.banner = { text: (G.sec.runeName || '門の灯') + '　' + e.n + ' / ' + ((G.st.obj && G.st.obj.need) || 3), t: 0, life: 1.4, col: '#a8e8ff', small: true }; break;
       case 'runesDone': A.sfx('door'); A.sfx('bloom', { size: 3 }); setBanner({ text: e.label || '門がひらいた！', sub: e.label ? '' : '奥へ進める', t: 0, life: 2.0, col: '#bfefff', prio: true }); G.shake = Math.max(G.shake, 0.3); break;
-      case 'slide': A.sfx(e.roll ? 'rumble' : (e.slip ? 'scrape' : 'push'), { d: c.dur }); e._landed = {}; break;
+      case 'slide': { const ob = e.ref.o && O(e.ref.o); A.sfx(ob && ob.k === 'snowball' ? 'snowroll' : e.roll ? 'rumble' : (e.slip ? 'scrape' : 'push'), { d: c.dur, sz: e.sz ? e.sz[e.sz.length - 1] : 1 }); e._landed = {}; break; }
+      case 'setbomb': A.sfx('fuse'); G.vs.setBomb = { x: e.x, y: e.y, z: e.z }; burst(e.x, e.y, e.z + 0.4, 8, '#ffd070', 1.2, true); break;
+      case 'setbombGone': G.vs.setBomb = null; break;
+      case 'mound': { A.sfx('poof'); burst(e.o.x, e.o.y, e.o.z + 0.8, 26, '#f4f8ff', 2.4); burst(e.o.x, e.o.y, e.o.z + 0.4, 14, '#dfe8f4', 1.4, true); G.shake = Math.max(G.shake, 0.25); break; }
       case 'bump': A.sfx('bonk'); break;
       case 'dmg': {
         const u = U(e.id); if (!u) break;
         const d = dispOf(e.id); d.flash = 1;
-        A.sfx(u.team === 'h' ? 'hurt' : 'hit');
+        A.sfx(u.team === 'h' ? 'hurt' : e.snow ? 'snowhit' : 'hit', { sz: e.snow });
         const dd = G.disp[e.id] || u;
         popup(dd.x, dd.y, dd.z + 2.6, '−' + e.n, u.team === 'h' ? '#ff6a5a' : '#fff2a0', e.n >= 3);
         if (u.team === 'h') G.shake = Math.max(G.shake, 0.18);
@@ -361,7 +370,7 @@
         popup(e.x, e.y, (e.z || 0) + 3, e.item ? (D.ITEM[e.item] || e.item) : '銀貨 +' + e.coins, '#ffe6a0', true);
         break;
       }
-      case 'iceblock': A.sfx(e.made ? 'frost' : 'crack'); break;
+      case 'iceblock': A.sfx(e.made ? 'frost' : 'crack'); if (e.golem) burst(e.o.x, e.o.y, e.o.z + 1, 22, '#dff8ff', 2.2); break;
       case 'say': if (G.talkQ.length) { const w = e.who, t = e.text; G.talkQ.push(() => say(w, t)); } else say(e.who, e.text); break;
       case 'caption':
         G.caption = { who: e.who, text: e.text, combo: e.combo, t: 0 };
@@ -522,6 +531,8 @@
           d.z = q < 0.4 ? az : lerp(az, bz, ((q - 0.4) / 0.6) ** 2);
         } else { d.x = lerp(ax, bx, q); d.y = lerp(ay, by, q); d.z = az; }
         if (e.roll) d.roll = (d.roll || 0) + 0.25;
+        // 雪玉：転がりながら、絵がふくらむ（v0.4）
+        if (e.sz) { const z0 = e.sz[Math.min(ix, e.sz.length - 1)], z1 = e.sz[Math.min(ix + 1, e.sz.length - 1)]; d.sz = q > 0.5 ? z1 : z0; if (z1 > z0 && q > 0.5 && !e['_g' + ix]) { e['_g' + ix] = 1; burst(d.x, d.y, d.z + 0.6, 10, '#f4f8ff', 1.2, true); A.sfx('snowpuff'); } }
         // 大岩が橋板の上を転がると、板が鳴る
         if (e.roll && sg !== e._lastSeg) { e._lastSeg = sg; if (S.inside(G.vs, bx, by) && G.vs.t[S.idx(G.vs, bx, by)] === 'p') A.sfx('thunk'); }
         for (let k = 0; k < ix; k++) {
@@ -627,7 +638,7 @@
       case 'slide': {
         const key = e.ref.u || e.ref.o; const last = e.path[e.path.length - 1];
         const ent = e.ref.u ? U(key) : O(key);
-        if (ent) { ent.x = last[0]; ent.y = last[1]; ent.z = last[2]; }
+        if (ent) { ent.x = last[0]; ent.y = last[1]; ent.z = last[2]; if (e.sz) ent.sz = e.sz[e.sz.length - 1]; }
         const S2 = e._s;
         S2.list.forEach((s, k) => { if (!e._landed[k] && s.drop > 0 && !(s.a[0] === s.b[0] && s.a[1] === s.b[1])) land(s.b[0], s.b[1], s.b[2], s.drop); });
         if (e.ref.u) delete G.disp[key]; else delete G.odisp[key];
@@ -651,6 +662,7 @@
         break;
       }
       case 'iceblock': G.vs.objs.push(S.clone(e.o)); break;
+      case 'mound': { const o = O(e.ref.o); if (o) o.gone = true; delete G.odisp[e.ref.o]; G.vs.objs.push(S.clone(e.o)); break; }
       case 'freezeCells': { for (const [x, y] of e.cells) { const i = S.idx(G.vs, x, y); G.vs.t[i] = 'i'; G.vs.by[i] = e.by || 'sena'; } break; }
       case 'waft': {
         const key = e.ref.u || e.ref.o;
@@ -1085,7 +1097,7 @@
     if (hv.objPick && (!(hv.unit && hv.unit.team === 'e') || hv.objPick.k === 'icicle')) { hv.obj = hv.objPick; hv.unit = null; }
     if (!hv.unit && !hv.obj && hv.cell) {
       const [x, y] = hv.cell;
-      const objs = st.objs.filter(o => !o.gone && o.x === x && o.y === y && ['crate', 'block', 'iceblock', 'boulder', 'pillar', 'anchor', 'target', 'chest', 'crack', 'crystal', 'lever', 'chime'].includes(o.k));
+      const objs = st.objs.filter(o => !o.gone && o.x === x && o.y === y && ['crate', 'block', 'iceblock', 'boulder', 'snowball', 'pillar', 'anchor', 'target', 'chest', 'crack', 'crystal', 'lever', 'chime'].includes(o.k));
       if (objs.length) objs.sort((a, b) => (b.z || 0) - (a.z || 0)), hv.obj = objs[0];
       const u = S.unitAt(st, x, y);
       if (u && !hv.obj) hv.unit = u;
@@ -1159,6 +1171,10 @@
   }
   // あおぐ：マウスを寄せた側（運ぶ向き）を選ぶ。その向きであおげなければ、ほかの向きをためす（押すと同じ選び方）
   function waftShort(st) { return !!(st.up && st.up.fan) && (!!G.waftShort !== !!G.keyShift); }
+  // セナの切りかえ：0 水・敵／1 氷のかたまり（氷晶の杖）／2 床（霜降りの杖）。Shift を押している間は 1（v0.4）
+  function senaMode(st) { if (!(st.up && st.up.staff)) return 0; if (G.keyShift) return 1; const m = G.iceMode | 0; return m === 2 && !st.up.staff2 ? 0 : m; }
+  // トビの切りかえ：置く（置き発破を持っていて、戦いの中）。Shift で反対に（v0.4）
+  function tobiSet(st) { return !!(st.up && st.up.setbomb) && st.mode === 'combat' && (!!G.bombSet !== !!G.keyShift); }
   function waftPlan(st, actor, ref, ent, hv) {
     const want = quadDir(st, ent, G.mouse[0] / 2, G.mouse[1] / 2);
     const valid = [];
@@ -1170,6 +1186,13 @@
     return p || S.plan(st, actor, W(want));
   }
   function NM(id) { return nameOf(id); }
+  // 流れの速い水を、はじめて指したときのひとこと（m9。一度だけ。v0.4）
+  function fastSayOnce() {
+    const st = G.st, list = G.sec && G.sec.fastSay;
+    if (!list || !st || st.said.fastSay || G.busy) return;
+    st.said.fastSay = 1;
+    for (const s of list) { if (!S.sayOk(st, s[2])) continue; const who = s[0]; if (who === 'narr' || S.unitById(st, who)) say(who, typeof s[1] === 'string' ? s[1] : s[1][who]); }
+  }
   function deriveIntent(hv) {
     const st = G.st, combat = st.mode === 'combat';
     const selU = S.unitById(st, G.sel);
@@ -1213,8 +1236,10 @@
       else if (S.can(st, actor, 'pull') && (G.pullMode || G.keyShift)) hv.plan = pullPlan(st, actor, { u: e.id }, e, hv);
       else if (S.can(st, actor, 'waft')) hv.plan = waftPlan(st, actor, { u: e.id }, e, hv);
       else if (S.can(st, actor, 'shoot')) hv.plan = S.plan(st, actor, { k: 'shoot', ref: { u: e.id } });
-      else if (S.can(st, actor, 'freeze')) hv.plan = S.plan(st, actor, { k: 'freeze', ref: { u: e.id } });
-      else if (S.can(st, actor, 'blast')) hv.plan = S.plan(st, actor, { k: 'blast', x: e.x, y: e.y });
+      // セナ：床の切りかえなら、その敵の升を中心に床を凍らせる（氷の岩人形は凍らないので、床のほうを。v0.4）
+      else if (S.can(st, actor, 'freeze')) { hv.plan = senaMode(st) === 2 ? S.plan(st, actor, { k: 'freeze', x: e.x, y: e.y, floor: true }) : S.plan(st, actor, { k: 'freeze', ref: { u: e.id } }); if (hv.plan && hv.plan.floor) hv.freeze = hv.plan.floor; if (hv.plan && !hv.plan.ok && hv.plan.iceBody) hv.plan.why += st.up.staff2 ? '（札の上のボタンで「床を凍らせる」にすれば、すべらせられる）' : '（すべらせるには、床のほうを凍らせる）'; }
+      // トビ：置く の切りかえなら、その敵の升に置く（v0.4）
+      else if (S.can(st, actor, 'blast')) hv.plan = S.plan(st, actor, tobiSet(st) ? { k: 'blast', x: e.x, y: e.y, set: true } : { k: 'blast', x: e.x, y: e.y });
       hv.target = e;
       finishPlan(hv);
       return;
@@ -1223,7 +1248,7 @@
     if (hv.obj) {
       const o = hv.obj;
       let need = null;
-      if (['crate', 'block', 'iceblock', 'boulder', 'pillar'].includes(o.k)) need = 'push';
+      if (['crate', 'block', 'iceblock', 'boulder', 'snowball', 'pillar'].includes(o.k)) need = 'push';
       else if (o.k === 'anchor') need = 'rope';
       else if (o.k === 'target' || o.k === 'icicle') need = 'shoot';
       else if (o.k === 'lever') need = 'pull';
@@ -1245,6 +1270,10 @@
         if (!S.heroWith(st, 'push')) { hv.plan = wp; hv.actor = G.sel; hv.target = o; finishPlan(hv); return; }
       }
       if (o.k === 'lever' && !S.heroWith(st, 'pull')) { hv.target = o; hv.why = o.done ? 'もう引いた' : (o.hint0 || '引く道具があれば、動かせそうだ'); return; }
+      // 置き発破の切りかえ（v0.4）：トビを選んで物を指したら、その升に置く
+      if (combat && S.can(st, actor, 'blast') && tobiSet(st) && selU && !selU.acted && o.k !== 'chest') {
+        hv.plan = S.plan(st, actor, { k: 'blast', x: o.x, y: o.y, set: true }); hv.actor = actor; hv.target = o; hv.blastCell = [o.x, o.y]; finishPlan(hv); return;
+      }
       // 戦いの中でトビを選んで押せる物を指したら、マウスを寄せた側の升で発破して、反対へ吹き飛ばす（v0.2。押す向きの選び方と同じ）
       if (need === 'push' && combat && S.can(st, actor, 'blast') && o.k !== 'pillar' && selU && !selU.acted) {
         const bp = blastPushPlan(st, actor, o, hv);
@@ -1276,6 +1305,14 @@
     if (hv.cell) {
       const [x, y] = hv.cell;
       const i = S.idx(st, x, y);
+      // トビ：置く の切りかえなら、どの升にも置ける（v0.4）
+      if (combat && S.can(st, actor, 'blast') && tobiSet(st) && selU && !selU.acted) {
+        hv.plan = S.plan(st, actor, { k: 'blast', x, y, set: true }); hv.actor = actor; hv.blastCell = [x, y]; finishPlan(hv); return;
+      }
+      // セナ：床の切りかえ（霜降りの杖）なら、指した升を中心に 3×3 の床を凍らせる（v0.4）
+      if (S.can(st, actor, 'freeze') && senaMode(st) === 2 && selU && !(combat && selU.acted)) {
+        hv.plan = S.plan(st, actor, { k: 'freeze', x, y, floor: true }); hv.actor = actor; if (hv.plan.floor) hv.freeze = hv.plan.floor; finishPlan(hv); return;
+      }
       // トビ：敵や仕掛けのとなりの升は、発破
       if (G.blastTint && G.blastTint[i] && S.can(st, actor, 'blast')) {
         hv.plan = S.plan(st, actor, { k: 'blast', x, y });
@@ -1283,7 +1320,7 @@
         finishPlan(hv);
         return;
       }
-      if (st.t[i] === 'r') { hv.why = '流れの速い水。凍らせられない（重い物を沈めれば飛び石になる）'; return; }
+      if (st.t[i] === 'r') { hv.why = '流れの速い水。凍らせられない（物を沈めれば飛び石になる）'; fastSayOnce(); return; }
       if (st.t[i] === 'w') {
         const sena = S.heroWith(st, 'freeze');
         if (!sena) { hv.why = '深い水。凍らせられる仲間がいない'; return; }
@@ -1298,7 +1335,7 @@
       // 氷晶の杖：セナを選んで乾いた床 → 氷のかたまり
       if (S.can(st, actor, 'freeze') && st.up.staff && selU && !(combat && selU.acted)) {
         const sf = S.surface(st, x, y);
-        if (sf.stand && !S.unitAt(st, x, y) && (G.keyShift || G.iceMode)) { hv.plan = S.plan(st, actor, { k: 'freeze', x, y }); hv.actor = actor; finishPlan(hv); return; }
+        if (sf.stand && !S.unitAt(st, x, y) && senaMode(st) === 1) { hv.plan = S.plan(st, actor, { k: 'freeze', x, y }); hv.actor = actor; finishPlan(hv); return; }
       }
       if (combat && selU && selU.acted) { hv.why = NM(G.sel) + 'は行動ずみ（Tab で次の仲間）'; return; }
       hv.plan = S.plan(st, actor, { k: 'move', x, y });
@@ -1327,6 +1364,8 @@
     if (!p) return;
     if (!p.ok) { hv.why = p.why; return; }
     try { hv.pv = S.preview(G.st, p); } catch (err) { console.error(err); }
+    // 置き発破：置いたあとの敵の手番（爆発まで）の見こみ（v0.4）
+    try { if (p.intent.k === 'blast' && p.intent.set && hv.pv && hv.pv.state) hv.after = S.intents(hv.pv.state); } catch (err) { console.error(err); }
   }
 
   // ---------- 一コマ ----------
@@ -1503,7 +1542,7 @@
     const col = colorOf(G.sel);
     for (const o of st.objs) {
       if (o.gone) continue;
-      if (S.can(st, G.sel, 'push') && ['crate', 'block', 'iceblock', 'boulder'].includes(o.k)) hi[o.id] = col;
+      if (S.can(st, G.sel, 'push') && ['crate', 'block', 'iceblock', 'boulder', 'snowball'].includes(o.k)) hi[o.id] = col;
       if (S.can(st, G.sel, 'push') && o.k === 'pillar' && st.up.gauntlet) hi[o.id] = col;
       if (S.can(st, G.sel, 'rope') && (o.k === 'anchor' || (o.k === 'target' && !o.hit))) hi[o.id] = col;
       if (S.can(st, G.sel, 'freeze') && o.k === 'crystal' && !o.lit) hi[o.id] = col;
@@ -1619,6 +1658,8 @@
           c.fillStyle = `rgba(255,70,60,${a})`; c.fillRect(x1 - 1, y1 - 1, 3, 3);
         }
       }
+      // 置いた発破の予告（v0.4）：敵が動き終えたあとの爆発で、吹き飛ぶ先・倒れる敵
+      if (G.intents.bomb) drawBombForecast(c, st, G.intents.bomb, G.intents);
     }
     if (G.hintMark) {
       const m = G.hintMark;
@@ -1748,6 +1789,7 @@
           const [a1, b1] = R.projF(st, nx + ddx * 0.45, ny + ddy * 0.45, z + 0.5);
           c.globalAlpha = 0.55; arrow(c, a0, b0, a1, b1, '#ffb070'); c.globalAlpha = 1;
         }
+        if (I.set && hv.after && hv.after.bomb) drawBombForecast(c, st, hv.after.bomb, hv.after);
       }
       // 動く物・敵のたどる道と、行き先の半透明の姿
       for (const key in pv.moves) {
@@ -1759,6 +1801,8 @@
             if (q[2] < -6) continue;
             const [px, py] = R.proj(st, q[0], q[1], q[2] + 0.2);
             c.fillStyle = 'rgba(255,240,160,0.85)'; c.fillRect(px - 1, py - 1, 2, 2);
+            // 雪玉が大きくなる所（v0.4。05 3.3 の表示）
+            if (sl.sz && sl.sz[k] > sl.sz[k - 1]) { c.fillStyle = '#ffffff'; c.fillRect(px - 3, py - 1, 7, 2); c.fillRect(px, py - 4, 2, 7); }
           }
         }
         const mv = pv.moves[key];
@@ -1767,7 +1811,9 @@
         if (!ent || !mv || (mv[0] === ent.x && mv[1] === ent.y && mv[2] === ent.z)) continue;
         const [sx, sy] = R.proj(st, mv[0], mv[1], Math.max(mv[2], -6));
         c.globalAlpha = 0.5 + 0.2 * Math.sin(t * 6);
-        if (o && mv[2] > -6) R.drawObj(c, st, o, t, Object.assign({}, o, { x: mv[0], y: mv[1], z: mv[2] }), true);
+        const mnd = o && pv.evs.find(e => e.k === 'mound' && e.ref && e.ref.o === key);
+        if (mnd) R.drawObj(c, st, mnd.o, t, mnd.o, true);
+        else if (o && mv[2] > -6) R.drawObj(c, st, o, t, Object.assign({}, o, { x: mv[0], y: mv[1], z: mv[2], sz: sl && sl.sz ? sl.sz[sl.sz.length - 1] : o.sz }), true);
         else if (u && mv[2] > -6 && !pv.ko.includes(key)) R.drawUnit(c, st, u, { x: mv[0], y: mv[1], z: mv[2], alpha: 0.6 }, t);
         c.globalAlpha = 1;
         R.diamondLine(c, sx, sy, 14, 'rgba(255,240,160,0.9)');
@@ -1813,6 +1859,43 @@
       const [x0, y0] = R.projF(st, p.stand[0], p.stand[1], standZ + 1.8);
       const [x1, y1] = R.projF(st, tx, ty, tz);
       dashed(c, x0, y0, x1, y1, col, 2, 2);
+    }
+  }
+  // 置き発破の予告の絵：爆心と上下左右（橙）、敵の手番のあとの居場所から吹き飛ぶ先（半透明の姿）、倒れる敵（赤い ×）
+  function drawBombForecast(c, st, b, rec) {
+    const t = G.t;
+    const pulse = 0.5 + 0.3 * Math.sin(t * 7);
+    for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const x = b.x + dx, y = b.y + dy;
+      if (!S.inside(st, x, y)) continue;
+      const sf = S.surface(st, x, y); if (sf.void) continue;
+      const [sx, sy] = R.proj(st, x, y, sf.z);
+      c.globalAlpha = pulse * (dx || dy ? 0.7 : 1);
+      R.diamondLine(c, sx, sy, dx || dy ? 12 : 15, dx || dy ? '#ffb070' : '#ffe080');
+    }
+    c.globalAlpha = 1;
+    const after = (id) => { const it = (rec || []).find(q => q.id === id); return it && it.to ? it.to : null; };
+    for (const id in b.moves) {
+      const u = S.unitById(st, id), o = u ? null : S.objById(st, id);
+      const mv = b.moves[id];
+      if (!mv || mv[2] < -6) continue;
+      const from = u ? (after(id) || [u.x, u.y]) : o ? [o.x, o.y] : null;
+      if (!from) continue;
+      const [x0, y0] = R.projF(st, from[0], from[1], S.surface(st, from[0], from[1]).z + 0.6);
+      const [x1, y1] = R.projF(st, mv[0], mv[1], mv[2] + 0.6);
+      dashed(c, x0, y0, x1, y1, 'rgba(255,190,110,0.85)', 2, 2);
+      c.globalAlpha = 0.45 + 0.15 * Math.sin(t * 6);
+      if (u && !b.ko.includes(id)) R.drawUnit(c, st, u, { x: mv[0], y: mv[1], z: mv[2], alpha: 0.55 }, t);
+      else if (o) R.drawObj(c, st, o, t, Object.assign({}, o, { x: mv[0], y: mv[1], z: mv[2] }), true);
+      c.globalAlpha = 1;
+    }
+    for (const id of b.ko) {
+      const e = S.unitById(st, id); if (!e || e.team !== 'e') continue;
+      const p = b.moves[id] && b.moves[id][2] > -6 ? b.moves[id] : (after(id) ? [after(id)[0], after(id)[1], S.surface(st, after(id)[0], after(id)[1]).z] : [e.x, e.y, e.z]);
+      const [ex, ey] = R.proj(st, p[0], p[1], p[2] + 1.4);
+      c.strokeStyle = '#ff5a4a'; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(ex - 4, ey - 4); c.lineTo(ex + 4, ey + 4); c.moveTo(ex + 4, ey - 4); c.lineTo(ex - 4, ey + 4); c.stroke();
+      c.lineWidth = 1;
     }
   }
   function dashed(c, x0, y0, x1, y1, col, on, off) {
@@ -2121,7 +2204,13 @@
     const selU = S.unitById(G.st, G.sel);
     if (selU && S.can(G.st, G.sel, 'pull') && G.st.mode === 'combat') button('pullMode', '⛓ 引く：' + (G.pullMode || G.keyShift ? '入' : '切') + '（Shift）', 14, 572, 250, 36, () => { G.pullMode = !G.pullMode; refresh(); }, { size: 15, bg: G.pullMode ? 'rgba(60,100,40,0.95)' : undefined });
     if (selU && S.can(G.st, G.sel, 'waft') && G.st.up.fan) button('waftD', '🌀 あおぐ：' + (waftShort(G.st) ? '2升' : '3升') + '（Shift）', 14, 572, 250, 36, () => { G.waftShort = !G.waftShort; refresh(); }, { size: 15, bg: waftShort(G.st) ? 'rgba(120,90,20,0.95)' : undefined });
-    if (selU && S.can(G.st, G.sel, 'freeze') && G.st.up.staff) button('iceMode', '❄ 氷をつくる：' + (G.iceMode || G.keyShift ? '入' : '切') + '（Shift）', 14, 572, 250, 36, () => { G.iceMode = !G.iceMode; refresh(); }, { size: 15, bg: G.iceMode ? 'rgba(40,90,130,0.95)' : undefined });
+    // セナの切りかえ（v0.4。05 2.5）：水・敵（既定）／氷のかたまり（氷晶の杖）／床（霜降りの杖）。Shift を押している間は、氷のかたまり
+    if (selU && S.can(G.st, G.sel, 'freeze') && G.st.up.staff) {
+      const m = senaMode(G.st);
+      button('iceMode', '❄ ' + ['凍らせる：水・敵', '氷のかたまりをつくる', '床を凍らせる'][m] + (G.keyShift ? '（Shift）' : '　▶'), 14, 572, 250, 36, () => { G.iceMode = ((G.iceMode | 0) + 1) % (G.st.up.staff2 ? 3 : 2); refresh(); }, { size: 15, bg: m === 1 ? 'rgba(40,90,130,0.95)' : m === 2 ? 'rgba(40,110,120,0.95)' : undefined });
+    }
+    // トビの切りかえ（v0.4。05 2.6）：投げる（既定）／置く（戦いの中だけ）
+    if (selU && S.can(G.st, G.sel, 'blast') && G.st.up.setbomb && G.st.mode === 'combat') button('bombMode', '💣 発破：' + (tobiSet(G.st) ? '置く（敵の手番の終わりに爆発）' : '投げる') + '（Shift）', 14, 572, 330, 36, () => { G.bombSet = !G.bombSet; refresh(); }, { size: 15, bg: tobiSet(G.st) ? 'rgba(110,60,120,0.95)' : undefined });
     const cw = ids.length >= 4 ? 158 : 198, step = cw + 8;
     ids.forEach((id, k) => heroCard(st, id, 14 + k * step, 622, cw, k));
     drawCaption(ids.length >= 4 ? 690 : 640);
@@ -2230,7 +2319,7 @@
     } else if (p && p.ok) {
       const who = p.hero;
       const I = p.intent;
-      const verb = I.k === 'move' ? (st.mode === 'explore' ? 'ここへ歩く' : 'ここへ動く') : (p.make ? '氷のかたまりをつくる' : VERBNAME[I.k]);
+      const verb = I.k === 'move' ? (st.mode === 'explore' ? 'ここへ歩く' : 'ここへ動く') : (p.make ? '氷のかたまりをつくる' : I.floor ? '床を凍らせる' : I.set ? '発破を置く' : VERBNAME[I.k]);
       lines.push([nameOf(who) + '：' + verb, colorOf(who)]);
       if (hv.pv && hv.pv.cap) lines.push(['▶ ' + fut(hv.pv.cap.text), '#ffe9a0']);
       const meetE = hv.pv && st.mode === 'explore' && hv.pv.evs.find(e => e.k === 'meet');
@@ -2248,7 +2337,9 @@
         if (hit) lines.push(['◎ ヒントの光る升に入る！', '#a8ffb0']);
         else if (Object.keys(hv.pv.moves).length) lines.push(['（ヒントの光る升には入らない）', '#c8c0e0']);
       }
-      if (I.k === 'blast') lines.push(['爆心と上下左右の4マス。となりの物・敵は外へ' + (st.up.bigbomb ? '2' : '1') + 'マス吹き飛ぶ（仲間には効かない）', '#ffd0a0']);
+      if (I.k === 'blast' && I.set) lines.push(['いまは何も起きない。この手番を終えたあと、敵がみな動き終えてから爆発する（置けるのは一度に一つ）', '#ffd0a0']);
+      else if (I.k === 'blast') lines.push(['爆心と上下左右の4マス。となりの物・敵は外へ' + (st.up.bigbomb ? '2' : '1') + 'マス吹き飛ぶ（仲間には効かない）', '#ffd0a0']);
+      if (I.k === 'freeze' && I.floor) lines.push(['水色の升が氷の床になる（歩くのはふつう。物・敵がのっていても凍らない）', '#bfefff']);
       if (hv.pv) {
         const ds = [];
         for (const id in hv.pv.dmg) { const u = S.unitById(st, id); if (u && u.team === 'e') ds.push(S.ENEMY[u.k].name + ' −' + hv.pv.dmg[id] + (hv.pv.ko.includes(id) ? '（倒れる）' : '')); }
@@ -2264,6 +2355,8 @@
           let tot = 0; for (const it of after) { if (it.target) tot += it.dmg; for (const a of it.also || []) tot += a.dmg; }
           let now = 0; for (const it of G.intents) { if (it.target) now += it.dmg; for (const a of it.also || []) now += a.dmg; }
           if (I.k !== 'move' || tot !== now) lines.push(['このあと敵から受ける見こみ：' + tot + (tot < now ? '（' + (now - tot) + '減る）' : tot > now ? '（' + (tot - now) + '増える）' : ''), tot < now ? '#a8ffb0' : tot > now ? '#ffb0a0' : '#ccc']);
+          // 置き発破の予告（v0.4。05 2.6）：赤い線と同じ写しの中で、爆発まで進めた結果
+          if (after.bomb) { lines.push(['▶ 敵が動き終えたら：' + fut(after.bomb.text), '#ffd0a0']); if (after.bomb.ko.length) lines.push(['置き発破で倒れる見こみ：' + after.bomb.ko.length + '体', '#ffe680']); }
           if (st.raid) { const st2 = after.filter(it => it.steal).length, st1 = G.intents.filter(it => it.steal).length; if (st2 || st1) lines.push(['米俵を盗られる見こみ：' + st2 + (st2 < st1 ? '（減る）' : ''), st2 < st1 ? '#a8ffb0' : '#ffd070']); }
         }
       }
@@ -2280,15 +2373,21 @@
       const o = hv.target;
       const nm = { bridge: '跳ね橋', crate: '木箱（押せる）', block: '石のブロック（押せる・吹き飛ばせる）', iceblock: '氷のかたまり（押すとすべる）', boulder: '大岩（押すと転がっていく）', pillar: st.up.gauntlet ? '石柱（鋼の籠手で倒せる）' : '石柱（重くて動かない）', anchor: '鉄の輪（リコの鉤縄をかけられる）', target: '的（リコが射ると仕掛けが動く）', fall: '滝（セナが凍らせられる）', chest: o.item ? '大事な品' : '宝箱', crack: o.on ? '封印石（発破で砕ける）' : 'ひび割れた岩（発破で砕ける）', crystal: o.lit ? '霜の水晶（灯っている）' : '霜の水晶（セナが凍らせると灯る）',
         icicle: 'つらら（射ると落ちる。水なら飛び石、床なら氷のかたまり、敵には傷3）', lever: o.done ? 'レバー（もう引いた）' : 'レバー（リコの引き鉤で引ける）',
-        chime: o.rung ? '風鳴り石（鳴った）' : '風鳴り石（ナギがとなりからあおぐと鳴る）' }[o.k];
+        chime: o.rung ? '風鳴り石（鳴った）' : '風鳴り石（ナギがとなりからあおぐと鳴る）',
+        // v0.4
+        snowball: '雪玉（大きさ' + (o.sz || 1) + '・当てる傷' + S.SNOW_DMG[o.sz || 1] + '。押すと転がる。深い雪を2升通るごとに大きくなる' + ((o.sz || 1) > 1 ? '' : '。ナギがあおげる') + '）',
+        rubble: o.snow ? '雪の山（のれる・足場になる）' : 'がれき（のれる・足場になる）',
+        plate: o.need === 'block' ? (o.done ? '重さの床（沈んでいる）' : '重さの床（石の重さでないと沈まない）') : o.done ? '重さの床（沈んでいる）' : '重さの床（物をのせると沈む）' }[o.k];
       if (nm) lines.unshift([nm, '#c8c0e0']);
     }
     if (hv.waftAlly && hv.target) lines.push(['（' + nameOf(hv.target.id) + 'を選ぶときは、札か Tab）', '#a8a0c8']);
+    // 重さの床（升の上にある。v0.4 で、石の重さだけで沈む床ができた）
+    if (hv.cell) { const pl = st.objs.find(o => !o.gone && o.k === 'plate' && o.x === hv.cell[0] && o.y === hv.cell[1]); if (pl) lines.push([(pl.need === 'block' ? '重さの床：石の重さでないと沈まない' : '重さの床：物をのせると沈む') + (pl.done ? '（もう沈んでいる）' : ''), '#c8c0e0']); }
     if (hv.target && hv.target.team === 'e') {
       const e = hv.target;
       const E = S.ENEMY[e.k];
       if (E.armor && e.flipped > 0) lines.unshift(['すき：' + (e.flipped >= 2 ? '次の手番の終わりまで' : 'この手番の終わりまで') + '、お腹が出ている（どの攻撃も +1）', '#ffe680']);
-      lines.unshift([E.name + '　体力 ' + e.hp + '/' + e.mhp + (E.fly ? '　飛ぶ' : '') + (E.heavy ? '　重い' : '') + (E.ranged ? '　弓 ' + E.range : '') + (E.raid ? '　米倉へ一直線' : '') + (E.armor ? '　甲羅（ひっくり返すと攻撃が通る）' : '') + (E.climb ? '　段を2段のぼる・群れ' : E.snow ? '　雪でも遅くならない' : ''), '#ffb8a0']);
+      lines.unshift([E.name + '　体力 ' + e.hp + '/' + e.mhp + (E.fly ? '　飛ぶ' : '') + (E.iceBody ? '　凍らない' : '') + (E.heavy ? '　重い' : '') + (E.ranged ? '　弓 ' + E.range : '') + (E.raid ? '　米倉へ一直線' : '') + (E.armor ? '　甲羅（ひっくり返すと攻撃が通る）' : '') + (E.climb ? '　段を2段のぼる・群れ' : E.snow ? '　雪でも遅くならない' : ''), '#ffb8a0']);
     }
     if (!lines.length) return;
     const w = Math.max(...lines.map(l => l[0].length)) * 17 + 26, h = lines.length * 24 + 14;
@@ -2345,12 +2444,24 @@
       ['地形で倒す', '崖・谷・水のそばへ押しだすと一押しで倒せる。高い所から射ると強い'],
       ['戻す・回す', 'Z（右クリック）で一つ前に戻す（戦いは手番の中だけ）。Q・E で見る向きを回す。ホイール・右ドラッグで見わたす'],
       ['依頼を終える', '目的を果たすと「依頼達成」。右上の「ギルドへ帰る」で帰還。寄り道してから帰ってもいい'],
-      ['あおぐ（ナギ）', 'となりの軽い物・敵・仲間を指すと、反対側へ2升運ぶ（2段上・谷ごしも）。重い物とナギは運べない。仲間を選ぶのは札か Tab。大うちわなら3升（札の上のボタンか Shift で2升）'],
-      ['引き鉤（第二章）', '手に入れると、リコは一直線に並んだ軽い物・軽い敵を手もとへ引ける（距離4まで・2段上まで）。レバーも引ける。戦いの中で敵を引くときは、札の上の「引く」を入れる（または Shift）'],
-      ['困ったら', 'H でヒント（場所に光る印が出る）。やり直しはメニュー（Esc）。氷晶の杖を持つセナは、札の上の「氷をつくる」を入れる（または Shift を押しながら）と、床を押して氷をつくれる'],
+      ['困ったら', 'H でヒント（場所に光る印が出る）。やり直しはメニュー（Esc）'],
     ];
-    L.forEach((l, k) => { txt(l[0], 150, 134 + k * 44, 17, '#ffe08a'); const ws = wrap(l[1], 46); ws.forEach((w, j) => txt(w, 350, 134 + k * 44 + j * 19, 15, '#e8e0f8', 'left', 'normal')); });
-    button('closehelp', '閉じる', 560, 628, 160, 40, () => { G.help = false; });
+    // 二枚目：第二章の力と道具（v0.4 で項目がふえたので、ページを分けた）
+    const L2 = [
+      ['あおぐ（ナギ）', 'となりの軽い物・敵・仲間を指すと、反対側へ2升運ぶ（2段上・谷ごしも）。重い物とナギは運べない。仲間を選ぶのは札か Tab。大うちわなら3升（札の上のボタンか Shift で2升）'],
+      ['引き鉤', '手に入れると、リコは一直線に並んだ軽い物・軽い敵を手もとへ引ける（距離4まで・2段上まで）。レバーも引ける。戦いの中で敵を引くときは、札の上の「引く」を入れる（または Shift）'],
+      ['雪玉', '押す・発破・引く・あおぐ（小さいときだけ）で転がる。深い雪を2升通るごとに大きくなり、当てる傷も増える。1升以上転がってから当てる'],
+      ['セナの切りかえ', '氷晶の杖・霜降りの杖を持つと、札の上のボタンで「水・敵／氷のかたまり／床」を切りかえる（Shift を押す間は氷のかたまり）。床を凍らせると、その上で押した物はすべる'],
+      ['トビの置き発破', '置き発破を持つと、戦いの中で札の上のボタン（または Shift）で「置く」に。置いた発破は、敵が動き終えてから爆発する。赤い線と同じ見こみに、爆発のようすも出る'],
+      ['ガルドの熊の籠手', '押した先にもう一つ物か敵があれば、二つまとめて押す（連ね押し）。敵を押す傷は2になる'],
+      ['お守り', '「だれと行く？」で一人に一つ持たせる。毛皮の襟巻は、深い雪でも歩数がかさまない'],
+    ];
+    const page = G.helpPage === 1 ? L2 : L;
+    txt(G.helpPage === 1 ? '（2 / 2　第二章の力と道具）' : '（1 / 2　基本）', 640, 112, 15, '#a8a0c8', 'center', 'normal');
+    const gap = G.helpPage === 1 ? 44 : 40;   // 一枚目は項目が多いので、行の間を少し詰める（下のボタンに重ならない）
+    page.forEach((l, k) => { txt(l[0], 150, 140 + k * gap, 17, '#ffe08a'); const ws = wrap(l[1], 46); ws.forEach((w, j) => txt(w, 350, 140 + k * gap + j * 19, 15, '#e8e0f8', 'left', 'normal')); });
+    button('helppage', G.helpPage === 1 ? '◀ 基本' : '第二章の力と道具 ▶', 360, 628, 220, 40, () => { G.helpPage = G.helpPage === 1 ? 0 : 1; });
+    button('closehelp', '閉じる', 700, 628, 160, 40, () => { G.help = false; G.helpPage = 0; });
   }
 
   // ---------- タイトル ----------
@@ -2402,7 +2513,7 @@
     y += 96;
     button('sound', '音：' + (G.opt.on ? 'あり' : 'なし'), bx, y, 180, 44, toggleSound);
     txt('マウスで遊ぶ。キーボードも使える（遊んでいる間に ？ で操作の一覧）', 114, 690, 15, '#a8a0c8', 'left', 'normal');
-    txt('BEYOND ONE PROMPT 02　v0.3.3', 1260, 700, 14, '#8a84a8', 'right', 'normal');
+    txt('BEYOND ONE PROMPT 02　v0.4', 1260, 700, 14, '#8a84a8', 'right', 'normal');
   }
   let titleDirty = false;
   function resumeSave(sv) {
@@ -2500,6 +2611,9 @@
     endTurn, undo, select: selectHero, rotate, hint,
     hover: () => G.hv ? { why: G.hv.why, target: G.hv.target && (G.hv.target.k || G.hv.target.id), pushValid: G.hv.pushValid, plan: G.hv.plan && { ok: G.hv.plan.ok, why: G.hv.plan.why, hero: G.hv.plan.hero, intent: G.hv.plan.intent, stand: G.hv.plan.stand }, cap: G.hv.pv && G.hv.pv.cap && G.hv.pv.cap.text, bloom: G.hv.pv && G.hv.pv.bloom } : null,
     bubbles: () => G.bubbles.map(b => b.who + ':' + b.text),
+    // v0.4：切りかえの状態（確認用）。ice：0 水・敵／1 氷のかたまり／2 床、bomb：置く
+    modes: () => ({ ice: senaMode(G.st || { up: {} }), bomb: G.st ? tobiSet(G.st) : false, iceRaw: G.iceMode | 0, bombRaw: !!G.bombSet }),
+    intentsNow: () => G.intents,
     caption: () => G.caption && G.caption.text,
     setOpt: (o) => Object.assign(G.opt, o),
     testScale: () => TEST_SCALE,

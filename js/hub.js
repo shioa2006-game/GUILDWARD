@@ -47,7 +47,10 @@
     A.bgm('guild');
     if (res) {
       H.seq.push({ k: 'result', res });
-      for (const l of (D.RETURN_SAY[res.req.id] || [])) if (res.first) H.seq.push({ k: 'talk', who: l[0], lines: [l[1]] });
+      // 帰還の場面の台詞（v0.4 から、(p, res) => 並び の形も。同行した二人や、済ませた依頼で分ける）
+      const rs = D.RETURN_SAY[res.req.id];
+      const rl = typeof rs === 'function' ? rs(G.prof, res) : (rs || []);
+      for (const l of rl) if (res.first) H.seq.push({ k: 'talk', who: l[0], lines: [l[1]] });
       // 印の数が腕だめし帳のごほうびに届いたら、ドーラのひとこと（帳面は、石切り場のあとからひらく）
       const C = a.C;
       if (C.ledgerOpen(G.prof) && C.ledgerReady(G.prof) && (res.ledgerNew.length || (res.req.id === 'm3' && res.first))) {
@@ -56,7 +59,7 @@
       if (res.rankUp) H.seq.push({ k: 'rank', res });
       for (const j of res.joined) H.seq.push({ k: 'join', who: j });
       if (res.chapter) H.seq.push({ k: 'ending' });
-      else if (res.newReqs.length || res.shopNew.length) H.seq.push({ k: 'news', res });
+      else if (res.newReqs.length || res.shopNew.length || res.teaser) H.seq.push({ k: 'news', res });
     } else if (first) {
       H.seq.push({ k: 'talk', who: 'dora', lines: ['リコ、今日から正式な冒険者だね。おめでとう', '三人一組がうちの決まりさ。ガルドとセナが、ちょうど手が空いてる'] });
       H.seq.push({ k: 'talk', who: 'mimoza', lines: ['はじめての依頼は、うしろの依頼板に貼ってあるわ。押してみて！', '広間の人に話しかけると、いろいろ教えてもらえるわよ'] });
@@ -82,7 +85,8 @@
   }
 
   HUB.busy = () => !!H.pending;
-  HUB.debug = () => ({ panel: H.panel, pick: H.pick.slice(), selReq: H.selReq, count: H.count, ending: H.ending ? { k: H.ending.k, final: H.ending.final } : null, seq: H.seq.length });
+  HUB.debug = () => ({ panel: H.panel, pick: H.pick.slice(), selReq: H.selReq, count: H.count, ending: H.ending ? { k: H.ending.k, final: H.ending.final } : null, seq: H.seq.length,
+    talk: H.talk ? { who: H.talk.who, line: H.talk.lines[H.talk.k] } : null, seqTalk: H.seq.filter(q => q.k === 'talk').map(q => q.who + ':' + q.lines[0]) });
   HUB.camTarget = function () {
     const { R, G } = app();
     const st = G.vs || H.st;
@@ -321,45 +325,48 @@
     txt('依頼板', 100, 104, 28, '#f4ecd8');
     txt('依頼を選んで「だれと行く？」で同行する二人を決める', 220, 102, 15, '#c8c0e0', 'left', 'normal');
     const list = C.board(G.prof);
-    // 札が多くなったら（第二章）、一枚を低くして並べる（v0.3）
-    const many = list.length > 6;
-    let y = 128;
+    // 第二章の予告の札は、第二章の依頼が貼られるまで（v0.3 で m7 に置きかわる）。風守りの里のあとは、峠の三つの依頼が貼られる（v0.4）。
+    // 三つのうち二つを済ませたら、次の依頼（m12。v0.5）の予告
+    const teaser = G.prof.chapterDone && !list.some(x => x.r.chapter === 2) ? D.TEASER : D.trioDone && D.trioDone(G.prof) >= 2 ? D.TEASER3 : !D.req('m9') && G.prof.done.m8 && D.TEASER2 ? D.TEASER2 : null;
+    // 札が多くなったら（第二章）、一枚を低くして並べる（v0.3）。峠の三つの依頼で十枚をこえたら、もっと低く（v0.4）
+    const nCards = list.length + (teaser ? 1 : 0);
+    const many = nCards > 6, tight = nCards > 9;
+    const CH = tight ? 38 : many ? 50 : 64, GAP = tight ? 4 : many ? 6 : 10;
+    const ty1 = tight ? 17 : many ? 21 : 26, ty2 = tight ? 33 : many ? 41 : 50;
+    let y = tight ? 122 : 128;
     list.forEach((it, n) => {
       const r = it.r, sel = H.selReq === r.id;
-      const x = 90, w = 420, h = many ? 50 : 64;
-      if (r.chapter === 2 && !(list[n - 1] && list[n - 1].r.chapter === 2)) { txt('― 第二章　北の峠の風 ―', x + w / 2, y + 12, 15, '#bfe0ff', 'center', 'normal'); y += 22; }
+      const x = 90, w = 420, h = CH;
+      if (r.chapter === 2 && !(list[n - 1] && list[n - 1].r.chapter === 2)) { txt('― 第二章　北の峠の風 ―', x + w / 2, y + (tight ? 10 : 12), tight ? 13 : 15, '#bfe0ff', 'center', 'normal'); y += tight ? 16 : 22; }
       ctx.fillStyle = sel ? 'rgba(244,236,216,0.97)' : it.state === 'done' ? 'rgba(200,192,176,0.75)' : 'rgba(232,222,196,0.92)';
       ctx.fillRect(x, y, w, h);
       ctx.strokeStyle = sel ? '#e8c860' : '#8a6a4a'; ctx.lineWidth = sel ? 3 : 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
       ctx.fillStyle = '#c03a2a'; ctx.fillRect(x + w / 2 - 3, y - 3, 6, 6);
-      const ty1 = many ? 21 : 26, ty2 = many ? 41 : 50;
-      ctx.font = 'bold ' + (many ? 17 : 19) + 'px ' + a.FONT; ctx.textAlign = 'left'; ctx.fillStyle = '#2a2236'; ctx.fillText(r.title, x + 14, y + ty1);
-      ctx.font = (many ? 13 : 14) + 'px ' + a.FONT; ctx.fillStyle = '#5a4a3a'; ctx.fillText(r.kind + '　' + '★'.repeat(r.stars) + '　依頼人：' + r.client, x + 14, y + ty2);
-      if (it.fresh) { ctx.fillStyle = '#c03a2a'; ctx.fillRect(x + w - 64, y + (many ? 5 : 8), 54, 22); ctx.font = 'bold 14px ' + a.FONT; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText('NEW', x + w - 37, y + (many ? 21 : 24)); }
+      ctx.font = 'bold ' + (tight ? 16 : many ? 17 : 19) + 'px ' + a.FONT; ctx.textAlign = 'left'; ctx.fillStyle = '#2a2236'; ctx.fillText(r.title, x + 14, y + ty1);
+      ctx.font = (tight ? 12 : many ? 13 : 14) + 'px ' + a.FONT; ctx.fillStyle = '#5a4a3a'; ctx.fillText(r.kind + '　' + '★'.repeat(r.stars) + '　依頼人：' + r.client, x + 14, y + ty2);
+      if (it.fresh) { const bh = tight ? 18 : 22; ctx.fillStyle = '#c03a2a'; ctx.fillRect(x + w - 64, y + (tight ? 3 : many ? 5 : 8), 54, bh); ctx.font = 'bold ' + (tight ? 13 : 14) + 'px ' + a.FONT; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText('NEW', x + w - 37, y + (tight ? 17 : many ? 21 : 24)); }
       if (it.state === 'done') { ctx.font = 'bold 16px ' + a.FONT; ctx.fillStyle = '#3a7a4a'; ctx.textAlign = 'right'; ctx.fillText('済', x + w - 14, y + ty1); }
       // 腕だめしの印 ◆（とれた）◇（まだ）
       const sts = D.STAMPS[r.id] || [];
       if (sts.length) {
-        ctx.font = 'bold 17px ' + a.FONT; ctx.textAlign = 'right';
+        ctx.font = 'bold ' + (tight ? 15 : 17) + 'px ' + a.FONT; ctx.textAlign = 'right';
         sts.forEach((s, k) => { ctx.fillStyle = G.prof.stamps[s.id] ? '#c8901e' : '#8a7a6a'; ctx.fillText(G.prof.stamps[s.id] ? '◆' : '◇', x + w - 74 - (sts.length - 1 - k) * 18, y + ty1 + 1); });
       }
       G.buttons.push({ key: 'req_' + r.id, label: r.title, x, y, w, h, fn: () => { H.selReq = r.id; } });
-      y += h + (many ? 6 : 10);
+      y += h + GAP;
     });
-    // 第二章の予告の札は、第二章の依頼が貼られるまで（v0.3 で m7 に置きかわる）。風守りの里のあとは、つづきの予告
-    const teaser = G.prof.chapterDone && !list.some(x => x.r.chapter === 2) ? D.TEASER : G.prof.done.m8 && D.TEASER2 ? D.TEASER2 : null;
     if (teaser) {
-      const T = teaser, x = 90, w = 420, h = many ? 50 : 64;
+      const T = teaser, x = 90, w = 420, h = CH;
       ctx.fillStyle = 'rgba(120,110,140,0.6)'; ctx.fillRect(x, y, w, h);
       ctx.strokeStyle = '#a89cc8'; ctx.lineWidth = 1; ctx.setLineDash([4, 3]); ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1); ctx.setLineDash([]);
-      ctx.font = 'bold ' + (many ? 17 : 19) + 'px ' + a.FONT; ctx.textAlign = 'left'; ctx.fillStyle = '#e8e0f8'; ctx.fillText(T.title, x + 14, y + (many ? 21 : 26));
-      ctx.font = (many ? 13 : 14) + 'px ' + a.FONT; ctx.fillStyle = '#d0c8e8'; ctx.fillText(T.kind + '　（準備中）', x + 14, y + (many ? 41 : 50));
+      ctx.font = 'bold ' + (tight ? 16 : many ? 17 : 19) + 'px ' + a.FONT; ctx.textAlign = 'left'; ctx.fillStyle = '#e8e0f8'; ctx.fillText(T.title, x + 14, y + ty1);
+      ctx.font = (tight ? 12 : many ? 13 : 14) + 'px ' + a.FONT; ctx.fillStyle = '#d0c8e8'; ctx.fillText(T.kind + '　（準備中）', x + 14, y + ty2);
       G.buttons.push({ key: 'req_' + T.id, label: T.title, x, y, w, h, fn: () => { H.selReq = T.id; } });
     }
     // 詳しく
     const dx = 540, dw = 650;
-    if (H.selReq === 'ch2' || H.selReq === 'ch2b') {
-      const T = H.selReq === 'ch2b' ? D.TEASER2 : D.TEASER;
+    if (H.selReq === 'ch2' || H.selReq === 'ch2b' || H.selReq === 'ch2c') {
+      const T = H.selReq === 'ch2c' ? D.TEASER3 : H.selReq === 'ch2b' ? D.TEASER2 : D.TEASER;
       txt(T.title, dx, 160, 26, '#e8e0f8');
       wrap(T.text, 34).forEach((l, k) => txt(l, dx, 204 + k * 26, 18, '#d8d0f0', 'left', 'normal'));
     } else if (H.selReq) {
@@ -379,7 +386,10 @@
       if (blocked.length) { txt('同行', dx, yy, 16, '#ffe08a'); txt(r.cond.text || '条件のある依頼', dx + 60, yy, 16, '#ffc8a0', 'left', 'normal'); yy += 26; }
       const rw = r.reward;
       txt('報酬', dx, yy, 16, '#ffe08a');
-      txt(state === 'done' ? '銀貨 ' + Math.round(rw.coins / 4) + '（2回目からは少なめ。功績はなし。持ち帰った宝箱は空）' : '銀貨 ' + rw.coins + (rw.perSack ? '（＋守った米俵ひと俵ごとに ' + rw.perSack + '）' : '') + '　功績 +' + rw.merit + (rw.item ? '　' + D.ITEM[rw.item] : ''), dx + 60, yy, 16, '#ffe6a0', 'left', 'normal'); yy += 30;
+      txt(state === 'done' ? '銀貨 ' + Math.round(rw.coins / 4) + '（2回目からは少なめ。功績はなし。持ち帰った宝箱は空）' : '銀貨 ' + rw.coins + (rw.perSack ? '（＋守った米俵ひと俵ごとに ' + rw.perSack + '）' : '') + '　功績 +' + rw.merit + (rw.item ? '　' + D.ITEM[rw.item] : ''), dx + 60, yy, 16, '#ffe6a0', 'left', 'normal'); yy += 26;
+      // 峠の三つの依頼：帰ると、鍛冶屋にだれの新しい道具が並ぶか（03 8章。力の中身は書かない。v0.4）
+      if (r.smith && state !== 'done') { txt('帰ると', dx, yy, 16, '#ffe08a'); txt('鍛冶屋に、' + S.HERO[r.smith].name + 'の新しい道具', dx + 60, yy, 16, '#bfe0ff', 'left', 'normal'); yy += 26; }
+      yy += 4;
       // 編成の記録（いまの仲間で組める二人を全部）
       if (state === 'done' || !r.fixed) {
         txt('攻略した編成', dx, yy, 16, '#ffe08a');
@@ -825,6 +835,7 @@
     if (r.sackBonus) row('守った米俵のお礼', '銀貨 ' + Math.round(r.sackBonus * c));
     if (r.merit) row('功績', '+' + r.merit, '#e8c860');
     for (const it of r.items) row('手に入れた', D.ITEM[it] || it, '#bfe0ff');
+    for (const cm of r.charms || []) row('お守り（だれと行く？で持たせる）', (D.CHARMS[cm] || {}).name || cm, '#ffe6a0');   // 地図の宝箱のお守り（v0.4）
     if (r.trophy) row('ギルドの飾り棚に', D.TROPHY[r.trophy].name, '#ffd0a0');
     // 腕だめしの印（とれた印の名を一つずつ）
     (r.stamps || []).forEach((s, k) => {
@@ -878,6 +889,8 @@
     let y = 290;
     if (r.newReqs.length) { txt('依頼板に、新しい依頼が ' + r.newReqs.length + ' 件', 640, y, 22, '#ffe08a', 'center'); y += 34; for (const id of r.newReqs) { txt('・' + D.req(id).title + '（' + D.req(id).kind + '）', 640, y, 18, '#e8e0f8', 'center', 'normal'); y += 28; } }
     if (r.shopNew.length) { y += 6; txt('鍛冶屋に新しい品：' + r.shopNew.map(id => D.SHOP.find(s => s.id === id).name).join('・'), 640, y, 17, '#bfe0ff', 'center', 'normal'); y += 30; }
+    // 峠の三つの依頼のうち二つめ：次の依頼の予告の札（v0.4。m12 は準備中）
+    if (r.teaser && D.TEASER3) { txt('依頼板に、次の依頼の予告「' + D.TEASER3.title + '」（準備中）', 640, y, 17, '#d8d0f0', 'center', 'normal'); y += 30; }
     if (H.newsT > 0.5) button('newsnext', 'わかった', 560, 450, 160, 44, nextStep, { pulse: true });
   }
   function drawMenu() {

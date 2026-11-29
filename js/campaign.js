@@ -150,8 +150,9 @@
   function complete(p, reqId, st) {
     const r = D.req(reqId);
     const first = !p.done[reqId];
-    const out = { req: r, first, coins: 0, merit: 0, found: st.coins || 0, items: [], trophy: null, rankUp: null, joined: [], newReqs: [], shopNew: [], sackBonus: 0, chapter: false, stamps: [], ledgerNew: [], stampTotal: 0 };
+    const out = { req: r, first, coins: 0, merit: 0, found: st.coins || 0, items: [], charms: [], trophy: null, rankUp: null, joined: [], newReqs: [], shopNew: [], sackBonus: 0, chapter: false, stamps: [], ledgerNew: [], stampTotal: 0, party: st.party.slice(1) };
     const before = board(p).filter(x => x.state === 'open').map(x => x.r.id);
+    const trio0 = D.trioDone ? D.trioDone(p) : 0;   // 峠の三つの依頼の済んだ数（v0.4。二つめで次の依頼の予告）
     const shopBefore = D.SHOP.filter(s => s.when(p)).map(s => s.id);
     const rank0 = rankIndex(p.merit);
     // 腕だめしの印（帰ったときに判定する。初回の二人は、ここで決まる前の値で比べる）
@@ -170,7 +171,12 @@
     p.coins += out.coins + out.found + out.sackBonus;
     p.merit += out.merit;
     if (first && r.reward.item) { p.items.push(r.reward.item); p.up[r.reward.item] = true; out.items.push(r.reward.item); }
-    for (const it of st.items || []) if (!p.items.includes(it)) { p.items.push(it); out.items.push(it); }
+    for (const it of st.items || []) {
+      // 地図の宝箱のお守り（毛皮の襟巻。v0.4）は、お守りとして持ち帰る
+      const cm = D.ITEM_CHARM && D.ITEM_CHARM[it];
+      if (cm) { if (!p.charms.includes(cm)) { p.charms.push(cm); out.charms = (out.charms || []).concat([cm]); } continue; }
+      if (!p.items.includes(it)) { p.items.push(it); out.items.push(it); }
+    }
     // 地図の宝箱で手に入れた道具（引き鉤など。v0.3）は、ギルドへ持ち帰る
     for (const k in st.up || {}) if (st.up[k] && !p.up[k]) p.up[k] = true;
     if (first && r.trophy && !p.trophies.includes(r.trophy)) { p.trophies.push(r.trophy); out.trophy = r.trophy; }
@@ -205,6 +211,7 @@
     if (rank1 > rank0) out.rankUp = { from: D.RANKS[rank0], to: D.RANKS[rank1] };
     out.newReqs = board(p).filter(x => x.state === 'open' && !before.includes(x.r.id)).map(x => x.r.id);
     out.shopNew = D.SHOP.filter(s => s.when(p) && !shopBefore.includes(s.id)).map(s => s.id);
+    out.teaser = !!D.trioDone && trio0 < 2 && D.trioDone(p) >= 2;
     if (first && r.final) { p.chapterDone = true; out.chapter = true; }
     return out;
   }
@@ -267,7 +274,8 @@
       const can = c.list.filter(d => d.by.some(x => v.has(x)));
       out.have = can.length; out.need = c.need;
       if (can.length < c.need) {
-        const miss = c.list.filter(d => !can.includes(d)).map(d => d.name + '（' + d.by.filter(x => x !== 'shoot' && x !== 'rope' && x !== 'pull').map(x => VERB_NAME[x]).join('・') + '）');
+        // リコの手だけで動かす装置（的・レバー）は、かっこの中が空になるので「リコの弓・引き鉤」と書く（v0.4）
+        const miss = c.list.filter(d => !can.includes(d)).map(d => { const v = d.by.filter(x => x !== 'shoot' && x !== 'rope' && x !== 'pull').map(x => VERB_NAME[x]).join('・'); return d.name + '（' + (v || (d.by.includes('pull') ? 'リコの引き鉤' : 'リコの弓')) + '）'; });
         Object.assign(out, { ok: false, why: 'この二人で動かせる装置は ' + can.length + ' つ（' + c.need + ' つ要る）。動かせない装置：' + miss.join('・') });
       }
       return out;

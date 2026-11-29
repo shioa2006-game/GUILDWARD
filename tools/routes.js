@@ -247,4 +247,100 @@ module.exports = {
     ];
     return { GS: main, GT: main, ST: main };
   })(),
+  // ---------- 第二章　峠の三つの依頼（v0.4） ----------
+  // m9 氷の湖の漁師小屋：すき間①(3,8) ②(3,6)＝流れの速い水 ③(7,8) ④(10,6) ⑤(10,4)＝流れの速い水。水霊・粘体との戦いはボット
+  // とばす条件 dry:x,y ＝その升は、もう水ではない（埋まった・凍った）。氷の上 (3,9)・(7,9) は水霊の起きる距離の内なので、
+  // 押そうとすると戦いになり、押しは取りやめになる（m7 と同じ）。同じ手を、戦いのあとにもう一度書いておく
+  m9: (() => {
+    const W = (k, ref, dir, d) => d ? ['nagi', { k: 'waft', ref, dir, d }] : ['nagi', { k: 'waft', ref, dir }];
+    const after = [
+      ['riko', { k: 'move', x: 3, y: 5 }],            // 島A → ゴヘイが歩いて帰る
+      ['riko', { k: 'move', x: 2, y: 4 }],            // 銀貨60
+    ];
+    const islandB = [
+      ['riko', { k: 'move', x: 10, y: 4 }],           // 島Bへ → 粘体（戦い）
+      ['riko', { k: 'move', x: 10, y: 3 }, 'found:fb'],
+      ['riko', { k: 'move', x: 10, y: 2 }],           // 毛皮の襟巻（ミツを見つけて、ミツが歩いて帰る）
+      ['riko', { k: 'move', x: 11, y: 3 }, 'found:fb'],
+    ];
+    // ガルド：押すだけで五つとも（6章の表）。とばす条件は物の位置で（戦いで押しが取りやめになっても、同じ手を続けられる）
+    const G = (o, dir, skip) => ['gard', { k: 'push', ref: { o }, dir }, skip];
+    const gard = [
+      G('c1', 3, 'oyle:c1:10'), G('c1', 3, 'dry:3,8'), G('c1', 3, 'dry:3,8'),
+      G('c2', 2, 'oxle:c2:3'), G('c2', 2, 'oxle:c2:3'), G('c2', 2, 'oxle:c2:3'),
+      G('c2', 3, 'oyle:c2:8'), G('c2', 3, 'oyle:c2:8'), G('c2', 3, 'oyle:c2:8'),
+      G('c2', 3, 'dry:3,6'), G('c2', 3, 'dry:3,6'),        // 氷 (3,9) から（水霊が起きる。戦いのあとで、もう一度）
+    ].concat(after, [
+      G('c3', 3, 'oyle:c3:10'), G('c3', 3, 'dry:7,8'), G('c3', 3, 'dry:7,8'),
+      G('sb2', 2, 'dry:10,6'), G('sb2', 2, 'dry:10,6'),
+      G('sb1', 2, 'dry:10,4'), G('sb1', 2, 'dry:10,4'),
+    ], islandB);
+    // トビ：木箱の南の升で発破（二回で、氷をすべって沈む）。土手の雪玉は (14,6)・(14,4) の発破。
+    // 木箱 c2 の東 (6,11) で発破すると、となりの c3 も東へ飛ぶので、c3 を先に沈める
+    const T = (x, y, skip) => ['tobi', { k: 'blast', x, y }, skip];
+    const tobi = [
+      T(7, 12, 'oyle:c3:10'), T(7, 12, 'oyle:c3:10'), T(7, 11, 'dry:7,8'), T(7, 11, 'dry:7,8'),
+      T(3, 12, 'oyle:c1:10'), T(3, 12, 'oyle:c1:10'), T(3, 11, 'dry:3,8'), T(3, 11, 'dry:3,8'),
+      T(6, 11, 'oxle:c2:4'), T(6, 11, 'oxle:c2:4'), T(5, 11, 'oxle:c2:3'), T(5, 11, 'oxle:c2:3'),
+      T(3, 12, 'oyle:c2:10'), T(3, 12, 'oyle:c2:10'), T(3, 11, 'oyle:c2:8'), T(3, 11, 'oyle:c2:8'),
+      T(3, 9, 'dry:3,6'), T(3, 9, 'dry:3,6'),
+    ].concat(after, [
+      ['tobi', { k: 'move', x: 14, y: 10 }, 'dry:10,6'], T(14, 6, 'dry:10,6'), T(14, 6, 'dry:10,6'),
+      ['tobi', { k: 'move', x: 14, y: 8 }, 'dry:10,4'], T(14, 4, 'dry:10,4'), T(14, 4, 'dry:10,4'),
+    ], islandB);
+    // ナギ：2升であおぐ（大うちわを持っていても、2升に切りかえて同じ手順。d: 2）
+    const nagi = (d) => [
+      W(0, { o: 'c1' }, 3, d).concat(['dry:3,8']), W(0, { o: 'c1' }, 3, d).concat(['dry:3,8']),   // (3,12) から北へ：氷 (3,9) に下りて (3,8) に沈む
+      W(0, { o: 'c2' }, 2, d).concat(['ox:c2:3']), W(0, { o: 'c2' }, 3, d).concat(['oyle:c2:8']),   // 西へ (3,11)、北へ → 飛び石 (3,8) の上で止まる
+      ['nagi', { k: 'move', x: 3, y: 9 }, 'dry:3,6'], ['nagi', { k: 'move', x: 3, y: 9 }, 'dry:3,6'],   // 氷の上へ（水霊が起きる）
+      W(0, { o: 'c2' }, 3, d).concat(['dry:3,6']), W(0, { o: 'c2' }, 3, d).concat(['dry:3,6']),   // 2升先は (3,6)。そのまま沈む
+    ].concat(after, [
+      W(0, { o: 'c3' }, 3, d).concat(['dry:7,8']), W(0, { o: 'c3' }, 3, d).concat(['dry:7,8']),
+      W(0, { o: 'sb2' }, 2, d).concat(['dry:10,6']), W(0, { o: 'sb2' }, 2, d).concat(['dry:10,6']),
+      W(0, { o: 'sb1' }, 2, d).concat(['dry:10,4']), W(0, { o: 'sb1' }, 2, d).concat(['dry:10,4']),
+    ], islandB);
+    // セナ：凍る三つ（①③④）は凍らせる。①を凍らせておけば、岸から動かした木箱が②まですべる。⑤は土手の雪玉
+    const sena = (mover) => [
+      ['sena', { k: 'freeze', x: 3, y: 8 }, 'dry:3,8'], ['sena', { k: 'freeze', x: 3, y: 8 }, 'dry:3,8'],
+    ].concat(mover.c1, after, [
+      ['sena', { k: 'freeze', x: 7, y: 8 }, 'dry:7,8'], ['sena', { k: 'freeze', x: 7, y: 8 }, 'dry:7,8'],
+      ['sena', { k: 'freeze', x: 10, y: 6 }, 'dry:10,6'], ['sena', { k: 'freeze', x: 10, y: 6 }, 'dry:10,6'],
+    ], mover.sb1, islandB);
+    const GS = sena({ c1: [['gard', { k: 'push', ref: { o: 'c1' }, dir: 3 }, 'dry:3,6'], ['gard', { k: 'push', ref: { o: 'c1' }, dir: 3 }, 'dry:3,6']],
+      sb1: [['gard', { k: 'push', ref: { o: 'sb1' }, dir: 2 }, 'dry:10,4'], ['gard', { k: 'push', ref: { o: 'sb1' }, dir: 2 }, 'dry:10,4']] });
+    const ST = sena({ c1: [['tobi', { k: 'blast', x: 3, y: 12 }, 'dry:3,6'], ['tobi', { k: 'blast', x: 3, y: 11 }, 'dry:3,6']],
+      sb1: [['tobi', { k: 'move', x: 14, y: 8 }, 'dry:10,4'], ['tobi', { k: 'blast', x: 14, y: 4 }, 'dry:10,4'], ['tobi', { k: 'blast', x: 14, y: 4 }, 'dry:10,4']] });
+    const SN = sena({ c1: [W(0, { o: 'c1' }, 3, 2).concat(['dry:3,6']), W(0, { o: 'c1' }, 3, 2).concat(['dry:3,6'])],
+      sb1: [W(0, { o: 'sb1' }, 2, 2).concat(['dry:10,4']), W(0, { o: 'sb1' }, 2, 2).concat(['dry:10,4'])] });
+    return {
+      GS, GT: gard, ST, GN: gard, SN, TN: tobi,
+      // 同行の条件の確かめ方（04 6.2・09 段階4a）：ガルド・トビ・ナギのそれぞれが、その一人の手だけで五つとも埋める
+      'GT:tobi': tobi, 'GN:nagi': nagi(), 'TN:nagi': nagi(), 'GN:nagi:fan': nagi(2), 'TN:nagi:fan': nagi(2),
+    };
+  })(),
+  // m10 雪の坂の迎え撃ち：入るとすぐ戦い（ボットが戦う。転がす手もボットの候補に入る）
+  // ':none' は、転がす物をのぞいた地図（仕掛けを一つも使わなくても勝てるか。m10 の7章）
+  m10: { GS: [], GT: [], ST: [], GN: [], SN: [], TN: [], 'GS:none': [], 'GT:none': [], 'ST:none': [], 'GN:none': [], 'SN:none': [], 'TN:none': [] },
+  // m11 風穴の氷室：広間へ入ると戦い（ボット）。そのあと、二人の装置を一つずつ＋リコの二つで四つ
+  m11: (() => {
+    const fight = [['riko', { k: 'move', x: 7, y: 9 }]];          // 広間へ → 氷の岩人形・コウモリ・射手（ボット）
+    const riko = [['riko', { k: 'shoot', ref: { o: 'tg' } }, 'r1'], ['riko', { k: 'pull', ref: { o: 'lv' } }, 'r2']];
+    const sena = [['sena', { k: 'freeze', ref: { o: 'cr' } }, 'r3']];
+    const tobi = [['tobi', { k: 'blast', x: 2, y: 12 }, 'r4']];
+    // 壇の足場：木箱 c1 を北へ（(5,8) から2升で (5,5)、大うちわの3升では (5,4)）。戦いで c1 を使ってしまったら、
+    // 壇のすぐ下のつらら ic2 を射て、氷のかたまり (4,6) を足場にする（v0.4 の検証で足した別の手）
+    const step = [['riko', { k: 'shoot', ref: { o: 'ic2' } }, 'r5|reach:4,5|gone:ic2'], ['nagi', { k: 'move', x: 4, y: 5 }, 'r5'], ['nagi', { k: 'waft', ref: { o: 'cm' } }, 'r5']];
+    const nagi = [['nagi', { k: 'waft', ref: { o: 'c1' }, dir: 3 }, 'r5|reach:4,5|gone:c1']].concat(step);
+    const nagi2 = [['nagi', { k: 'waft', ref: { o: 'c1' }, dir: 3, d: 2 }, 'r5|reach:4,5|gone:c1']].concat(step);
+    // 東の坂 (11,10) の上で岩人形が倒れて氷のかたまりが残ったら、坂がふさがる。リコが引き鉤で北へ引けば、段の足場になる（v0.4）
+    const gardP = [['riko', { k: 'pull', ref: { o: '@11,10' }, dir: 3 }, 'r6|free:11,10'], ['gard', { k: 'push', ref: { o: 'bk' }, dir: 2 }, 'r6']];
+    const tobiP = [['tobi', { k: 'blast', x: 10, y: 12 }, 'r6']];
+    const end = [['riko', { k: 'move', x: 7, y: 1 }], ['riko', { k: 'move', x: 9, y: 2 }]];   // 二枚目の石板・銀貨70
+    const R = (...xs) => fight.concat(riko, ...xs, end);
+    return {
+      GS: R(sena, gardP), GT: R(tobi, gardP), GN: R(nagi, gardP),
+      ST: R(sena, tobi, tobiP), SN: R(sena, nagi), TN: R(tobi, nagi, tobiP),
+      'GN:fan': R(nagi2, gardP), 'SN:fan': R(sena, nagi), 'TN:fan': R(tobi, nagi, tobiP),
+    };
+  })(),
 };

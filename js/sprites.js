@@ -761,6 +761,12 @@
       hiba: { F: HIBA_F, B: HIBA_F, legs: 0 },
       wolf: { F: WOLF_F, B: WOLF_B, legs: 2 },
       turtle: { F: TURTLE_F, B: TURTLE_B, legs: 3, pal: { z: '#7a5a3a', Z: '#4a3422', g: '#6a9a3a', a: '#a8a060', A: '#6a6030', d: '#ff4a2a' } },
+      // 第二章（v0.4）：氷の岩人形（岩人形の絵を、青白い氷の体に）・鏡の湖の漁師の親子と女房・関所の番頭
+      icegolem: { F: GOLEM_F, B: GOLEM_B, legs: 3, pal: { z: '#cfeefc', Z: '#7ab4d8', f: '#ffffff', F: '#8ae0ff' } },
+      fisher: { F: HANS_F, B: HANS_F, legs: 3, pal: { '$': '#2e4a6a', g: '#c8b890', v: '#7a5a3a' } },
+      mitsu: { F: KID_F, B: KID_F, legs: 2, pal: { r: '#2e4a6a', h: '#2a1e1a', u: '#d89040', v: '#5a4a3a' } },
+      otane: { F: TURU_F, B: TURU_F, legs: 0, pal: { R: '#4a3a5a', r: '#7a5a8a', '%': '#3a2a2a', V: '#5a6a8a', '0': '#e0d8c8' } },
+      hanzo: { F: TONBO_F, B: TONBO_F, legs: 3, pal: { '5': '#3a4a5a', c: '#8a7a5a', m: '#c8c0b0' } },
     };
     for (const k in defs) {
       const d = defs[k];

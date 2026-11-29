@@ -16,16 +16,22 @@ const policy = args[1] || 'greedy';
 const verbose = process.argv.includes('-v');
 let allOk = true;
 // 依頼ごとの持ち物（その依頼を受けるころに必ず持っている物だけ）
-const UP = { m1: {}, m2: {}, m3: { rope2: true }, m4: { rope2: true }, m5: { rope2: true }, m6: { rope2: true }, m7: { rope2: true }, m8: { rope2: true, hook: true } };
-const HPB = { m1: 0, m2: 0, m3: 1, m4: 1, m5: 1, m6: 2, m7: 3, m8: 3 };
+const UP = { m1: {}, m2: {}, m3: { rope2: true }, m4: { rope2: true }, m5: { rope2: true }, m6: { rope2: true }, m7: { rope2: true }, m8: { rope2: true, hook: true },
+  m9: { rope2: true, hook: true }, m10: { rope2: true, hook: true }, m11: { rope2: true, hook: true } };   // v0.4：峠の三つの依頼（m8 のあと。★5）
+const HPB = { m1: 0, m2: 0, m3: 1, m4: 1, m5: 1, m6: 2, m7: 3, m8: 3, m9: 4, m10: 4, m11: 4 };
 const extra = process.argv.find(a => a.startsWith('--up='));
+// 受ける場所（v0.4）：ボットがその範囲の外へ出ない方針。m10 は関所の段の上（y≦4。石なので足が重くならず、敵は幅1の出口から上がってくる）
+const HOLD = { m10: Object.assign((x, y) => y <= 4, { label: '関所の段の上' }) };
 // --full：店の品を全部買って、第二章まで進めた持ち物で通す（買った道具で、前の手が使えなくならないか。v0.3.3）
 const FULL = process.argv.includes('--full');
 // --calm：敵を消して、探索の道すじだけを見る（ボットの戦いで物の位置がずれるのを、道すじの確かめから切りはなす。v0.3.3）
 const CALM = process.argv.includes('--calm');
-const ALL_UP = { bow: true, rope2: true, staff: true, gauntlet: true, bigbomb: true, hook: true, fan: true };
+// v0.4：二段目の道具（霜降りの杖・熊の籠手・置き発破）も。買っても、前の手が使えなくならないか（03 4.1）
+const ALL_UP = { bow: true, rope2: true, staff: true, gauntlet: true, bigbomb: true, hook: true, fan: true, staff2: true, gauntlet2: true, setbomb: true };
 // 手順をとばす条件：フラグの名前か、'ice:x,y'（その升がもう凍っている）
-const skipped = (st, c) => c.startsWith('at:') ? (() => { const [, id, xy] = c.split(':'); const [x, y] = xy.split(',').map(Number); const u = S.unitById(st, id); return !!u && u.x === x && u.y === y; })() : c.startsWith('yle:') ? (() => { const [, id, y] = c.split(':'); const u = S.unitById(st, id); return !!u && u.y <= +y; })() : c.startsWith('down:') ? !!(S.objById(st, c.slice(5)) || {}).down : c.startsWith('gone:') ? (() => { const o = S.objById(st, c.slice(5)); return !o || o.gone; })() : c.startsWith('ice:') ? (() => { const [x, y] = c.slice(4).split(',').map(Number); return st.t[S.idx(st, x, y)] === 'i'; })() : !!st.flags[c];
+// 手順をとばす条件（tools/skip.js。compare.js と共通）
+const SKIP = require(path.join(__dirname, 'skip.js'));
+const skipped = (st, c) => SKIP.skipped(S, st, c);
 for (const id of Object.keys(ROUTES)) {
   if (only && only !== id) continue;
   const def = D.MAPS[id];
@@ -36,12 +42,14 @@ for (const id of Object.keys(ROUTES)) {
     // 依頼1〜3のガルド＋セナ以外は受けなおし（長い鉤縄を持っている）。ナギ入りの編成は、第二章のあとの受けなおし（長い鉤縄・引き鉤）
     const pair = pk.split(':')[0], replay = ['m1', 'm2', 'm3'].includes(id) && pair !== 'GS';
     if (replay) up.rope2 = true;
-    const nagi = pair.includes('N') && !['m7', 'm8'].includes(id);
+    const nagi = pair.includes('N') && !['m7', 'm8', 'm9', 'm10', 'm11'].includes(id);
     if (nagi) Object.assign(up, { rope2: true, hook: true });
-    if (pk.endsWith(':fan')) up.fan = true;                       // 大うちわがあるときの別の手
+    if (pk.includes(':fan')) up.fan = true;                       // 大うちわがあるときの別の手
     if (FULL) Object.assign(up, ALL_UP);                           // --full：店の品を全部買った持ち物（v0.3 の人に近い）
     const party = PARTY[pair];   // 'GS:alt' のような別の手も、頭の二文字で編成を決める
-    const st = S.create(def, { party, up, hpb: nagi ? 4 : HPB[id] });
+    // ':none'（v0.4。m10）：転がす物（雪玉・大岩・木箱）をのぞいた地図で、仕掛けなしでも勝てるかを見る
+    const def1 = pk.endsWith(':none') ? Object.assign({}, def, { objs: def.objs.filter(o => !['snowball', 'boulder', 'crate'].includes(o.k)) }) : def;
+    const st = S.create(def1, { party, up, hpb: nagi ? 4 : HPB[id] });
     if (CALM) { if (!ROUTES[id][pk].length) { console.log('―  ' + id + ' ' + def.name + ' ' + pk + '（戦いだけの依頼。--calm では見ない）'); continue; } for (const e of S.enemies(st)) { e.ko = true; e.gone = true; } st.waves = []; }
     else if (def.startFight) S.startCombat(st, def.startFight, []);
     const log = [];
@@ -71,14 +79,29 @@ for (const id of Object.keys(ROUTES)) {
         log.push('（大岩の想定手順）' + (r5.win ? 'win' : 'NG') + ' 大岩ひとつで最多' + r5.bestRoll + '体 米俵' + r5.sacks + ' 手番' + r5.turns + ' 受けた' + r5.taken);
         if (!(r5.win && r5.bestRoll >= 3)) ok = false;
       }
+      const st0 = S.clone(st);
       const r = BOT.fight(st, policy, 40, verbose);
       log.push('戦い:' + r.result + ' 手番' + r.turns + ' 受けた' + r.taken + ' 倒れた' + r.downs + (r.sacks !== null ? ' 米俵' + r.sacks : '') + ' [' + r.hp + ']');
-      return r.result === 'win';
+      if (r.result === 'win') return true;
+      // 勝てなかったら、敵へ近づかずに下がる方針（evade）で、同じ戦いの写しをもう一度（v0.4。m9 の水霊は、届かない所へ下がれば去る）
+      const st1 = S.clone(st0), re = BOT.fight(st1, 'evade', 40, verbose);
+      log.push('（下がる方針 evade で）戦い:' + re.result + ' 手番' + re.turns + ' 受けた' + re.taken + ' 倒れた' + re.downs + ' [' + re.hp + ']');
+      if (re.result === 'win') { for (const k of Object.keys(st)) delete st[k]; Object.assign(st, st1); return true; }
+      // 依頼ごとの「受ける場所」（m10：関所の段の上。仕様 6章・7章の「関所の段の上で受けて勝てる」）から出ない方針で、もう一度
+      if (!HOLD[id]) return false;
+      const st2 = S.clone(st0), rh = BOT.fight(st2, policy, 40, verbose, { zone: HOLD[id] });
+      log.push('（' + HOLD[id].label + 'で受ける方針で）戦い:' + rh.result + ' 手番' + rh.turns + ' 受けた' + rh.taken + ' 倒れた' + rh.downs + ' [' + rh.hp + ']');
+      if (rh.result !== 'win') return false;
+      for (const k of Object.keys(st)) delete st[k];
+      Object.assign(st, st2);
+      return true;
     };
     for (const step of ROUTES[id][pk]) {
       if (!fightNow()) { ok = false; break; }
-      const [hero, intent, skipIf] = step;
+      const [hero, intent0, skipIf] = step;
+      let intent = intent0;
       if (skipIf && skipped(st, skipIf)) { log.push('（' + skipIf + ' は済んでいる）'); continue; }
+      intent = SKIP.resolveRef(S, st, intent);   // 物の番号 '@x,y'（v0.4）
       let p = S.plan(st, hero, intent);
       // 戦いのあとで、仲間が動かす物の上に立っていたら、となりへどかしてからもう一度（ボットの戦いのあとの位置のずれ。v0.3.3）
       if (!p.ok && /上にだれかが立っている/.test(p.why) && intent.ref && intent.ref.o) {

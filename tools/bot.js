@@ -3,6 +3,8 @@
 //   greedy … 出撃した仲間の順番を全部ためし、一人ずつ「その場でいちばん良くなる行動」を選ぶ。
 //            良さ＝敵の残り体力・数が減る／手番を終えたとき受ける見こみ（画面の赤い線と同じ計算）が減る／米俵が減らない。
 //   simple … 地形を考えない。いちばん多く直接ダメージを与える行動を選ぶ。受ける見こみも見ない。
+//   evade  … greedy と同じ選び方だが、敵へ近づこうとしない（「離れて」の項をなくし、受ける見こみを重く見る）。
+//            届かない所へ下がって、行き場のない敵が去るのを待つ手（m9 の水霊。v0.4）を、ルールだけで確かめるため。
 // どちらも、次の手番の敵の動きは画面の予告と同じ情報しか使わない（乱数はない）。
 'use strict';
 (function () {
@@ -17,12 +19,13 @@ function perms(a) {
   return out;
 }
 function enemyHp(st) { return S.liveEnemies(st).filter(e => e.active).reduce((s, e) => s + e.hp + (e.boss && !(e.flipped > 0) ? 4 : 0), 0); }
-function evalState(st) {
+function evalState(st, policy) {
   if (st.lost) return -100000;
   if (st.mode !== 'combat') return 100000 + S.heroes(st).reduce((s, h) => s + h.hp, 0);
   const live = S.liveEnemies(st).filter(e => e.active);
   let inc = 0; const per = {}; let steal = 0, raidNear = 0;
-  for (const it of S.intents(st)) {
+  const recI = S.intents(st);
+  for (const it of recI) {
     if (it.target) { inc += it.dmg; per[it.target] = (per[it.target] || 0) + it.dmg; for (const a of it.also || []) { inc += a.dmg; per[a.id] = (per[a.id] || 0) + a.dmg; } }
     if (it.steal) steal++;
   }
@@ -53,8 +56,15 @@ function evalState(st) {
     }
     for (const h of S.heroes(st)) if (!h.ko && h.k === 'riko' && h.z >= e.z + 2 && S.inRange(h.x, h.y, e.x, e.y, 5)) boss += 10;
   }
-  return boss - enemyHp(st) * 20 - live.length * 45 + hp * 6 - inc * 9 - koRisk * 70 + frozen * 6 + sacks * 400 - steal * 300 - raidNear * 3 - far * 0.6;
+  // 置き発破の予告（v0.4）：敵の手番の終わりに爆発して与える傷・倒す数も、良さに入れる
+  const bomb = recI.bomb || null;
+  const bombGain = bomb ? Object.keys(bomb.dmg).filter(id => { const u = S.unitById(st, id); return u && u.team === 'e'; }).reduce((s, id) => s + bomb.dmg[id], 0) * 12 + bomb.ko.length * 30 : 0;
+  if (policy === 'evade') return boss - enemyHp(st) * 20 - live.length * 45 + hp * 6 - inc * 16 - koRisk * 90 + frozen * 6 + bombGain;
+  return boss - enemyHp(st) * 20 - live.length * 45 + hp * 6 - inc * 9 - koRisk * 70 + frozen * 6 + sacks * 400 - steal * 300 - raidNear * 3 - far * 0.6 + bombGain;
 }
+// ZONE（v0.4）：仲間がこの範囲の外へ出る行動は選ばない（m10 の「関所の段の上で受ける」を確かめる。fight の opts.zone）
+let ZONE = null;
+function inZone(st) { return !ZONE || S.heroes(st).every(h => h.ko || ZONE(h.x, h.y)); }
 function candidates(st, hero) {
   const u = S.unitById(st, hero);
   if (!u || u.ko || u.acted) return [];
@@ -70,6 +80,14 @@ function candidates(st, hero) {
   }
   return out;
 }
+function rollsWithFew(st, c, p) {
+  const I = p.intent;
+  const moved = (S.ROLLERS || []).some(k => st.objs.some(o => !o.gone && o.k === k && (() => { const q = S.objById(c, o.id); return !q || q.gone || q.x !== o.x || q.y !== o.y; })()));
+  if (!moved) return false;
+  const killed = S.liveEnemies(st).length - S.liveEnemies(c).length;
+  void I;
+  return killed < 2;
+}
 function nearestEnemyDist(st, u) {
   let d = 1e9;
   for (const e of S.liveEnemies(st)) if (e.active) d = Math.min(d, Math.abs(e.x - u.x) + Math.abs(e.y - u.y));
@@ -78,17 +96,20 @@ function nearestEnemyDist(st, u) {
 function choose(st, hero, policy) {
   const cands = candidates(st, hero);
   let best = null, bs = -1e18;
-  const base = policy === 'simple' ? 0 : evalState(st);
+  const base = policy === 'simple' ? 0 : evalState(st, policy);
   for (const p of cands) {
     const c = S.clone(st);
     S.apply(c, p);
+    if (!inZone(c) && inZone(st)) continue;
+    // patient（v0.4。m10）：転がす物（雪玉・大岩）は、2体以上まとめて倒せるときだけ使う（敵が列に並ぶのを待つ、人の作戦に近い）
+    if (policy === 'patient' && rollsWithFew(st, c, p)) continue;
     let sc;
     if (policy === 'simple') {
       if (p.intent.k === 'rope' || (p.intent.k === 'push' && p.intent.ref.o) || (p.intent.k === 'freeze' && !p.intent.ref)) continue;
       const dealt = enemyHp(st) - enemyHp(c);
       const u = S.unitById(c, hero);
       sc = dealt * 100 - nearestEnemyDist(c, u) - p.cost * 0.01 + (c.mode !== 'combat' ? 1000 : 0);
-    } else sc = evalState(c) - p.cost * 0.01;
+    } else sc = evalState(c, policy) - p.cost * 0.01;
     if (sc > bs) { bs = sc; best = p; }
   }
   if (policy !== 'simple' && best && bs <= base) return null;
@@ -100,7 +121,7 @@ function order(st, policy) {
   for (const o of perms(ids)) {
     const c = S.clone(st);
     for (const h of o) { if (c.mode !== 'combat') break; const a = choose(c, h, policy); if (a) S.apply(c, a); }
-    const sc = evalState(c);
+    const sc = evalState(c, policy);
     if (!best || sc > best.sc) best = { sc, order: o };
     if (policy === 'simple') break;
   }
@@ -115,7 +136,11 @@ function playerPhase(st, policy) {
   }
   return acts;
 }
-function fight(st, policy, maxTurns, verbose) {
+function fight(st, policy, maxTurns, verbose, opts) {
+  ZONE = opts && opts.zone || null;
+  try { return fight0(st, policy, maxTurns, verbose); } finally { ZONE = null; }
+}
+function fight0(st, policy, maxTurns, verbose) {
   let turns = 0, taken = 0, downs = 0;
   const log = [];
   const ids = S.heroes(st).map(h => h.id);
@@ -132,7 +157,11 @@ function fight(st, policy, maxTurns, verbose) {
   return { result: st.lost ? 'lose' : st.mode !== 'combat' ? 'win' : 'timeout', turns: turns + 1, log, hp, taken, downs, sacks: st.raid ? st.raid.sacks : null };
 }
 // 一手番ぶんの「選んだ行動」の並び（ページ内で本物のクリックに置きかえる）
-function planPhase(st, policy) {
+function planPhase(st, policy, opts) {
+  ZONE = opts && opts.zone || null;
+  try { return planPhase0(st, policy); } finally { ZONE = null; }
+}
+function planPhase0(st, policy) {
   const c = S.clone(st);
   const out = [];
   for (const h of order(st, policy)) {

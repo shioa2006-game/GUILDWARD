@@ -725,6 +725,300 @@
   });
 
   // ======================================================================
+  // 依頼9　氷の湖の漁師小屋（救助・v0.4。湖のすき間に物を沈めて道をつくる）
+  // すき間：①(3,8) ②(3,6)＝流れの速い水 ③(7,8) ④(10,6) ⑤(10,4)＝流れの速い水（REVIEW_v0.3 の D7）
+  // ======================================================================
+  const m9Gap = (st, x, y) => { const t = st.t[y * st.W + x]; return t === 'w' || t === 'r'; };
+  const m9Fast = (st, x, y) => st.t[y * st.W + x] === 'r';
+  // 物が足りなくなったか（残ったすき間 ＞ 動かせる木箱・雪玉＋凍らせられる水）
+  const m9Short = (st) => {
+    const gaps = [[3, 8], [3, 6], [7, 8], [10, 6], [10, 4]].filter(([x, y]) => m9Gap(st, x, y));
+    if (!gaps.length) return false;
+    const sena = st.units.some(u => u.team === 'h' && u.k === 'sena' && !u.ko);
+    const freezable = sena ? gaps.filter(([x, y]) => !m9Fast(st, x, y)).length : 0;
+    const need = gaps.length - freezable;
+    const have = st.objs.filter(o => !o.gone && (o.k === 'crate' || o.k === 'snowball')).length;
+    return need > have;
+  };
+  const m9Mover = [{ need: 'push', text: '木箱を、島へ向かう氷の列へ押す' }, { need: 'waft', text: '木箱を氷の上へ、あおぐ。すべっていくで' }, { need: 'blast', text: '木箱の南で発破っす' }];
+  add({
+    id: 'm9', name: '氷の湖の漁師小屋', area: '北の峠・鏡の湖',
+    W: 15, H: 13,
+    hmap: [
+      '999999999999999',
+      '111111111111199',
+      '111111111122133',
+      '111111111122133',
+      '112211111111133',
+      '112211111111133',
+      '111111122111133',
+      '111111111111133',
+      '111111111111133',
+      '111111111111133',
+      '222222222222222',
+      '222222222222222',
+      '222222222222222',
+    ],
+    tmap: [
+      'xxxxxxxxxxxxxxx',
+      'wwwwwwwwwwwwwxx',
+      'wwwwwwwwwwggwff',
+      'wwwwwwwwwwggwff',
+      'wwggwwwwwwriiff',
+      'wwggwwwwwwiwwff',
+      'wwwrwwwggiwiiff',
+      'wwwiwwwiwwwwwff',
+      'wwwwwwwwwwwwwff',
+      'wwwiwwwiwwwwwff',
+      'nnndnnndnnnnnnn',
+      'nnnnnnnnnnnnnnn',
+      'nnnnnnnnnnnnnnn',
+    ],
+    objs: [
+      { id: 'c1', k: 'crate', x: 3, y: 11 },
+      { id: 'c2', k: 'crate', x: 5, y: 11 },
+      { id: 'c3', k: 'crate', x: 7, y: 11 },
+      { id: 'c4', k: 'crate', x: 1, y: 11 },                          // 予備（岸の西の端）
+      { id: 'sb1', k: 'snowball', x: 13, y: 4 },
+      { id: 'sb2', k: 'snowball', x: 13, y: 6 },
+      { id: 'chCoin', k: 'chest', x: 2, y: 4, coins: 60 },
+      { id: 'chCharm', k: 'chest', x: 10, y: 2, item: 'scarf', say: [['riko', 'あったかそうな襟巻だ。…雪の中でも、足が軽くなりそう'], ['narr', 'お守り「毛皮の襟巻」：持たせた人は、深い雪でも歩数がかさまない（「だれと行く？」で持たせる）']] },
+      { k: 'wagon', x: 12, y: 12 },
+      { k: 'deco', sub: 'house', x: 2, y: 5, h: 2 }, { k: 'deco', sub: 'snowtree', x: 0, y: 12, h: 3 },
+    ],
+    npcs: [
+      { id: 'fa', k: 'fisher', name: '漁師ゴヘイ', x: 3, y: 4, face: 1,
+        foundSay: [['self', '……助かった。せがれが、向こうの島に']], safeSay: [['self', '氷が、道になっとる…']] },
+      { id: 'fb', k: 'mitsu', name: '漁師の子ミツ', x: 11, y: 2, face: 1,
+        foundSay: [['self', 'あ、ギルドの人？ 父ちゃんは？']], safeSay: [['self', '父ちゃん！']] },
+    ],
+    start: [[9, 12, 3], [10, 12, 3], [9, 11, 3]],
+    enemies: [
+      { k: 'wisp', x: 5, y: 7, wake: 3 }, { k: 'wisp', x: 11, y: 8, wake: 3 }, { k: 'wisp', x: 6, y: 3, wake: 3 },
+      { k: 'slime', x: 10, y: 3, wake: 2, grp: 2 }, { k: 'slime', x: 11, y: 3, wake: 2, grp: 2 },
+    ],
+    objective: { k: 'rescue', to: [[11, 12], [11, 11], [12, 11], [10, 11], [11, 10], [12, 10], [13, 11]] },
+    goalText: (st, o) => o.done ? '二人とも岸へ帰った！' : '小島の二人を、荷馬車まで送りとどける（' + o.n + ' / 2人）',
+    enterSay: [
+      ['riko', '湖が、割れた鏡みたいだ…。おーい、ゴヘイさーん！'],
+      ['narr', '西の小島と、北東の小島。小屋のかげで、だれかが手を振っている'],
+    ],
+    trig: [
+      { id: 'shore', r: [0, 10, 8, 12], say: [['gard', '氷、水、氷、水…。木箱を押せば、氷をすべって、次の水で沈む'], ['riko', '氷の上って、物がすべるんだよね。…木箱、使えないかな', { ifNoHero: 'gard' }]] },
+      { id: 'bank', r: [13, 2, 14, 9], say: [['riko', '雪玉だ。ここから転がしたら、あの氷の列を…']] },
+    ],
+    sinkSay: [['riko', 'はまった！ 飛び石だ']],
+    iceRunSay: [['riko', 'セナの氷の上を、ずうっとすべっていった…！']],
+    stoneSay: [['riko', '飛び石の上で止まった。ここからもう一回、だね']],
+    // 流れの速い水を、はじめて指したとき（画面の main.js。一度だけ）
+    fastSay: [['sena', 'ここは流れがあって、凍りません。…物を沈めるしか、なさそうです'], ['riko', 'ここだけ、水が動いてる。氷の割れ目から、流れが出てるんだ', { ifNoHero: 'sena' }]],
+    fightSay: {
+      1: [['riko', '水の中に、何かいる！'], ['sena', '水霊です。水の中しか動けません。…いる升ごと凍らせれば'], ['riko', '矢は効くよ。岸から離れれば、追ってこられない', { ifNoHero: 'sena' }]],
+      2: [['fb', 'わー、来た！ そこのぶよぶよ、ずっと小屋の前にいるんだよ！'], ['sena', '粘体は、凍らせると氷のかたまりになります']],
+    },
+    winSay: { 2: [['fb', 'すごい！ …あ、父ちゃんは？']] },
+    hints: [
+      { show: m9Short, text: '木箱が足りない…。Z で戻すか、メニューの「はじめからやり直す」だね', mark: null },
+      // ①（島Aへの最初の水）。その編成の手で
+      { safe: 'fa', show: (st) => m9Gap(st, 3, 8), need: 'push', mark: 'c1', text: '木箱を、島へ向かう氷の列へ押す',
+        alt: [{ need: 'waft', mark: 'c1', text: '木箱を氷の上へ、あおぐ。すべっていくで' }, { need: 'blast', mark: [3, 12], text: '木箱の南で発破っす' }, { need: 'freeze', mark: [3, 8], text: '水の升を凍らせます' }],
+        also: [{ need: 'freeze', text: '手前の水なら、わたしが凍らせます' }] },
+      // ②（島のすぐ手前。流れがあって凍らない）
+      { safe: 'fa', show: (st) => m9Fast(st, 3, 6), mark: [3, 6], text: '島までの水が、あと一つ',
+        also: [{ need: 'freeze', text: 'そこは凍りません。木箱を、氷の上へ' }].concat(m9Mover) },
+      // ③（小島へ）
+      { safe: 'fb', show: (st) => m9Gap(st, 7, 8), need: 'push', mark: 'c3', text: '木箱を、小島へ向かう氷の列へ押す',
+        alt: [{ need: 'waft', mark: 'c3', text: '木箱を氷の上へ、あおぐ。小島へ向かう列や' }, { need: 'blast', mark: [7, 12], text: '木箱の南で発破っす。小島へ向かう列っす' }, { need: 'freeze', mark: [7, 8], text: '小島の手前の水を、凍らせます' }],
+        also: [{ need: 'freeze', text: '小島の手前の水なら、凍らせられます' }] },
+      // ④⑤（島Bへ。東の土手の雪玉）
+      { safe: 'fb', show: (st) => m9Gap(st, 10, 6), mark: 'sb2', text: '東の土手の雪玉が、あの氷の列を転がりそう',
+        also: [{ need: 'freeze', text: '小島の東の水は、凍らせられます' }] },
+      { safe: 'fb', show: (st) => m9Fast(st, 10, 4), mark: 'sb1', text: '東の土手の雪玉が、あの氷の列を転がりそう',
+        also: [{ need: 'freeze', text: '島の手前は流れがあって、凍りません。土手の上の雪玉を' }] },
+    ],
+    combatHint: [['sena', '水霊は、いる升を凍らせれば閉じこめられます'], ['riko', '水霊は水から出られない。岸から3升より離れれば、届かないよ'], ['tobi', '戦いの最中に木箱を吹っ飛ばすと、道のぶんが減るっす。気をつけるっす']],
+    bg: { top: '#33445f', mid: '#5c6f90', bot: '#1a2232', ridge: '#2c3a54', sky: true, snow: true },
+    music: 'snow',
+  });
+
+  // ======================================================================
+  // 依頼10　雪の坂の迎え撃ち（退治・三つの波。坂の上から雪玉と大岩を転がす。v0.4）
+  // 坂の上の三段（y=5〜7）は、幅1の谷すじが五本（x=2,5,7,9,12）。どの谷すじの真上にも、転がす物がある
+  // ======================================================================
+  add({
+    id: 'm10', name: '雪の坂の迎え撃ち', area: '北の峠・関所の坂', W: 15, H: 15, startFight: 1,
+    hmap: [
+      '999999999999999',
+      '966666666666669',
+      '966666666666669',
+      '966666666666669',
+      '966666666666669',
+      '995995959599599',
+      '995995959599599',
+      '994994949499499',
+      '944444444444449',
+      '933393333393339',
+      '933393333393339',
+      '922222222222229',
+      '922222222222229',
+      '922222222222229',
+      '922222222222229',
+    ],
+    tmap: [
+      'xxxxxxxxxxxxxxx',
+      'xfffffffffffffx',
+      'xffdfffffffdffx',
+      'xfffffffffffffx',
+      'xfffffffffffffx',
+      'xxnxxnxnxnxxnxx',
+      'xxnxxnxnxnxxnxx',
+      'xxnxxnxnxnxxnxx',
+      'xnnnnnnnnnnnnnx',
+      'xnnnxnnnnnxnnnx',
+      'xnnnxnnnnnxnnnx',
+      'xnnnnnndnnnnnnx',
+      'xnnnnnndddnnnnx'.slice(0, 15),
+      'xnnnnnndnnnnnnx',
+      'xnnnnnnnnnnnnnx',
+    ],
+    objs: [
+      { id: 'sbL', k: 'snowball', x: 2, y: 3 },
+      { id: 'sbC', k: 'snowball', x: 7, y: 3 },
+      { id: 'sbR', k: 'snowball', x: 12, y: 3 },
+      { id: 'bdL', k: 'boulder', x: 5, y: 3 },
+      { id: 'bdR', k: 'boulder', x: 9, y: 3 },
+      { id: 'c1', k: 'crate', x: 4, y: 2 },
+      { id: 'c2', k: 'crate', x: 10, y: 2 },
+      { k: 'deco', sub: 'house', x: 7, y: 1, h: 3 },
+    ],
+    start: [[7, 2, 1], [6, 2, 1], [8, 2, 1]],
+    enemies: [
+      { k: 'snowgob', x: 2, y: 13, wake: 99 }, { k: 'snowgob', x: 6, y: 13, wake: 99 }, { k: 'snowgob', x: 8, y: 12, wake: 99 }, { k: 'snowgob', x: 12, y: 13, wake: 99 },
+    ],
+    waves: [
+      { turn: 3, text: '第二波！', units: [{ k: 'wolf', x: 2, y: 14 }, { k: 'wolf', x: 7, y: 14 }, { k: 'wolf', x: 12, y: 14 }, { k: 'snowgob', x: 5, y: 13 }, { k: 'snowgob', x: 9, y: 13 }],
+        say: [['riko', '雪狼だ、速い！'], ['nagi', '上がりきる前に、やらんと']] },
+      { turn: 5, text: '最後の波！', units: [{ k: 'icegolem', x: 7, y: 14 }, { k: 'snowgob', x: 1, y: 13 }, { k: 'snowgob', x: 3, y: 13 }, { k: 'snowgob', x: 11, y: 13 }, { k: 'snowgob', x: 13, y: 13 }, { k: 'archer', x: 6, y: 14 }, { k: 'archer', x: 8, y: 14 }],
+        say: [['riko', 'でっかいのが来た…氷の岩人形！'], ['sena', 'あれは凍りません。もとから氷ですから'],
+          ['gard|tobi|nagi', { gard: '大岩では止められる。育った雪玉をぶつけろ', tobi: '大岩じゃ止められるっす。育った雪玉をぶつけるっす！', nagi: '大きい雪玉やないと、効かへんよ' }]] },
+    ],
+    objective: { k: 'kill' },
+    goalText: (st, o) => o.done ? '関所を守りきった！' : '坂をのぼってくる敵を、三つの波ともすべて倒す（のこり ' + o.left + '）',
+    enterSay: [
+      ['narr', '「来ました！ 坂の下に、明かりがいくつも…！」――関所の番頭ハンゾウ'],
+      ['riko', '谷すじは五本。どれも、上に転がす物がある'],
+      ['gard|tobi|nagi', { gard: '小さいうちに当てると、雪玉は止まるぞ。坂の中ほどより下にいるうちに放て', tobi: '小さいうちに当てると、雪玉は止まるっす。坂の中ほどより下にいるうちに放つっす', nagi: '小さいうちに当てたら、雪玉は止まってまう。坂の中ほどより下におるうちに放つんや' }],
+    ],
+    growSay: [['riko', '見て、雪玉が大きくなってる…！']],
+    rollSay: [['riko', 'やったー！ まとめて！'], ['gard', '…見事な転がりっぷりだ']],
+    stopSay: [['riko', 'あ、止められた。まだ小さかったんだ']],
+    winSay: { 1: [['riko', '守りきった！'], ['narr', '坂の上で、関所の者たちが手を振っている']] },
+    combatHint: [['riko', '赤い線を見て。みんな、ぼくらに近い谷すじへ集まってくるよ'], ['gard', '雪玉は、坂の中ほどから下の敵に当てろ。上のほうでは、まだ小さい'], ['tobi', '転がす物のうしろで発破っす'], ['nagi', '雪玉は、うちがあおいでも転がる'], ['riko', '上がってきた敵のとなりの雪玉は、もう間に合わない。別の列を使おう']],
+    bg: { top: '#2c3858', mid: '#4e5c80', bot: '#161c2c', ridge: '#283450', sky: true, snow: true },
+    music: 'snow',
+  });
+
+  // ======================================================================
+  // 依頼11　風穴の氷室（遺跡調査：六つの装置のうち四つ。リコの装置が二つ、仲間ひとりにつき一つ。v0.4）
+  // ======================================================================
+  const m11Lit = (st) => !!st.flags.runesDone;
+  add({
+    id: 'm11', name: '風穴の氷室', area: '北の峠・風穴', W: 15, H: 15,
+    hmap: [
+      '999999999999999',
+      '999993333399999',
+      '999993333399999',
+      '999999939999999',
+      '933553333333.99',
+      '933553333333.33',
+      '333333333333.33',
+      '333333333333.33',
+      '333333333333.33',
+      '933333333333.99',
+      '933333333334999',
+      '933333333555999',
+      '933333333555999',
+      '933333333555999',
+      '933333333999999',
+    ],
+    tmap: [
+      'xxxxxxxxxxxxxxx',
+      'xxxxxmmmmmxxxxx',
+      'xxxxxmmmmmxxxxx',
+      'xxxxxxxmxxxxxxx',
+      'xkkmmkkkkkkk.xx',
+      'xkkmmkkkkkkk.kk',
+      'mwwkkkiiiiii.kk',
+      'mwwkkkiiiiii.kk',
+      'mwwkkkiiiiii.kk',
+      'xkkkkkkkkkkk.xx',
+      'xkkkkkkkkkkkxxx',
+      'xkkkkkkkkmmmxxx',
+      'xkkkkkkkkmmmxxx',
+      'xkkkkkkkkmmmxxx',
+      'xkkkkkkkkxxxxxx',
+    ],
+    objs: [
+      { id: 'gate', k: 'door', x: 7, y: 3, h: 4, lamps: ['r1', 'r2', 'r3', 'r4', 'r5', 'r6'] },
+      { id: 'chTab', k: 'chest', x: 7, y: 1, item: 'tablet2', say: [
+        ['sena', '二枚目…！ 文字の形が、風見の石板と同じです'], ['riko', '読める？', { ifHero: 'sena' }],
+        ['sena', '…「風の石が眠ると、番が目ざめる」。ここまでは同じ。つづきが…「石を眠らせる者あり。風を集め、持ち去る」'],
+        ['gard', '持ち去る、だと？', { ifHero: 'sena' }], ['sena', '大亀は、原因ではなかったんです。だれかが、石を眠らせた'],
+        ['riko', '二枚目の石板だ…！ 文字の形が、風見の石板と同じだ。持ち帰って、セナに読んでもらおう', { ifNoHero: 'sena' }]] },
+      { id: 'chCoin', k: 'chest', x: 9, y: 2, coins: 70, say: [['riko', '古い銀貨だ。氷室の番人の、忘れ物かな']] },
+      { id: 'tg', k: 'target', x: 11, y: 2, on: 'rune:r1', label: '的を射ぬいた。門の灯がひとつともった' },          // リコ：的（壁の高い所）
+      { id: 'lv', k: 'lever', x: 13, y: 6, on: 'rune:r2', label: 'レバーを引いた。門の灯がひとつともった' },           // リコ：レバー（谷の向こう。引き鉤で引く）
+      { id: 'cr', k: 'crystal', x: 0, y: 7, on: 'rune:r3', label: '水晶が凍りついて、門の灯がひとつともった' },        // セナ：霜の水晶
+      { id: 'sl', k: 'crack', x: 2, y: 12, h: 2, rubble: false, on: 'rune:r4', label: '封印石を砕いた。門の灯がひとつともった' },  // トビ：封印石
+      { id: 'cm', k: 'chime', x: 3, y: 4, on: 'rune:r5', label: '風鳴り石が鳴って、門の灯がひとつともった' },          // ナギ：風鳴り石（2段上の壇の上）
+      { id: 'pl', k: 'plate', x: 8, y: 12, need: 'block', on: 'rune:r6', label: '石のブロックが重さの床にのって、門の灯がひとつともった' },   // ガルド（押す）／トビ（発破）：重さの床
+      { id: 'bk', k: 'block', x: 9, y: 12 },
+      { id: 'c1', k: 'crate', x: 5, y: 7 },                           // 壇の足場にする木箱
+      { id: 'c2', k: 'crate', x: 2, y: 10 },
+      { id: 'an', k: 'anchor', x: 13, y: 5 },
+      { id: 'chCoin2', k: 'chest', x: 14, y: 8, coins: 60 },
+      { id: 'ic1', k: 'icicle', x: 8, y: 9 },
+      { id: 'ic2', k: 'icicle', x: 4, y: 6 },
+      { k: 'wagon', x: 4, y: 14 },
+      { k: 'torch', x: 6, y: 4, fz: 2 }, { k: 'torch', x: 8, y: 4, fz: 2 },
+    ],
+    start: [[7, 13, 3], [6, 13, 3], [8, 13, 3]],
+    enemies: [
+      { k: 'icegolem', x: 4, y: 9, wake: 4 }, { k: 'icegolem', x: 9, y: 5, wake: 4 },
+      { k: 'bat', x: 6, y: 5, wake: 4 }, { k: 'bat', x: 10, y: 9, wake: 4 }, { k: 'bat', x: 2, y: 10, wake: 4 },
+      { k: 'archer', x: 14, y: 7, wake: 6 },
+    ],
+    objective: { k: 'runes', need: 4, flags: ['r1', 'r2', 'r3', 'r4', 'r5', 'r6'], on: 'open:gate', item: 'tablet2',
+      doneSay: [['narr', '六つの灯のうち四つがともり、氷の門が音もなくひらいた']] },
+    goalText: (st, o) => o.done ? '二枚目の石板を手に入れた！' : st.flags.runesDone ? '門がひらいた。奥の石板を手に入れる' : '六つの装置のうち四つを動かし、門をひらく（' + o.n + ' / 4）',
+    enterSay: [
+      ['sena', 'ここが風穴…。風が止まっているのに、奥は凍ったままです'],
+      ['riko', '門の灯は六つ。ぼくの的と、レバーと…あとは、みんなのだね'],
+    ],
+    fightSay: { 1: [['riko', '氷でできた岩人形だ！'], ['sena', '…凍りません。もとから氷です'],
+      ['gard|tobi|nagi', { gard: '広間のまんなかは氷の床だ。その先は谷。…分かるな？', tobi: '氷の上なら、爆風で谷まですべるっす！', nagi: '動かせへんのやったら、上から物をぶつけたる' }]] },
+    winSay: { 1: [['riko', 'さあ、灯をともそう。四つでいいんだよね']] },
+    koSay: { 'icegolem:void': [['riko', 'すべっていった…！']] },
+    hints: [
+      { flag: 'r1', show: (st) => !m11Lit(st), need: 'shoot', mark: 'tg', text: '北の壁の高い所に的。ぼくが射れば、灯がともるかも' },
+      { flag: 'r2', show: (st) => !m11Lit(st), need: 'pull', mark: 'lv', text: '谷の向こうの棚にレバー。引き鉤なら、谷ごしに引けるよ（まっすぐ並ぶ升から）' },
+      { flag: 'r3', show: (st) => !m11Lit(st), need: 'freeze', mark: 'cr', text: '西の水の向こうに、霜の水晶。わたしが凍らせます' },
+      { flag: 'r4', show: (st) => !m11Lit(st), need: 'blast', mark: 'sl', text: '手前左の封印石。おいらの発破で砕けるっす' },
+      { flag: 'r5', show: (st) => !m11Lit(st), done: [4, 5], need: 'waft', o: 'c1', mark: 'c1', text: '壇の上へは、木箱を足場にせなあかん。木箱を、壇のすぐ下へ', wrong: '木箱を、壇のすぐ下（壇のとなりの升）へ。うまくいかんかったら Z で戻せる' },
+      { flag: 'r5', show: (st) => !m11Lit(st), need: 'waft', mark: 'cm', text: '壇にのぼって、石のとなりから、あおぐんよ' },
+      // 東の坂 (11,10) の上で氷の岩人形が倒れると、残った氷のかたまりが坂をふさぐ（v0.4 の検証で分かった。引き鉤で引けば、段の足場になる）
+      { flag: 'r6', show: (st) => !m11Lit(st) && !!st.units.find(u => u.k === 'gard' && !u.ko) && st.objs.some(o => !o.gone && o.x === 11 && o.y === 10 && o.k === 'iceblock'), need: 'pull', mark: [11, 10], text: '東の坂に、氷のかたまりがのっている。引き鉤で北へ引けば、どけられるよ' },
+      { flag: 'r6', show: (st) => !m11Lit(st), need: 'push', mark: 'bk', text: '段の上の石のブロックを、西へ押し落とせ。下の重さの床だ（段へは東の坂から）' },
+      { flag: 'r6', show: (st) => !m11Lit(st), need: 'blast', mark: [10, 12], text: 'ブロックの東（段の上）で発破っす。下の重さの床へ落ちるっす' },
+      { show: (st) => !m11Lit(st), mark: [7, 3], text: '四つ灯れば、門がひらくはず。動かせる装置を探そう' },
+      { item: 'tablet2', mark: 'chTab', text: '門がひらいた。奥の石板を取りに行こう' },
+    ],
+    combatHint: [['gard', '氷の人形が谷のとなりへ来たら、わしが押し落とす。おとりは任せろ'], ['tobi', '氷の床の上の敵は、西で発破すれば東の谷まですべるっす'], ['sena', '氷のかたまりを作ります。ナギさん、あれを当ててください'], ['nagi', '木箱も、つららも、上から当てたら効くで'], ['riko', 'つららの下へさそえば、ぼくが落とすよ']],
+    bg: { top: '#1c2a40', mid: '#2c3e5c', bot: '#0e1420', ridge: '#182436' },
+    music: 'cave',
+  });
+
+  // ======================================================================
   // ギルドの広間（拠点）
   // ======================================================================
   const HUB = {
@@ -776,7 +1070,9 @@
     { id: 'dora', k: 'dora', name: 'ドーラ', role: 'ギルドマスター', x: 1, y: 8, face: 0, when: () => true },
     { id: 'tonbo', k: 'tonbo', name: 'トンボ', role: '鍛冶屋', x: 11, y: 6, face: 2, when: () => true },
     { id: 'p_gard', k: 'gard', name: 'ガルド', x: 4, y: 5, face: 0, when: () => true, hero: 'gard' },
-    { id: 'p_sena', k: 'sena', name: 'セナ', x: 2, y: 3, face: 0, when: () => true, hero: 'sena' },
+    // 風穴の氷室のあとは、机で二枚の石板を並べている（v0.4。07 5章）
+    { id: 'p_sena', k: 'sena', name: 'セナ', x: 2, y: 3, face: 0, when: (p) => !p.done.m11, hero: 'sena' },
+    { id: 'p_sena2', k: 'sena', name: 'セナ', x: 3, y: 8, face: 2, when: (p) => !!p.done.m11, hero: 'sena' },
     { id: 'p_tobi', k: 'tobi', name: 'トビ', x: 7, y: 7, face: 0, when: (p) => p.roster.includes('tobi'), hero: 'tobi' },
     { id: 'hans', k: 'hans', name: 'ハンス', role: '畑の人', x: 6, y: 5, face: 2, when: (p) => !!p.done.m1 },
     { id: 'kid', k: 'kid', name: 'ペック', role: '町の子', x: 4, y: 2, face: 3, when: (p) => !!p.done.m2 },
@@ -787,11 +1083,19 @@
     { id: 'turu', k: 'turu', name: 'ツル', role: '峠の茶屋のおかみ', x: 2, y: 5, face: 3, when: (p) => !!p.done.m7 },
     { id: 'p_nagi', k: 'nagi', name: 'ナギ', x: 10, y: 4, face: 2, when: (p) => p.roster.includes('nagi'), hero: 'nagi' },
     { id: 'hiba', k: 'hiba', name: 'ヒバ', role: '風守りの里の長', x: 3, y: 7, face: 2, when: (p) => !!p.done.m8 },
+    // 第二章　峠の三つの依頼（v0.4。07 5章）
+    { id: 'gohei', k: 'fisher', name: 'ゴヘイ', role: '鏡の湖の漁師', x: 10, y: 8, face: 2, when: (p) => !!p.done.m9 },
+    { id: 'mitsu', k: 'mitsu', name: 'ミツ', role: '漁師の子', x: 11, y: 8, face: 2, when: (p) => !!p.done.m9 },
+    { id: 'hanzo', k: 'hanzo', name: 'ハンゾウ', role: '関所の番頭', x: 7, y: 2, face: 1, when: (p) => !!p.done.m10 },
+    { id: 'otane', k: 'otane', name: 'オタネ', role: '漁師の女房', x: 0, y: 0, face: 1, when: () => false },   // 帰還の場面で話すだけ（広間には来ない）
   ];
 
   // 会話（新しい順に条件を見る。first は一度だけの話）
   const TALK = {
     mimoza: [
+      // 第二章　峠の三つの依頼（v0.4）
+      { when: (p) => trioDone(p) >= 2, text: ['岩場のほうで、狼の遠ぼえと、人の笛の音がしたって知らせが来てるの', '残った峠の依頼も、いつでも受けられるわよ'] },
+      { when: (p) => p.done.m8, text: ['峠から、依頼が三つも届いてるわ。湖、関所、風穴。どれから行く？', 'どれを先にするかで、トンボさんの鍛冶場に並ぶ道具も変わるみたい'] },
       { when: (p) => p.done.m7, text: ['ツルさんのお茶、飲んだ？ 峠を越えてきた人みんなが、ほっとする味なんだって'] },
       { when: (p) => p.chapterDone && !p.done.m7, text: ['北の峠のふもとの茶屋から、依頼が届いてるわ。雪の土地よ。あったかくしていってね'] },
       { when: (p) => p.chapterDone, text: ['ふふ、第一章おしまい…なんてね。リコくんの依頼帳は、まだまだ白紙のページがいっぱいよ'] },
@@ -814,6 +1118,7 @@
       { when: () => true, text: ['よう、リコ。依頼でかせいだ銀貨で、仲間の道具を鍛えてやるぜ'] },
     ],
     gard: [
+      { when: (p) => p.up.gauntlet2, text: ['熊の籠手か。二つ並んだら、まとめて押せる', '…わしの若いころに、これがあればな'] },
       { when: (p) => p.chapterDone, text: ['いい依頼ばかりだった', '…ロウのやつ、便りもよこさんで。北の峠か'] },
       { when: (p) => p.roster.includes('nagi'), text: ['わしは飛ばせんのか。…そうか、重いか'] },
       { when: (p) => p.done.m6, text: ['大亀か。わしが若いころは、あんなのに出くわさなかったぞ'] },
@@ -823,6 +1128,9 @@
       { when: () => true, text: ['わしはガルド。重いものを動かすのが仕事だ。よろしくな、リコ'] },
     ],
     sena: [
+      // 風穴の氷室のあと：机で二枚の石板を並べて、読みあげる（07 5章）
+      { when: (p) => p.done.m11, text: ['二枚の石板を並べると…「風の石が眠ると、番が目ざめる」', 'そして二枚目には「石を眠らせる者あり。風を集め、持ち去る」', '読めない所は、まだ半分あります。…だれが、何のために'] },
+      { when: (p) => p.up.staff2, text: ['霜降りの杖なら、床を凍らせられます。段のふちまで氷の道を作れば、押した物はふちの外まで', '札の上のボタンで、水・敵／氷のかたまり／床を切りかえます'] },
       { when: (p) => p.chapterDone, text: ['石板には、まだ読めない文字がたくさん。…続きを、いっしょに読みに行きませんか'] },
       { when: (p) => p.done.m4, text: ['風見の石板…。この町の風見鶏も、昔の人の装置だったのかもしれません'] },
       { when: (p) => p.up.staff, text: ['氷晶の杖なら、乾いた床にも氷をつくれます。足場にも、壁にもなります'] },
@@ -830,6 +1138,7 @@
       { when: () => true, text: ['セナです。学院で、古い遺跡のことを調べています。…冒険は、まだ二回目です'] },
     ],
     tobi: [
+      { when: (p) => p.up.setbomb, text: ['置き発破は、敵が来る升に先に置いとくっす。敵が動き終えたら、ドーン！', '赤い線を見て、どこへ来るか読むのがコツっす'] },
       { when: (p) => p.chapterDone, text: ['ギルドって、毎日がお祭りっすね！ 次の依頼も、呼んでくださいっす'] },
       { when: (p) => p.roster.includes('nagi'), text: ['ナギさんのうちわで飛ぶって、こわくないんすか…？ おいらは遠慮したいっす'] },
       { when: (p) => p.up.bigbomb, text: ['大玉の発破、二マスまで吹っ飛ぶっす。…自分で言うのもなんすけど、すごいっす'] },
@@ -844,6 +1153,10 @@
       { when: () => true, text: ['うちのうちわは、軽い物も、敵も、仲間も、2升先へ運べる。2段上へも、谷の向こうへも', 'でも、重いもんと、うち自身は運べへん。…せやから、借りができてしまうんや'] },
     ],
     hiba: [{ when: () => true, text: ['風は、呼ぶものじゃ。待つものではない', 'ナギを、よろしくお頼み申します'] }],
+    // 第二章　峠の三つの依頼（v0.4）
+    gohei: [{ when: () => true, text: ['干し魚、棚に置かせてもらった。…湖の氷は、まだ変な割れ方をしとる', '風が止んでから、湖の水の動きがおかしいんじゃ'] }],
+    mitsu: [{ when: () => true, text: ['ねえねえ、氷の上をすべらせて道をつくったの、すごかった！', 'ぼくも大きくなったら、ギルドに入れる？'] }],
+    hanzo: [{ when: () => true, text: ['通行手形を、お届けにあがりました。これで峠は、いつでもお通りになれます', '雪小鬼の群れ、あれほどの数は初めてでございました'] }],
     hans: [{ when: () => true, text: ['畑はすっかり元どおりさ。お礼に、いちばんでっかいかぼちゃを持ってきたよ。棚に飾ってくれ'] }],
     kid: [
       { when: (p) => p.roster.includes('tobi'), text: ['トビ兄ちゃんの発破、見たい！ ドーンってやつ！'] },
@@ -936,9 +1249,48 @@
       say: { gard: '段をのぼる狼か。高い所にいても、気をぬくなよ', sena: '風鳴り石…。風見の遺跡の装置と、同じ作りでしょうか', tobi: 'う、うちわで人を飛ばすって…おいらは遠慮したいっす' },
       sayFirst: { tobi: '里の長の孫っすか。雪狼が出るなら、おいらがしっかりしないとっす' },
     },
+    // ---------- 第二章　峠の三つの依頼（v0.4。m8 のあと、好きな順に。二つ済ませると次の依頼の予告） ----------
+    {
+      id: 'm9', map: 'm9', title: '氷の湖の漁師小屋', kind: '救助', client: '漁師の女房オタネ', area: '北の峠・鏡の湖', stars: 2, chapter: 2,
+      // 力の条件（04 6.2・6.4）：物を動かす仲間が一人（押す・発破・あおぐ）。いまの仲間の六組は、どれも満たす
+      type: 'B', cond: { k: 'ability', any: ['push', 'blast', 'waft'], who: '物を動かせる仲間', text: '湖に道をつくれる、物を動かせる人を' },
+      smith: 'sena',   // 帰ると：鍛冶屋に、だれの新しい道具が並ぶか（03 8章。力の中身は書かない）
+      text: '鏡の湖のオタネです。風が止んでから、氷が変な割れ方をして…。うちの人と、せがれのミツが、小屋ごと小島に取り残されました。湖には水霊も出ます。どうか、二人を岸まで',
+      goal: '小島の二人を、荷馬車まで送りとどける', reward: { coins: 180, merit: 3 }, trophy: 'fish',
+      features: ['割れた氷の湖', '岸の木箱', '土手の雪玉', '水霊'], need: '氷の上へ押した物は、すべって水に沈み、飛び石になる',
+      unlock: (p) => !!p.done.m8,
+      say: { gard: '氷の上は、押した物が止まらん。…それを使うんだな', sena: '水なら、わたしが凍らせます。…流れのある所は、凍りませんけれど。水霊は、水ごと閉じこめられます', tobi: '雪玉なら、遠くからでも転がせるっす', nagi: 'うちなら、木箱を氷の上へ放りこめる。すべっていくで' },
+    },
+    {
+      id: 'm10', map: 'm10', title: '雪の坂の迎え撃ち', kind: '退治', client: '関所の番頭ハンゾウ', area: '北の峠・関所の坂', stars: 2, chapter: 2,
+      type: 'A',   // 自由編成（戦い）。仕掛けを使わなくても、どの組でも勝てる
+      smith: 'gard',
+      text: '関所の番頭、ハンゾウと申します。谷の雪小鬼が、今夜にも大群でのぼってきます。坂の上に雪玉と大岩を並べましたが、転がす人手がございません。どうか、お力を',
+      goal: '坂をのぼってくる敵を、三つの波ともすべて倒す', reward: { coins: 180, merit: 3 }, trophy: 'pass',
+      features: ['五本の谷すじ', '坂の上の雪玉と大岩', '大群'], need: '雪玉は、雪の上を転がるほど大きくなる。敵が並ぶのを待って放つ',
+      unlock: (p) => !!p.done.m8,
+      // セナのひとこと：設計の「ほかの列へ回ってきます」は、凍らせた先頭のうしろの敵の動きを確かめて決める（VERIFICATION_v0.4.md）
+      say: { gard: '転がす物が五つか。腕が鳴るわい', sena: '先頭を凍らせれば、その谷すじは通せんぼです。ほかの列へ回ってきます', tobi: 'うしろで発破すれば、離れた所からでも転がせるっす！', nagi: '雪玉なら、うちが坂へ放りこめる。大岩は…重いから無理や' },
+    },
+    {
+      id: 'm11', map: 'm11', title: '風穴の氷室', kind: '遺跡調査', client: '学院のユズリハ（手紙）', area: '北の峠・風穴', stars: 3, chapter: 2,
+      // 力の条件（装置の数。04 6.2・6.4）：その組が動かせる、異なる装置が四つ。リコの的・レバーに、仲間の装置を一つずつ
+      type: 'B', cond: { k: 'devices', need: 4, text: '門の灯を四つともせる二人を',
+        list: [{ name: '的', by: ['shoot'] }, { name: 'レバー', by: ['pull'] }, { name: '霜の水晶', by: ['freeze'] }, { name: '封印石', by: ['blast'] }, { name: '風鳴り石', by: ['waft'] }, { name: '重さの床', by: ['push', 'blast'] }] },
+      smith: 'tobi',
+      text: 'セナへ、そして風見鶏ギルドのみなさんへ。風見の石板には対になる一枚があり、北の峠の風穴の奥、氷室に納められていると古い記録にあります。門は六つの灯でひらくとのこと。どうか確かめてきてください。――学院　ユズリハ',
+      goal: '六つの装置のうち四つを動かし、奥の石板を手に入れる', reward: { coins: 180, merit: 3 }, trophy: 'tablet2',
+      features: ['的', 'レバー', '霜の水晶', '封印石', '風鳴り石', '重さの床', '氷の岩人形（凍らない）', '氷の床と谷'], need: 'リコの装置が二つ。同行する二人の装置が一つずつ。合わせて四つ',
+      unlock: (p) => !!p.done.m8,
+      say: { gard: '重さの床なら、石を押して落としてやれる。…氷の人形か。ふちへ寄せれば、わしが押し落とす', sena: '霜の水晶は、わたしが。…凍らない敵。わたしの氷は、床か、ぶつける物に使うことになりそうです', tobi: '封印石と、石のブロックもいけるっす。氷の上なら、爆風でどこまでもすべるっすよ', nagi: '風鳴り石があるんやて？ うちの出番やん。壇の上へは、木箱を足場にせなあかんな' },
+    },
   ];
-  // 第二章のつづき（v0.3 の時点では準備中。m8 のあとに、予告の札を出す）
+  const TRIO = ['m9', 'm10', 'm11'];   // 峠の三つの依頼（三つのうち二つで、次の依頼へ）
+  const trioDone = (p) => TRIO.filter(id => p.done && p.done[id]).length;
+  // 第二章のつづき（v0.3 では m8 のあとの予告。v0.4 からは m9〜m11 が貼られるので出さない）
   const TEASER2 = { id: 'ch2b', title: '峠の三つの依頼', kind: '第二章のつづき', client: '？？？', text: '湖・関所・風穴――峠のあちこちから、助けを求める便りが届きはじめた。灰色の狼の行方も、まだ分からない。（この依頼は、まだ準備中）' };
+  // 三つのうち二つを済ませたあとの予告（m12 は v0.5。07 3.2）
+  const TEASER3 = { id: 'ch2c', title: '灰色の狼の足あと', kind: '第二章のつづき', client: 'ギルドマスター・ドーラ', text: '北の峠の三段の岩場で、狼の遠ぼえと、呼び子の笛の音がしたという。北の峠へ向かったまま戻らない「灰色の狼」の手がかりかもしれない。（この依頼は、まだ準備中）' };
 
   // 第二章の予告（まだ受けられない）
   const TEASER = { id: 'ch2', title: '北の峠の風', kind: '第二章', client: '？？？', text: '「風が止んだ谷が、ほかにもある」――北の峠から届いた手紙。北の峠へ向かった「灰色の狼」も、まだ戻らない。（この依頼は、まだ準備中）' };
@@ -990,6 +1342,22 @@
       { id: 'm8b', kind: 'skill', name: '4手番で雪狼を', text: '雪狼との戦いを4手番以内に終える', live: 'now', test: (st) => !!st.stats.fightLen && st.stats.fightLen[1] !== undefined && st.stats.fightLen[1] <= 4 },
       pairStamp('m8c'),
     ],
+    // 第二章　峠の三つの依頼（v0.4）
+    m9: [
+      { id: 'm9a', kind: 'find', name: 'すべらせて沈める', text: '木箱か雪玉を、氷の上をすべらせて沈める（3回）', live: 'now', test: (st) => (st.stats.iceSink || 0) >= 3 },
+      { id: 'm9b', kind: 'skill', name: '水霊を三体とも', text: '水霊を3体とも倒す（逃がさない）', live: 'now', test: (st) => (st.stats.foeKo || []).filter(e => e.k === 'wisp').length >= 3 },   // 逃げた水霊は数えない（foeKo に入らない）
+      pairStamp('m9c'),
+    ],
+    m10: [
+      { id: 'm10a', kind: 'find', name: 'ひと転がりで4体', text: '雪玉か大岩ひとつで4体以上をなぎ倒す', live: 'now', test: (st) => (st.stats.bestRoll || 0) >= 4 },
+      { id: 'm10b', kind: 'skill', name: 'だれも倒れない', text: 'だれも倒れずに達成', live: 'end', test: (st) => !(st.stats.downs > 0) },
+      pairStamp('m10c'),
+    ],
+    m11: [
+      { id: 'm11a', kind: 'find', name: '灯を五つ以上', text: '門の灯を五つ以上ともす', live: 'now', test: (st) => ['r1', 'r2', 'r3', 'r4', 'r5', 'r6'].filter(f => st.flags[f]).length >= 5 },
+      { id: 'm11b', kind: 'skill', name: '岩人形を二体とも谷へ', text: '氷の岩人形を二体とも谷へ落とす', live: 'now', test: (st) => koCount(st, ['icegolem'], ['void']) >= 2 },
+      pairStamp('m11c'),
+    ],
   };
   const STAMP_KIND = { find: '発見', skill: '腕前', pair: '別の二人' };
 
@@ -1012,7 +1380,10 @@
     c_tag: { name: '身がわりの木札', text: '倒れる傷を、依頼ごとに一度だけ体力1でこらえる', from: 'ドーラの腕だめし帳（印3つ）' },
     c_tabi: { name: '韋駄天の足袋', text: '移動 +1', from: 'ドーラの腕だめし帳（印9つ）' },
     c_hawk: { name: '鷹の目の羽かざり', text: '射る・凍らせる・発破の届く距離 +1', from: 'トンボの鍛冶場（風守りの里のあと）' },
+    c_scarf: { name: '毛皮の襟巻', text: '深い雪でも歩数がかさまない', from: '氷の湖の漁師小屋（地図の宝箱）' },
   };
+  // 地図の宝箱で見つけるお守り（品の名 → お守り。v0.4）
+  const ITEM_CHARM = { scarf: 'c_scarf' };
 
   // ---------- 鍛冶屋の品 ----------
   const SHOP = [
@@ -1025,6 +1396,10 @@
     // 第二章（v0.3）
     { id: 'fan', who: 'nagi', name: '大うちわ', cost: 220, text: 'あおぐ距離を3升にできる（札の上のボタンで2升と切りかえられる）。幅2の谷を越えられる。3升先の水へ木箱を置ける', when: (p) => !!p.done.m8 },
     { id: 'c_hawk', kind: 'charm', name: '鷹の目の羽かざり', cost: 200, text: '射る・凍らせる・発破の届く距離 +1', when: (p) => !!p.done.m8 },
+    // 第二章（v0.4）：二段目の道具。一段目を持っていること（needs）。買っても、一段目でできたことはそのまま（03 4.1）
+    { id: 'staff2', who: 'sena', name: '霜降りの杖', cost: 340, needs: 'staff', text: '「床を凍らせる」：乾いた床 3×3 を氷の床にする（その上で押した物・敵は、止まらずにすべる）。札の上のボタンで、水・敵／氷のかたまり／床を切りかえる', when: (p) => !!p.done.m9 },
+    { id: 'gauntlet2', who: 'gard', name: '熊の籠手', cost: 340, needs: 'gauntlet', text: '「連ね押し」：押した先に物・敵がもう一つあれば、二つまとめて動かす。敵を押す傷 1→2', when: (p) => !!p.done.m10 },
+    { id: 'setbomb', who: 'tobi', name: '置き発破', cost: 340, needs: 'bigbomb', text: '「置く」：戦いの中で、発破を升に置く。敵の手番の終わりに爆発する（敵が来てから吹き飛ぶ）。札の上のボタンで、投げる／置くを切りかえる', when: (p) => !!p.done.m11 },
   ];
 
   // ギルドに飾るもの
@@ -1040,8 +1415,12 @@
     vane_g: { name: '金の風見鶏', from: '腕だめし帳（印30）' },
     teacup: { name: '茶屋の湯のみ', from: '峠の茶屋' },
     windmill: { name: '里の小さな風車', from: '風守りの里' },
+    // 第二章（v0.4）
+    fish: { name: '鏡の湖の干し魚', from: '氷の湖の漁師小屋' },
+    pass: { name: '関所の通行手形', from: '雪の坂の関所' },
+    tablet2: { name: '石板の二枚目（写し）', from: '風穴の氷室' },
   };
-  const ITEM = { rope2: '長い鉤縄', horn: '見張りの角笛', tablet: '風見の石板', hook: '引き鉤', kettle: '茶釜' };
+  const ITEM = { rope2: '長い鉤縄', horn: '見張りの角笛', tablet: '風見の石板', hook: '引き鉤', kettle: '茶釜', scarf: '毛皮の襟巻', tablet2: '二枚目の石板' };
 
   const RANKS = [
     { star: 1, name: '見習い', merit: 0 },
@@ -1079,16 +1458,33 @@
     m6: [['dora', 'よくやった。今夜は、ギルドじゅうでお祝いだ']],
     m7: [['turu', 'おお、茶釜！ 無事だったかい'], ['turu', 'その鉤は、うちの人のだよ。…あんたが持っておいき。道具は、使ってくれる人の手にあるのがいちばんさ'],
       ['turu', '上の風守りの里じゃ、風車が止まって粉がひけないそうだよ。里の子がひとりで、なんとかしようとしてるって'], ['mimoza', '里からの依頼、依頼板に貼っておいたわ']],
-    // 設計のミモザの「依頼が三つも届いてるわ」は、m9〜m11（v0.4）を貼るときに足す（VERIFICATION_v0.3.md）
+    // ミモザの「依頼が三つも届いてるわ」は、m9〜m11 を貼った v0.4 で戻した（m8 の仕様 9章）
     m8: [['hiba', '風車が回りました。里の者みな、礼を申しております'], ['hiba', 'ナギ。峠の上の風は、おまえが呼んでおいで。…このかたがたと一緒にな'],
-      ['nagi', '……うちも、ギルドに入れてもらえる？ 借り、まだ返してへんし'], ['dora', '風守りか。うちに足りなかった力だよ。今日から、うちの冒険者だ']],
+      ['nagi', '……うちも、ギルドに入れてもらえる？ 借り、まだ返してへんし'], ['dora', '風守りか。うちに足りなかった力だよ。今日から、うちの冒険者だ'],
+      ['mimoza', '峠から、依頼が三つも届いてるわ。湖、関所、風穴。どれから行く？']],
+    // 第二章　峠の三つの依頼（v0.4）。関数の形は (p, res) => 台詞の並び（res.party：同行した二人）
+    m9: (p, res) => [['otane', 'あんた…ミツ…！ ああ、よかった…'], ['mitsu', '氷の上をね、歩いて帰ってきたんだよ！'], ['otane', '干し魚しかありませんが、どうか棚に']]
+      .concat((res.party || []).includes('sena') ? [['sena', '氷の割れ方…風が止んだせいで、湖の水の動きが変わったのかもしれません']] : [])
+      .concat(trioSecond(p)),
+    m10: (p) => [['hanzo', 'おかげさまで、関所は無事でございます。通行手形を、お納めください。これで峠は、いつでもお通りになれます'],
+      ['dora', '転がして片づけたって？ ガルド、あんたの若いころみたいだね'], ['gard', '…わしは、もう少し上品に転がしたぞ']].concat(trioSecond(p)),
+    // セナが同行していなかったら、ここで石板を読む（地図の中ではリコの一行だけ。石板の中身は、どの編成でも一度は語られる。m11 の仕様 9章）
+    m11: (p, res) => ((res.party || []).includes('sena') ? [] : [
+      ['sena', '…読めます。「風の石が眠ると、番が目ざめる」。ここまでは同じ。つづきが…「石を眠らせる者あり。風を集め、持ち去る」'],
+      ['sena', '大亀は、原因ではなかったんです。だれかが、石を眠らせた']])
+      .concat([['sena', '石板は二枚になりました。読めない所は、まだ半分あります'],
+        // m12 のあと（残した一つとして受けた場合）の台詞は v0.5（07 5章）
+        p.done && p.done.m12 ? ['dora', '風を持ち去る者。…ロウの言っていたとおりだね'] : ['dora', '風を持ち去る者、ね。…ロウたちは、それを追っていたのかもしれないよ']])
+      .concat(trioSecond(p)),
   };
+  // 三つのうち二つめを済ませて帰ったとき（07 5章）。三つめ（残した一つ）では言わない
+  function trioSecond(p) { return trioDone(p) === 2 ? [['mimoza', '岩場のほうで、狼の遠ぼえと、人の笛の音がしたって知らせが来てるの']] : []; }
 
   // 加入の画面（トビは v0.1 の文、ナギは 04 3.5 の三行）
   const JOIN = {
     tobi: ['ひび割れた岩や封印石を、発破で砕く。がれきは足場になる', '敵や物のとなりで発破すると、上下左右のものが外へ吹き飛ぶ', '重くて押せない相手（岩人形など）も、爆風なら動かせる', 'これからは、依頼ごとに「だれと行く？」を選べる'],
     nagi: ['軽い物・敵・仲間を、2升先へ運ぶ', '2段上へも、谷の向こうへも', '重い物と、自分は運べない', 'これからは「だれと行く？」で、ナギも選べる'],
   };
-  root.D21 = { MAPS, HUB, PEOPLE, TALK, REQUESTS, TEASER, TEASER2, JOIN, SHOP, TROPHY, ITEM, RANKS, TEXT, PROLOGUE, EPILOGUE, RETURN_SAY, STAMPS, STAMP_KIND, LEDGER, CHARMS,
+  root.D21 = { MAPS, HUB, PEOPLE, TALK, REQUESTS, TEASER, TEASER2, TEASER3, TRIO, trioDone, ITEM_CHARM, JOIN, SHOP, TROPHY, ITEM, RANKS, TEXT, PROLOGUE, EPILOGUE, RETURN_SAY, STAMPS, STAMP_KIND, LEDGER, CHARMS,
     map: (id) => MAPS[id], req: (id) => REQUESTS.find(r => r.id === id), stamp: (id) => { for (const k in STAMPS) { const s = STAMPS[k].find(q => q.id === id); if (s) return Object.assign({ req: k }, s); } return null; } };
 })(typeof window !== 'undefined' ? window : globalThis);
