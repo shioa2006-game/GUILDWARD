@@ -1,0 +1,25 @@
+model,id,pk,g,policy,tag,ok,fightsOk,result,turns,acts,takenPct,taken,pool,downs,nFoes,nKilled,nAttacked,nNoAtk,enemyAttacks,maxAttackers,lethalTurns,kDirect,kTerrain,kGimmick,lightKilled,oneAct,oneDirect,multi,bestMulti,frozenKills,teamKills,frozenSkips,escortAtk,escortDmg,golems,left,ms,riko_kills,riko_dmg,riko_prevented,riko_preventedCtl,riko_moved,riko_carries,riko_taken,gard_kills,gard_dmg,gard_prevented,gard_preventedCtl,gard_moved,gard_carries,gard_taken,sena_kills,sena_dmg,sena_prevented,sena_preventedCtl,sena_moved,sena_carries,sena_taken,tobi_kills,tobi_dmg,tobi_prevented,tobi_preventedCtl,tobi_moved,tobi_carries,tobi_taken,nagi_kills,nagi_dmg,nagi_prevented,nagi_preventedCtl,nagi_moved,nagi_carries,nagi_taken
+R,m10,GS,G2,plan,direct,true,true,win,11,21,6,2,35,0,13,13,1,12,1,1,0,12,1,0,12,7,7,0,1,0,2,6,0,0,"arrowHigh",0,83422,9,39,7,0,0,0,0,2,7,0,0,0,0,2,2,8,6,6,0,0,0,,,,,,,,,,,,,,
+R,m10,GT,G2,plan,direct,true,true,win,9,17,33,12,36,0,13,13,3,10,6,2,2,12,1,0,12,6,5,1,2,0,4,0,0,0,"arrow",0,57477,7,31,3,0,0,0,8,2,2,4,0,0,0,0,,,,,,,,4,25,3,0,4,0,4,,,,,,,
+R,m10,ST,G2,plan,direct,true,true,win,9,20,19,6,31,0,13,13,3,10,3,1,0,11,2,0,12,6,6,1,2,4,6,0,0,0,"arrow",0,50540,7,31,4,0,0,0,4,,,,,,,,1,5,6,6,0,0,2,5,22,3,1,4,0,0,,,,,,,
+R,m10,GN,G2,plan,direct,true,true,win,13,19,46,16,35,0,13,13,5,8,7,1,0,11,2,0,12,8,8,0,1,0,1,0,0,0,"arrow",0,116905,10,44,7,0,0,0,6,3,13,0,0,0,0,10,,,,,,,,,,,,,,,0,0,0,0,0,2,0
+R,m10,SN,G2,plan,direct,true,true,win,12,26,50,15,30,0,13,13,5,8,7,1,2,11,2,0,12,7,7,0,1,2,5,4,0,0,"arrowHigh",0,108678,8,42,4,0,0,0,0,,,,,,,,3,9,10,6,0,0,7,,,,,,,,2,7,0,0,4,2,8
+R,m10,TN,G2,plan,direct,true,true,win,7,15,19,6,31,0,13,13,3,10,4,3,0,8,5,0,12,8,6,2,2,0,2,0,0,0,"void",0,63306,6,24,8,0,0,0,0,,,,,,,,,,,,,,,6,18,4,0,3,0,2,1,2,2,0,2,2,4
+R,m12,GS,G2,plan,direct,true,true,win,9,19,11,4,35,0,10,10,2,8,2,1,0,8,2,0,9,4,4,0,1,1,5,1,0,0,"arrowHigh",0,118288,5,33,3,0,0,0,4,2,8,2,0,2,0,0,3,5,12,4,0,0,0,,,,,,,,,,,,,,
+R,m12,GT,G2,plan,direct,true,true,win,7,16,6,2,36,0,10,10,1,9,1,1,0,7,3,0,9,4,2,1,2,0,4,0,0,0,"arrowHigh",0,104908,5,26,6,0,0,0,2,1,3,2,0,0,0,0,,,,,,,,4,22,10,0,3,0,0,,,,,,,
+R,m12,ST,G2,plan,direct,true,true,win,8,17,0,0,31,0,10,10,0,10,0,0,0,8,2,0,9,5,3,0,1,1,3,0,0,0,"arrowHigh",0,119661,5,28,3,0,0,0,0,,,,,,,,2,3,7,2,0,0,0,3,14,2,0,2,0,0,,,,,,,
+R,m12,GN,G2,plan,direct,true,true,win,10,16,57,20,35,1,10,7,6,3,9,2,2,4,3,0,7,3,1,0,1,0,1,0,0,0,"",0,125042,5,26,11,0,1,0,16,0,2,0,0,1,0,2,,,,,,,,,,,,,,,2,8,5,0,2,1,2
+R,m12,SN,G2,plan,direct,true,true,win,10,19,7,2,30,0,10,10,1,9,1,1,0,9,1,0,9,5,4,0,1,0,4,2,0,0,"arrowHigh",0,149771,7,38,12,0,0,0,0,,,,,,,,2,4,7,2,0,0,2,,,,,,,,1,4,2,0,1,2,0
+R,m12,TN,G2,plan,direct,true,true,win,7,15,6,2,31,0,10,10,1,9,1,1,0,8,2,0,9,5,3,1,2,0,2,0,0,0,"arrowHigh",0,151098,4,26,0,0,0,0,0,,,,,,,,,,,,,,,6,16,9,0,2,0,0,0,0,0,0,0,0,2
+R,m13,GS,G2,plan,direct,true,true,win,11,20,21,8,38,0,12,11,3,8,4,1,0,9,2,0,8,4,3,0,1,1,6,2,0,0,"push push arrow",0,78045,7,34,11,0,1,0,0,3,16,7,0,2,0,8,1,4,6,4,0,0,0,,,,,,,,,,,,,,
+R,m13,GS,G3,plan,direct,true,true,win,10,22,42,15,36,0,12,12,4,8,6,2,1,10,2,0,8,4,3,0,1,2,5,2,0,0,"arrow arrow push arrow",0,76331,8,36,8,0,1,0,4,3,21,3,0,3,0,11,1,5,10,7,0,0,0,,,,,,,,,,,,,,
+R,m13,GT,G2,plan,direct,true,true,win,8,17,15,6,39,0,12,11,2,9,3,1,0,4,7,0,8,6,2,0,1,0,3,0,0,0,"bump bump void",0,84332,4,22,4,0,1,0,4,2,10,5,0,1,0,0,,,,,,,,5,16,4,0,4,0,2,,,,,,,
+R,m13,GT,G3,plan,direct,true,true,win,8,17,22,8,37,0,12,11,1,10,4,1,0,4,7,0,8,6,2,0,1,0,4,0,0,0,"bump arrow void",0,80222,4,29,2,0,1,0,8,2,7,5,0,1,0,0,,,,,,,,5,16,6,0,5,0,0,,,,,,,
+R,m13,ST,G2,plan,direct,true,true,win,9,20,0,0,34,0,12,12,0,12,0,0,0,6,6,0,8,5,3,0,1,2,5,0,0,0,"arrow arrow fall void",0,87172,6,28,0,0,1,0,0,,,,,,,,1,3,6,4,0,0,0,5,26,0,0,6,0,0,,,,,,,
+R,m13,ST,G3,plan,direct,true,true,win,8,17,6,2,34,0,12,12,1,11,1,1,0,7,5,0,8,4,2,0,1,1,5,1,0,0,"blast arrow arrow void",0,73300,4,30,0,0,1,0,0,,,,,,,,1,3,6,4,0,0,0,7,25,0,0,3,0,2,,,,,,,
+R,m13,GN,G2,plan,direct,false,false,lose,14,18,105,40,38,3,12,9,5,5,17,2,4,7,2,0,8,4,3,0,1,0,3,0,0,0,"push",3,76788,6,20,9,0,2,0,12,3,27,9,3,6,0,16,,,,,,,,,,,,,,,0,0,0,0,0,1,12
+R,m13,GN,G3,plan,direct,true,true,win,11,22,78,28,36,0,12,11,5,6,14,3,6,10,1,0,8,5,4,0,1,0,3,0,0,0,"push arrow arrowHigh",0,76578,7,42,9,0,1,0,9,4,15,8,0,2,0,11,,,,,,,,,,,,,,,0,0,6,6,2,3,8
+R,m13,SN,G2,plan,direct,true,true,win,17,29,45,15,33,0,12,12,2,10,5,1,1,11,1,0,8,3,2,0,1,0,4,5,0,0,"arrowHigh arrow arrow arrowHigh",0,93837,11,56,11,0,1,0,6,,,,,,,,1,6,6,4,0,0,9,,,,,,,,0,0,3,3,0,6,0
+R,m13,SN,G3,plan,direct,false,false,lose,34,23,109,36,33,3,12,10,2,9,12,2,3,9,1,0,8,3,2,0,1,0,4,5,0,0,"arrowHigh arrowHigh",2,86139,9,42,10,0,1,0,12,,,,,,,,1,6,6,4,0,0,12,,,,,,,,0,0,0,0,0,6,12
+R,m13,TN,G2,plan,direct,true,true,win,8,18,32,11,34,0,12,12,3,9,5,2,0,7,5,0,8,6,2,0,1,0,4,0,0,0,"arrow arrow blast void",0,63843,5,25,0,0,1,0,4,,,,,,,,,,,,,,,7,27,5,0,3,0,4,0,0,0,0,0,2,3
+R,m13,TN,G3,plan,direct,true,true,win,8,16,24,8,34,0,12,11,3,8,4,2,0,6,5,0,8,6,2,0,1,0,2,0,0,0,"blast arrow void",0,57128,4,25,2,0,1,0,4,,,,,,,,,,,,,,,7,21,5,0,3,0,2,0,0,3,3,0,3,2
