@@ -1,13 +1,13 @@
-# GUILDWARD — v0.5 の保存データから、v0.6 へ続けられるかの確認（REVIEW_v0.5_UI_SPEC.md の U-13 の 13.2・U-1 の 1.5 の5）
+# GUILDWARD — v0.5 の保存データから、v0.7 へ続けられるかの確認（REVIEW_v0.5_UI_SPEC.md の U-13 の 13.2・U-1 の 1.5 の5）
 # （Playwright + Edge ヘッドレス。人の保存データには触れない：まっさらなブラウザの文脈だけを使う）
 # 使い方:
 #   git archive cb059e9 beyond2 | tar -x -C <作業用フォルダ>      … v0.5 のゲーム本体を取りだす（cb059e9 は v0.5。e4707e4 でも本体は同じ）
 #   python tools/migrate_v05_test.py --v05 <作業用フォルダ>/beyond2 [--shots DIR]
 # 手順（それぞれ別のまっさらな文脈で）：
-#   1. v0.5 で m12 の合図の戦いの途中を保存 → v0.6：タイトルは「つづきから（ギルド・…）」と地図の版の一行。ギルドの記録は同じ。m12 は受けなおせる
-#   2. v0.5 で m13 の二つの戦いの間を保存 → v0.6：同じ
-#   3. v0.5 で m10 の戦いの途中を保存 → v0.6：そのまま続く。字幕「保存から再開した…」が一度。そのあとの手は戻せる
-#   4. v0.5 でギルドにいるとき（m12・m13 を達成ずみ・印つき・m10 の印①を4体の条件で持っている）→ v0.6：記録と印がそのまま
+#   1. v0.5 で m12 の合図の戦いの途中を保存 → v0.7：タイトルは「つづきから（ギルド・…）」と地図の版の一行。ギルドの記録は同じ。m12 は受けなおせる
+#   2. v0.5 で m13 の二つの戦いの間を保存 → v0.7：同じ
+#   3. v0.5 で m10・m14 の途中を保存 → v0.7：ギルドで受け直す。地図の版が同じ m5 はその場面から続く。字幕「保存から再開した…」が一度。そのあとの手は戻せる
+#   4. v0.5 でギルドにいるとき（m12・m13 を達成ずみ・印つき・m10 の印①を4体の条件で持っている）→ v0.7：記録と印がそのまま
 import json, os, sys
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 from playwright.sync_api import sync_playwright
@@ -46,7 +46,7 @@ SNAP = '''(() => { const p = JSON.parse(localStorage.getItem('beyond2_guildward_
 
 
 def url(d, q=''):
-    return 'file:///' + os.path.join(d, 'index.html').replace('\\', '/') + q
+    return 'file:///' + os.path.join(os.path.abspath(d), 'index.html').replace('\\', '/') + q
 
 
 def main():
@@ -97,8 +97,8 @@ def main():
             print('  v0.5 の記録:', info)
             return ctx, pg
 
-        # ---- 1・2：地図が新しくなった依頼（m12・m13）の途中の保存 ----
-        for req, party, how in (('m12', ['gard', 'sena'], 'm12'), ('m13', ['gard', 'tobi'], 'm13')):
+        # ---- 1・2：地図が新しくなった依頼（m10・m12・m13・m14）の途中の保存 ----
+        for req in ('m10', 'm12', 'm13', 'm14'):
             ctx, pg = fresh_ctx(req)
             if req == 'm12':
                 # 見張りを消して、岩かげのけが人を見つける → 合図の戦い（組2）の途中
@@ -106,22 +106,27 @@ def main():
                 pg.wait_for_timeout(600)
                 for c in ((1, 2), (11, 1)):
                     pg.evaluate('([x, y]) => G21.act("riko", { k: "move", x, y })', list(c)); idle(pg)
-            else:
+            elif req == 'm13':
                 # 中の段の組との戦いに勝ったあと（二つの戦いの間）
                 # m13 は m12 のあとの依頼なので、m12 を済ませた記録にしてから
                 pg.evaluate("(() => { const S = window.S21, D = window.D21, C = window.C21, p = window.APP21.G.prof; const st = S.create(D.MAPS.m12, C.carry(p, ['gard', 'sena'], 'm12')); for (const n of S.escorts(st)) { n.found = true; n.safe = true; } st.flags.cleared = true; C.complete(p, 'm12', st); window.APP21.save(); })()")
                 pg.evaluate("G21.mission('m13', ['gard', 'tobi'], (st) => { for (const e of G21.S.enemies(st)) if (e.grp === 1) { e.ko = true; e.gone = true; } st.flags.won1 = true; })")
                 pg.wait_for_timeout(600)
                 pg.evaluate('G21.act("riko", { k: "move", x: 2, y: 11 })'); idle(pg)
+            else:
+                if req == 'm14':
+                    pg.evaluate(BUILD_DONE)
+                pg.evaluate("id => G21.mission(id, ['gard','tobi'])", req)
+                pg.wait_for_timeout(900)
             pg.evaluate('window.APP21.save()')
             sv = pg.evaluate(f'JSON.parse(localStorage.getItem("{KEY}"))')
             ok(sv.get('play') and sv['play'].get('req') == req and not sv['play'].get('rev'), '%s：v0.5 で、依頼の途中（%s）を保存した（地図の版の番号はない）' % (req, sv['play']['st'].get('mode') if sv.get('play') else '-'))
             before = pg.evaluate(SNAP)
             pg.goto(url(ROOT, '?test=4')); pg.wait_for_timeout(900)
             lab = [b['label'] for b in pg.evaluate('G21.buttons()') if b['key'] == 'cont']
-            ok(lab and lab[0].startswith('つづきから（ギルド'), '%s：v0.6 のタイトルは「%s」' % (req, lab[0] if lab else '-'))
+            ok(lab and lab[0].startswith('つづきから（ギルド'), '%s：v0.7 のタイトルは「%s」' % (req, lab[0] if lab else '-'))
             ok(pg.evaluate('(() => { const s = G21.loadSave(); return !!(s && s.revDropped); })()'), '%s：地図が新しくなった一行が出る（%s）' % (req, pg.evaluate('G21.loadSave().revDropped')))
-            shot(pg, 'v06_title_' + req)
+            shot(pg, 'v07_title_' + req)
             click_btn(pg, 'cont'); pg.wait_for_timeout(1000)
             ok(pg.evaluate('G21.scene()') == 'guild', '%s：ギルドから再開' % req)
             pg.evaluate('window.APP21.save()')
@@ -131,9 +136,9 @@ def main():
             ok(st not in ('locked', 'hidden'), '%s：依頼板から受けなおせる（%s）' % (req, st))
             ctx.close()
 
-        # ---- 3：m10（地図は変わらない）の途中の保存 → そのまま続く ----
-        ctx, pg = fresh_ctx('m10')
-        pg.evaluate("G21.mission('m10', ['gard', 'tobi'])"); pg.wait_for_timeout(2500); idle(pg)
+        # ---- 3：m5（地図は変わらない）の途中の保存 → そのまま続く ----
+        ctx, pg = fresh_ctx('m5')
+        pg.evaluate("G21.mission('m5', ['gard', 'tobi'])"); pg.wait_for_timeout(2500); idle(pg)
         for _ in range(6):
             pg.keyboard.press('Space'); pg.wait_for_timeout(200)
         idle(pg)
@@ -143,17 +148,17 @@ def main():
         turn0 = pg.evaluate('G21.state().turn')
         pg.goto(url(ROOT, '?test=4')); pg.wait_for_timeout(900)
         lab = [b['label'] for b in pg.evaluate('G21.buttons()') if b['key'] == 'cont']
-        ok(lab and '雪の坂' in lab[0], 'm10：v0.6 のタイトルは「%s」（依頼のつづき）' % (lab[0] if lab else '-'))
+        ok(lab and '米倉' in lab[0], 'm5：v0.7 のタイトルは「%s」（依頼のつづき）' % (lab[0] if lab else '-'))
         click_btn(pg, 'cont'); pg.wait_for_timeout(200)
         cap = pg.evaluate('G21.caption()') or ''
         pg.wait_for_timeout(1000)
-        ok(pg.evaluate("G21.scene() === 'play' && G21.state().sec === 'm10' && G21.state().mode === 'combat'") and pg.evaluate('G21.state().turn') == turn0, 'm10：その場面（戦いの第%d手番）から再開できた' % turn0)
-        ok('戻せない' in cap, 'm10：再開の直後に、字幕が一度（「%s」）' % cap)
+        ok(pg.evaluate("G21.scene() === 'play' && G21.state().sec === 'm5' && G21.state().mode === 'combat'") and pg.evaluate('G21.state().turn') == turn0, 'm5：その場面（戦いの第%d手番）から再開できた' % turn0)
+        ok('戻せない' in cap, 'm5：再開の直後に、字幕が一度（「%s」）' % cap)
         pg.evaluate('(() => { const S = G21.S, st = G21.state(), u = S.unitById(st, "riko"); for (const [dx, dy] of S.DIRS) { const q = S.plan(st, "riko", { k: "move", x: u.x + dx, y: u.y + dy }); if (q.ok) { G21.act("riko", { k: "move", x: u.x + dx, y: u.y + dy }); return; } } })()')
         idle(pg)
         n = pg.evaluate('G21.G.undo.length')
-        ok(n >= 1, 'm10：そのあとの手は戻せる（戻すの履歴 %d）' % n)
-        shot(pg, 'v06_resume_m10')
+        ok(n >= 1, 'm5：そのあとの手は戻せる（戻すの履歴 %d）' % n)
+        shot(pg, 'v07_resume_m5')
         ctx.close()
 
         # ---- 4：ギルドにいるときの保存（m12・m13 を達成ずみ・印つき） ----

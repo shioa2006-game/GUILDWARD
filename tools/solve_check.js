@@ -12,6 +12,8 @@ const BP = require(path.join(__dirname, 'boar_plan.js'));   // m14 の想定攻�
 const PARTY = { GS: ['riko', 'gard', 'sena'], GT: ['riko', 'gard', 'tobi'], ST: ['riko', 'sena', 'tobi'], GN: ['riko', 'gard', 'nagi'], SN: ['riko', 'sena', 'nagi'], TN: ['riko', 'tobi', 'nagi'] };
 
 const args = process.argv.slice(2).filter(a => !a.startsWith('--') && a !== '-v');
+const model = process.argv.find(a => a.startsWith('--model='))?.slice(8) || 'R';
+if (!Object.hasOwn(S.MODELS,model)) throw Error('モデルが不明 ' + model);
 const only = args[0];
 const policy = args[1] || 'greedy';
 const verbose = process.argv.includes('-v');
@@ -58,9 +60,18 @@ for (const id of Object.keys(ROUTES)) {
     // ':none'（v0.4。m10）：転がす物（雪玉・大岩・木箱）をのぞいた地図で、仕掛けなしでも勝てるかを見る。
     // m12 の ':none' は「近道を一つも作らない」手順なので、木箱・大岩・雪玉は外さない（v0.6。v0.5 の「近道なしで負け」は、三つを外した地図での結果だった）
     const def1 = pk.endsWith(':none') && id !== 'm12' ? Object.assign({}, def, { objs: def.objs.filter(o => !['snowball', 'boulder', 'crate'].includes(o.k)) }) : def;
+    // 標準の重点18編成は検証済みの固定手順。購入品・近道・旧来のボットの比較も従来どおり実行できる。
+    if (!CALM && !FULL && !extra && model==='R' && !pk.includes(':') &&
+        !process.argv.includes('--bot') && !process.argv.some(a=>a.startsWith('--hpb=')) && ['m10','m12','m13'].includes(id)) {
+      const {run} = require('./v07_routes.js'), plans=require('./v07_plans.json');
+      const r=run(id,pair,{steps:plans[id][pair],hpb:HPB[id]});
+      console.log((r.ok?'OK ':'NG ')+id+' '+def.name+' '+pk+' 固定手順 '+r.turns+'手番・被害'+r.damage+'・護衛'+r.escort+'・印 '+r.stamps.join(','));
+      if(!r.ok) allOk=false;
+      continue;
+    }
     // m13（v0.6）：一つの巣になったので、ボット（一手番先しか読まない）では倒しきれない組がある。想定攻略手順（tools/v06_plans.js）で通し、
     // 通らないとき（店の品で敵の倒れる順が変わるなど）は、いままでどおりボットで（m14 の boar_plan と同じ考え）
-    if (id === 'm13' && !CALM && !pk.includes(':')) {
+    if (id === 'm13' && model === 'R' && !CALM && !pk.includes(':')) {
       const V6 = require('./v06_plans.js');
       const pl = V6.PLANS.m13[pair];
       if (pl) {
@@ -70,14 +81,19 @@ for (const id of Object.keys(ROUTES)) {
         console.log('   （' + pk + '：想定攻略手順は、この持ち物では通らなかった → ボットで）');
       }
     }
-    const st = S.create(def1, { party, up, hpb: nagi ? 4 : HPB[id] });
-    if (CALM) { if (!ROUTES[id][pk].length) { console.log('―  ' + id + ' ' + def.name + ' ' + pk + '（戦いだけの依頼。--calm では見ない）'); continue; } for (const e of S.enemies(st)) { e.ko = true; e.gone = true; } st.waves = []; }
+    const st = S.create(def1, { party, up, model, hpb: nagi ? 4 : HPB[id] });
+    if (CALM) { if (!ROUTES[id][pk].length) { console.log('―  ' + id + ' ' + def.name + ' ' + pk + '（戦いだけの依頼。--calm では見ない）'); continue; } for (const e of S.enemies(st)) { e.ko = true; e.gone = true; } st.waves = []; st.hidden = []; }
     else if (def.startFight) S.startCombat(st, def.startFight, []);
     const log = [];
     let ok = true;
     const fightNow = () => {
       if (st.mode !== 'combat') return true;
-      if (CALM) { st.mode = 'explore'; st.grp = 0; S.rescueCheck(st, []); return true; }
+      if (CALM) {
+        // 戦闘を直接取り消すと、護衛が目的地に着いても通常の達成判定を通らない。
+        // 敵を置かない比較でも本体の戦闘終了・救助・達成処理を使う。
+        S.endPlayerPhase(st);
+        return !st.lost && st.mode !== 'combat';
+      }
       if (id === 'm6' && !process.argv.includes('--bot') && ['GS', 'GT', 'ST', 'GN'].includes(pk)) {
         // 参考：ボットだけで戦った結果（ボットは段取りを組めない。手番数を難しさとみなさない）
         const ref = BOT.fight(S.clone(st), policy, 40, false);

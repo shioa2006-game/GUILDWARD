@@ -851,6 +851,7 @@
   // ======================================================================
   add({
     id: 'm10', name: '雪の坂の迎え撃ち', area: '北の峠・関所の坂', W: 15, H: 15, startFight: 1,
+    rev: 2,
     hmap: [
       '999999999999999',
       '966666666666669',
@@ -900,9 +901,9 @@
       { k: 'snowgob', x: 2, y: 13, wake: 99 }, { k: 'snowgob', x: 6, y: 13, wake: 99 }, { k: 'snowgob', x: 8, y: 12, wake: 99 }, { k: 'snowgob', x: 12, y: 13, wake: 99 },
     ],
     waves: [
-      { turn: 3, text: '第二波！', units: [{ k: 'wolf', x: 2, y: 14 }, { k: 'wolf', x: 7, y: 14 }, { k: 'wolf', x: 12, y: 14 }, { k: 'snowgob', x: 5, y: 13 }, { k: 'snowgob', x: 9, y: 13 }],
+      { turn: 3, text: '第二波！', units: [{ k: 'wolf', x: 2, y: 14 }, { k: 'wolf', x: 7, y: 14 }, { k: 'wolf', x: 12, y: 14 }, { k: 'snowgob', x: 5, y: 13 }, { k: 'snowgob', x: 9, y: 13, lite: true }],
         say: [['riko', '雪狼だ、速い！'], ['nagi', '上がりきる前に、やらんと']] },
-      { turn: 5, text: '最後の波！', units: [{ k: 'icegolem', x: 7, y: 14 }, { k: 'snowgob', x: 1, y: 13 }, { k: 'snowgob', x: 3, y: 13 }, { k: 'snowgob', x: 11, y: 13 }, { k: 'snowgob', x: 13, y: 13 }, { k: 'archer', x: 6, y: 14 }, { k: 'archer', x: 8, y: 14 }],
+      { turn: 5, text: '最後の波！', units: [{ k: 'icegolem', x: 7, y: 14 }, { k: 'snowgob', x: 1, y: 13, lite: true }, { k: 'snowgob', x: 3, y: 13 }, { k: 'snowgob', x: 11, y: 13 }, { k: 'snowgob', x: 13, y: 13, lite: true }, { k: 'archer', x: 6, y: 14 }, { k: 'archer', x: 8, y: 14 }],
         say: [['riko', 'でっかいのが来た…氷の岩人形！'], ['sena', 'あれは凍りません。もとから氷ですから'],
           ['gard|tobi|nagi', { gard: '大岩では止められる。育った雪玉をぶつけろ', tobi: '大岩じゃ止められるっす。育った雪玉をぶつけるっす！', nagi: '大きい雪玉やないと、効かへんよ' }]] },
     ],
@@ -1033,7 +1034,7 @@
     || st.objs.some(o => o.id === sc.fall && o.frozen) || st.objs.some(o => o.id === sc.crack && o.gone));
   add({
     id: 'm12', name: '灰色の狼の足あと', area: '北の峠・三段の岩場', W: 15, H: 13,
-    rev: 2,   // 地図の版（v0.6・S1：群れを三つに。v0.5 までの依頼の途中の保存は、ギルドからの再開になる。U-13）
+    rev: 3,
     hmap: [
       '999999999999999',
       '977777777777779',
@@ -1093,15 +1094,15 @@
       // v0.6（S1）：ねぐらを下の段のまんなかへ寄せた（近道 B のふもとまで一手番。B が閉じていれば、西の坂へ回って二手番おくれる）。
       //   v0.5 まで：雪狼 (5,9)(6,10)(3,8)(1,10)(2,9)・氷の岩人形 (5,11)
       { k: 'wolf', x: 6, y: 8, wake: 0, grp: 2, hide: true }, { k: 'wolf', x: 7, y: 10, wake: 0, grp: 2, hide: true }, { k: 'wolf', x: 8, y: 9, wake: 0, grp: 2, hide: true },
-      { k: 'wolf', x: 5, y: 10, wake: 0, grp: 2, hide: true },
+      { k: 'wolf', x: 5, y: 10, wake: 0, grp: 2, hide: true, lite: true },
       { k: 'icegolem', x: 6, y: 11, wake: 0, grp: 2, hide: true },
     ],
     // v0.6（S1）：遠ぼえで起きる二つの群れ。grp：合図の戦い（組2）の中でだけ数え、その戦いの手番で出る（見張りとの戦いでは出ない）。
     //   den：地図のはじめから、出る升にねぐらの印（立てる・ふさがない。指すと、何番めの遠ぼえで起きるかが出る）。05 4.8 の5
     waves: [
-      { turn: 3, grp: 2, den: true, denText: '一度めの遠ぼえ（合図の戦いの第3手番）', units: [{ k: 'wolf', x: 0, y: 5 }, { k: 'wolf', x: 1, y: 6 }, { k: 'wolf', x: 1, y: 4 }],
+      { turn: 3, grp: 2, den: true, denText: '一度めの遠ぼえ（合図の戦いの第3手番）', units: [{ k: 'wolf', x: 0, y: 5 }, { k: 'wolf', x: 1, y: 6 }, { k: 'wolf', x: 1, y: 4, lite: true }],
         say: [['narr', '西の坂の上で、遠ぼえ'], ['riko', '西からも来た！']] },
-      { turn: 5, grp: 2, den: true, denText: '二度めの遠ぼえ（合図の戦いの第5手番）', units: [{ k: 'wolf', x: 8, y: 10 }, { k: 'wolf', x: 8, y: 11 }, { k: 'wolf', x: 12, y: 8 }],
+      { turn: 5, grp: 2, den: true, denText: '二度めの遠ぼえ（合図の戦いの第5手番）', units: [{ k: 'wolf', x: 8, y: 10 }, { k: 'wolf', x: 8, y: 11 }, { k: 'wolf', x: 12, y: 8, lite: true }],
         say: [['narr', '荷馬車のそばのねぐらが、動いた'], ['gard', '帰り道をふさぐ気か'], ['riko', '帰り道に、狼が！', { ifNoHero: 'gard' }]] },
     ],
     objective: { k: 'escort', to: [[12, 9], [13, 9], [14, 9], [14, 10], [12, 11], [13, 11], [14, 11], [12, 10]] },
@@ -1160,7 +1161,8 @@
   // ======================================================================
   add({
     id: 'm13', name: '氷瀑の上の巣', area: '北の峠・氷瀑', W: 13, H: 14,
-    rev: 2,   // 地図の版（v0.6・S2：一つの巣・東の階段・14体。v0.5 までの依頼の途中の保存は、ギルドからの再開になる。U-13）
+    rev: 3,
+    stay: 'icegolem',
     hmap: [
       '9999999999999',
       '9777777777779',
@@ -1252,6 +1254,7 @@
   // ======================================================================
   add({
     id: 'm14', name: '雪喰い大猪', area: '北の峠・頂の風の祠', W: 15, H: 15, startFight: 1,
+    rev: 2,
     hmap: [
       '999999999999999',
       '933333333333339',
@@ -1300,8 +1303,8 @@
       { k: 'boar', x: 7, y: 3, boss: true, wake: 99, face: 1 },
     ],
     waves: [
-      { turn: 4, text: '雪狼が来た！', units: [{ k: 'wolf', x: 1, y: 1 }, { k: 'wolf', x: 13, y: 1 }], say: [['riko', '取りまきだ！']] },
-      { turn: 7, text: '雪小鬼が来た！', units: [{ k: 'snowgob', x: 1, y: 13 }, { k: 'snowgob', x: 13, y: 13 }, { k: 'snowgob', x: 7, y: 1 }] },
+      { turn: 4, text: '雪狼が来た！', units: [{ k: 'wolf', x: 1, y: 1, hp: 3 }, { k: 'wolf', x: 13, y: 1, hp: 3 }], say: [['riko', '取りまきだ！']] },
+      { turn: 7, text: '雪小鬼が来た！', units: [{ k: 'snowgob', x: 1, y: 13, hp: 3 }, { k: 'snowgob', x: 13, y: 13, hp: 3 }, { k: 'snowgob', x: 7, y: 1, hp: 3 }] },
     ],
     objective: { k: 'boss' },
     goalText: (st, o) => o.done ? '雪喰い大猪を倒した！' : '雪喰い大猪を倒す（体力 ' + o.hp + '）　赤い帯は、次の突進の列',
@@ -1323,6 +1326,7 @@
     flipSay: [['gard|tobi|sena|nagi', { gard: 'いまだ、たたみかけろ！', tobi: 'いまっす！ たたみかけるっす！', sena: 'いまです、たたみかけましょう！', nagi: 'いまや、たたみかけるで！' }]],
     bossFallSay: [['riko', '落ちた！ 上から、ねらえるよ']],
     halfSay: [['narr', '大猪が、ひづめで雪をかいた。まだ、止まらない']],
+    runeName: '風鳴り石',
     furRunes: { flags: ['w1', 'w2', 'w3'], say: [['narr', '風が、祠を吹きぬけた。大猪の毛皮から、霜がはがれて飛んでいく'], ['nagi', 'いまや！ もう、はじかれへん！']] },
     runeSay: { 1: [['narr', '風鳴り石が鳴った。祠の雪が、少し舞いあがる（1／3）']], 2: [['narr', '風鳴り石が鳴った。祠の雪が、少し舞いあがる（2／3）']] },
     winSay: { 1: [['riko', 'やった…！'], ['nagi', '……風。聞こえる？ 石が、鳴ってる']] },
@@ -1643,7 +1647,7 @@
       goal: '氷瀑の岩棚の敵を、すべて倒す', reward: { coins: 260, merit: 4 }, trophy: 'iceflower', optional: true,
       features: ['三段の岩棚（段の差は3）', 'ふちの氷', '氷の岩人形4体', '高所の射手', '上の段の大岩'], need: '凍らない重い敵は、ふちの氷へさそって落とす。落ちた先にも、ふちがある。巣は一つ。踏みこめば、全部が起きる',
       unlock: (p) => !!p.done.m12 && (p.rank || 1) >= 6,
-      say: { gard: 'ふちへ呼んで、落とす。…三度落とせば、さすがに砕けるだろう', sena: 'わたしの氷は効きません。足止めと、ぶつける物に回ります', tobi: '三段ぶん、吹っ飛ばすっす！', nagi: 'うちは狼を落とす。人形には、木箱をぶつけたる' },
+      say: { gard: 'ふちへ呼んで、落とす。…二度落とせば、さすがに砕けるだろう', sena: 'わたしの氷は効きません。足止めと、ぶつける物に回ります', tobi: '三段ぶん、吹っ飛ばすっす！', nagi: 'うちは狼を落とす。人形には、木箱をぶつけたる' },
     },
   ];
   const TRIO = ['m9', 'm10', 'm11'];   // 峠の三つの依頼（三つのうち二つで、次の依頼へ）
@@ -1783,7 +1787,7 @@
     { id: 'gauntlet2', who: 'gard', name: '熊の籠手', cost: 340, needs: 'gauntlet', text: '「連ね押し」：押した先に物・敵がもう一つあれば、二つまとめて動かす。敵を押す傷 1→2', when: (p) => !!p.done.m10 },
     { id: 'setbomb', who: 'tobi', name: '置き発破', cost: 340, needs: 'bigbomb', text: '「置く」：戦いの中で、発破を升に置く。敵の手番の終わりに爆発する（敵が来てから吹き飛ぶ）。札の上のボタンで、投げる／置くを切りかえる', when: (p) => !!p.done.m11 },
     // 第二章（v0.5）：リコの二段目（03 の表）
-    { id: 'bow2', who: 'riko', name: '風切りの弓', cost: 340, needs: 'bow', text: '矢の傷 さらに +1。高所からの矢が、甲羅・凍った毛皮に刺さる傷 1→2', when: (p) => !!p.done.m12 },
+    { id: 'bow2', who: 'riko', name: '風切りの弓', cost: 340, needs: 'bow', text: '重い敵への矢の傷 +1。高所からの矢が、甲羅・凍った毛皮に刺さる傷 1→2', when: (p) => !!p.done.m12 },
   ];
 
   // ギルドに飾るもの

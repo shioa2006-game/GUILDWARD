@@ -39,7 +39,7 @@ function engineDef(id) {
 }
 function mk(id, party, up, calm) {
   const def = engineDef(id);
-  const st = S.create(def, { party: ['riko'].concat(party || ['gard', 'sena']), up: Object.assign({ rope2: true }, up || {}) });
+  const st = S.create(def, { model: 'Rn', party: ['riko'].concat(party || ['gard', 'sena']), up: Object.assign({ rope2: true }, up || {}) });
   st.kinds = def.kinds;
   if (calm !== false) for (const e of st.units) if (e.team === 'e') { e.ko = true; e.gone = true; }
   return st;

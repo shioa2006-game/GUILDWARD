@@ -1,5 +1,7 @@
 # GUILDWARD — タイトルから第一章の結末まで、本物のマウスとキーで通す（Playwright + Edge ヘッドレス）
 # 使い方: python tools/playthrough.py [--shots DIR] [--reload] [--fast] [--policy greedy|simple] [--order m1:GS,m2:GS,...] [--replay m1:ST]
+#   --trace-captions: 予測と最終字幕が異なる時、直前の字幕と実際に適用した手を記録する
+#   --rotate-aim: 通常の照準とFで選べなければ、Qで3方向からも同じ実入力を試す
 #   ギルド：依頼板・依頼の札・「だれと行く？」の仲間の札・出発・帰還の場面を、画面のボタンを本物のクリックで押す
 #   依頼の地図：tools/routes.js の手順を、画面の位置を聞いて本物のクリックに置きかえる
 #   戦い：tools/bot.js（ページ内）の選んだ行動を、仲間の選択（数字キー）＋クリック＋Space に置きかえる
@@ -80,6 +82,8 @@ def main():
     shots = args[args.index('--shots') + 1] if '--shots' in args else None
     if shots:
         os.makedirs(shots, exist_ok=True)
+    checkpoints = args[args.index("--checkpoints")+1] if "--checkpoints" in args else None
+    if checkpoints: os.makedirs(checkpoints,exist_ok=True)
     reload_each = '--reload' in args
     fast = '--fast' in args
     policy = args[args.index('--policy') + 1] if '--policy' in args else 'greedy'
@@ -100,6 +104,7 @@ def main():
         print('--from は', ', '.join(PRESETS), 'のどれか'); return
     if from_preset and not run_list:
         print('--from を使うときは --run で通す依頼を書く（例：--run m8:ST）'); return
+    eval_args = args[args.index('--eval')+1:args.index('--eval')+4] if '--eval' in args else None
     routes = load_routes()
     errs = []
     stats = {'clicks': 0, 'keys': 0, 'fallback': 0, 'turns': 0, 'fights': 0}
@@ -109,7 +114,7 @@ def main():
         pg = br.new_page(viewport={'width': 1280, 'height': 720})
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.on('console', lambda m: errs.append('console: ' + m.text) if m.type == 'error' else None)
-        pg.goto(URL + ('?test=%d' % test_scale if test_scale else ''))
+        pg.goto(URL + ('?eval&' if eval_args else '?') + ('test=%d' % test_scale if test_scale else ''))
 
         def wait(ms):
             # 決まった待ち。--test では、演出を待つ長い待ちだけ短くする（ゲームの時間が速く進むので）。
@@ -216,7 +221,9 @@ def main():
                 # あおぐ距離（d: 2）は、大うちわを持っているときだけ意味がある（持つ前は、いつも2升。v0.4 の直し）
                 if f == 'd' and not pg.evaluate('!!G21.state().up.fan'):
                     continue
-                if bool(a.get(f)) != bool(intent.get(f)):
+                if f == 'd' and a.get(f, 3) != intent.get(f, 3):
+                    return False
+                if f != 'd' and bool(a.get(f)) != bool(intent.get(f)):
                     return False
             if intent['k'] == 'pull' and 'dir' not in intent and a.get('dir') is not None and 'u' in (intent.get('ref') or {}):
                 return False
@@ -255,6 +262,22 @@ def main():
                     return got
             return None
 
+        def aim_with_rotation(hero, intent):
+            at = aim(hero, intent)
+            if at or '--rotate-aim' not in args:
+                return at
+            for turns in range(1, 4):
+                key('q')
+                wait(350)
+                at = aim(hero, intent)
+                if at:
+                    print('  視点回転で選択', pg.evaluate('[G21.G.req,G21.state().turn]'),
+                          hero, intent, 'Q', turns)
+                    return at
+            key('q')
+            wait(350)
+            return None
+
         def alt_points(hero, intent):
             # 発破の升が丘などのかげで指せないときは、となりの押せる物を、吹き飛ばしたい側から指す（v0.2 の入力）
             if intent['k'] != 'blast' or pg.evaluate('G21.state().mode') != 'combat':
@@ -289,9 +312,42 @@ def main():
                     if k:
                         stats['adjust'] = stats.get('adjust', 0) + 1
                     return (pt['x'] + ox, pt['y'] + oy)
+            # 重なった絵は F で順番に指し、同じ位置を押せるかも調べる。
+            for ox, oy in [(0, 0), (0, -12), (0, 10)]:
+                px, py = to_px(pt['x'] + ox, pt['y'] + oy)
+                pg.mouse.move(px, py); pg.wait_for_timeout(320)
+                count = pg.evaluate('G21.G.ovl?.n || 0')
+                for _ in range(count if count > 1 else 0):
+                    pg.keyboard.press('f')
+                    if matches(pg.evaluate('G21.hover()'), hero, intent):
+                        print('  Fで選択', pg.evaluate('[G21.G.req,G21.state().turn]'), hero, intent)
+                        return (pt['x'] + ox, pt['y'] + oy)
             return None
 
         def do(hero, intent, label=''):
+            if '--trace-captions' in args:
+                # 複製盤面の予測を除き、実際に確定された手の字幕と同行者を記録する。
+                pg.evaluate('''() => {
+                  if (window.clickTrace) return;
+                  const game = G21.S, apply = game.apply;
+                  window.clickTrace = [];
+                  window.addEventListener('mousedown', event => {
+                    if (event.button !== 0) return;
+                    const {G} = G21, rect = document.getElementById('cv').getBoundingClientRect();
+                    const x = (event.clientX - rect.left) * 1280 / rect.width;
+                    const y = (event.clientY - rect.top) * 720 / rect.height;
+                    const contains = r => r && x >= r.x && y >= r.y && x < r.x+r.w && y < r.y+r.h;
+                    window.clickInput = {button:[...G.buttons].reverse().find(b=>!b.off && contains(b))?.key,
+                      bubble: !!(G.bubbles[0]?.t > .35 && contains(G.bubbleRect)),
+                      hover: G21.hover()?.plan, point: [Math.round(x), Math.round(y)]};
+                  }, true);
+                  game.apply = function(board, plan) {
+                    const events = apply(board, plan);
+                    if (board === G21.state()) clickTrace.push({ hero: plan.hero, intent: plan.intent,
+                      captions: events.filter(e => e.k === 'caption').map(e => e.text) });
+                    return events;
+                  };
+                }''')
             mode = pg.evaluate('G21.state().mode')
             cur = pg.evaluate('G21.G.sel')
             # あおぐ・引く・射る（つらら）は、選んでいる人で決まるので、その人を選んでからねらう（v0.3）
@@ -310,7 +366,7 @@ def main():
             before = sig()
             at = None
             for _try in range(3):
-                at = aim(hero, intent)
+                at = aim_with_rotation(hero, intent)
                 if not at:
                     break
                 # 押す直前に、マウスの下の見こみがねらった行動のままか、もう一度確かめる（見こみの字幕も控える）
@@ -323,6 +379,8 @@ def main():
                 h = pg.evaluate('G21.hover()')
                 if matches(h, hero, intent):
                     pre_cap = h.get('cap')
+                    if '--trace-captions' in args:
+                        previous = pg.evaluate('() => { clickTrace.length = 0; return G21.caption(); }')
                     pg.mouse.down(); pg.mouse.up()
                     stats['clicks'] += 1
                     wait(60)
@@ -334,13 +392,17 @@ def main():
                         else:
                             stats['pv_diff'] = stats.get('pv_diff', 0) + 1
                             print('  ？見こみと結果の字幕がちがう', hero, intent['k'], '見こみ「' + str(pre_cap) + '」 結果「' + str(post) + '」')
+                            if '--trace-captions' in args:
+                                print('    字幕照合', pg.evaluate('[G21.G.req,G21.state().turn]'),
+                                      '直前', previous, '押した位置', pg.evaluate('window.clickInput'),
+                                      '確定した手', pg.evaluate('clickTrace'))
                     break
                 stats['reaim'] = stats.get('reaim', 0) + 1
                 at = None
             changed = sig() != before or pg.evaluate('G21.busy()')
             if not changed:
                 h = pg.evaluate('JSON.stringify(G21.hover())')
-                print('  ! クリックが効かない', hero, json.dumps(intent, ensure_ascii=False), label, h)
+                print('  ! クリックが効かない', pg.evaluate('[G21.G.req,G21.state().turn]'), hero, json.dumps(intent, ensure_ascii=False), label, h)
                 stats['fallback'] += 1
                 r = pg.evaluate(f"JSON.stringify(G21.act('{hero}', {json.dumps(intent)}))")
                 if '"ok":false' in r:
@@ -374,6 +436,11 @@ def main():
             n = 0
             mid = pg.evaluate('G21.state().sec')
             use_plan = bool(pk) and pg.evaluate(f"!!(window.PLAN21 && PLAN21.PLANS['{mid}'] && PLAN21.PLANS['{mid}']['{pk}'])")
+            schedule = None
+            if mid in ('m10', 'm12', 'm13') and pg.evaluate('!!G21.S.MODELS'):
+                raw = pg.evaluate('JSON.stringify(G21.state())')
+                schedule = json.loads(subprocess.check_output(['node', 'tools/v07_routes.js', '--battle'],
+                    cwd=ROOT, input=raw.encode('utf-8')))
             use_boar = mid == 'm14'
             if use_plan:
                 print(f'  {mid} {pk}: 想定攻略手順で戦う（本物のクリック）')
@@ -382,8 +449,18 @@ def main():
             while pg.evaluate('G21.state().mode') == 'combat' and n < 40:
                 if pg.evaluate('G21.G.loseMenu'):
                     print('  負けた → この手番の始めから')
-                    btn('retryPhase'); idle(); continue
-                if use_plan:
+                    btn('retryPhase'); idle(); raise RuntimeError(mid + ' ' + pk + ' 敗北後の再開 ' + pg.evaluate('G21.state().mode'))
+                if schedule is not None and n < len(schedule):
+                    acts = schedule[n]
+                    legal = pg.evaluate('''(acts)=>{const S=G21.S, st=S.clone(G21.state());
+                      for(const a of acts){if(st.mode!=='combat') break;const p=S.plan(st,a.hero,a.intent);if(!p.ok)return false;S.apply(st,p)}return true}''', acts)
+                    if not legal:
+                        print('  盤面に合わせて再計画',mid,pg.evaluate('G21.state().turn'))
+                        raw=pg.evaluate('JSON.stringify(G21.state())').encode()
+                        updated=json.loads(subprocess.check_output(['node','tools/v07_routes.js','--battle'],cwd=ROOT,input=raw))
+                        schedule=schedule[:n]+updated
+                        acts=updated[0] if updated else []
+                elif use_plan:
                     acts = json.loads(pg.evaluate(f"JSON.stringify(PLAN21.turnActions(G21.state(), '{pk}'))"))
                 elif use_boar:
                     acts = json.loads(pg.evaluate("JSON.stringify(BOAR21.turnActions(G21.state()))"))
@@ -437,6 +514,8 @@ def main():
                 pn = d['panel']
                 if pn in (None, 'board', 'menu'):
                     return
+                if pn == 'comparison':
+                    shot(tag + '_comparison'); btn('comparison_next'); continue
                 if pn == 'result':
                     wait(300)
                     if d['count'] < 1:
@@ -466,7 +545,20 @@ def main():
 
         first_board_by_world = [True]
         pending_buys = []
-        if from_preset:
+        if eval_args:
+            for choice in eval_args:
+                btn('eval_' + choice)
+            btn('eval_start'); wait(800)
+            first_board_by_world[0] = False
+        elif '--resume-file' in args:
+            with open(args[args.index('--resume-file')+1],encoding='utf-8') as file:
+                pg.evaluate("payload=>localStorage.setItem('beyond2_guildward_save',payload)",file.read())
+            pg.reload()
+            pg.wait_for_function("window.G21 && G21.buttons().some(b => b.key === 'cont')")
+            setup()
+            btn('cont'); idle()
+            first_board_by_world[0] = False
+        elif from_preset:
             # ---- 途中の記録から（v0.3.1）：ゲームのルール（C21.complete・buy）で、その所まで進めた記録を組み立ててギルドへ ----
             info = pg.evaluate(PRESET_JS, from_preset)
             wait(800)
@@ -646,6 +738,10 @@ def main():
                 btn('closeshop')
 
         def reload_and_continue():
+            if checkpoints:
+                payload=pg.evaluate("localStorage.getItem('beyond2_guildward_save')")
+                with open(os.path.join(checkpoints,'after_'+str(len(pg.evaluate('Object.keys(G21.prof().done)')))+'.json'),'w',encoding='utf-8') as file:
+                    file.write(payload)
             wait(300)
             pg.reload()
             wait(700)
@@ -654,7 +750,7 @@ def main():
             wait(800)
             print('  読みなおし → つづきから:', pg.evaluate('G21.scene()'), pg.evaluate('G21.prof().coins'), '銀貨', '印', pg.evaluate('G21.C.stampCount(G21.prof())'))
 
-        if from_preset:
+        if from_preset or eval_args or '--resume-file' in args:
             for j, (mid, pk) in enumerate(run_list):
                 if reload_each and j:
                     reload_and_continue()

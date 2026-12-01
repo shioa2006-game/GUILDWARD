@@ -160,6 +160,10 @@
     const r = D.req(reqId);
     const first = !p.done[reqId];
     const out = { req: r, first, coins: 0, merit: 0, found: st.coins || 0, items: [], charms: [], trophy: null, rankUp: null, joined: [], newReqs: [], shopNew: [], sackBonus: 0, chapter: false, stamps: [], ledgerNew: [], stampTotal: 0, party: st.party.slice(1) };
+    if (st.evaluation) {
+      out.evaluation = { ...st.evaluation, turns: st.stats.battleTurns || 0,
+        damage: st.stats.damageTaken || 0, escort: st.stats.escortDamage || 0, downs: st.stats.downs || 0, downed: (st.stats.downedHeroes || []).length };
+    }
     const before = board(p).filter(x => x.state === 'open').map(x => x.r.id);
     const trio0 = D.trioDone ? D.trioDone(p) : 0;   // 峠の三つの依頼の済んだ数（v0.4。二つめで次の依頼の予告）
     const shopBefore = D.SHOP.filter(s => s.when(p)).map(s => s.id);
@@ -306,8 +310,43 @@
   // いまの仲間で組める組のうち、条件に合わず出発できないもの（依頼板の条件の一行は、これがあるときだけ出す）
   function blockedPairs(p, r) { return pairs(p, r).filter(c => !partyCheck(p, r, c).ok); }
 
+  // 評価の出発点も通常の達成・購入処理を通す。初期の印と所持金だけは評価の指定値。
+  function evaluationProfile(slot, model, gear) {
+    const last = { A: 8, B: 11, C: 12 }[slot], S = root.S21;
+    if (!last || !Object.hasOwn(S.MODELS, model) || !['standard', 'first'].includes(gear)) throw new Error('評価条件が不明');
+    const p = newProfile();
+    for (let i = 1; i <= last; i++) {
+      const id = 'm' + i, r = D.req(id);
+      const party = pairs(p, r).find(pair => partyCheck(p, r, pair).ok);
+      const st = S.create(D.map(r.map), carry(p, party, id));
+      for (const o of st.objs.filter(o => o.k === 'chest')) {
+        st.found.push(o.id);
+        if (o.item) st.items.push(o.item);
+        if (o.up) st.up[o.up] = true;
+      }
+      st.flags.cleared = true;
+      complete(p, id, st);
+      p.seenReq[id] = true;
+    }
+    const purchases = ['bow', 'gauntlet', 'staff', 'bigbomb', 'c_plate', 'c_hawk'];
+    if (gear === 'standard') {
+      purchases.push('fan');
+      if (last >= 11) purchases.push('staff2', 'gauntlet2', 'setbomb');
+      if (last >= 12) purchases.push('bow2');
+    }
+    for (const id of purchases) {
+      p.coins += D.SHOP.find(s => s.id === id).cost;
+      const bought = buy(p, id);
+      if (!bought.ok) throw new Error(id + ' ' + bought.why);
+    }
+    p.coins = 400;
+    p.stamps = {};
+    p.evaluation = { slot, model, gear };
+    return p;
+  }
+
   root.C21 = {
-    SAVE_V, newProfile, fillProfile, migrate, chestIdsOf, rankIndex, rankInfo, nextRank, reqState, board, freshCount,
+    SAVE_V, evaluationProfile, newProfile, fillProfile, migrate, chestIdsOf, rankIndex, rankInfo, nextRank, reqState, board, freshCount,
     pairKey, fixedParty, pickable, pairs, carry, complete, shop, buy, verbsOf, guestUnmet, needText, partyCheck, blockedPairs, condHelps, VERB_NAME,
     stampCount, stampLive, stampInfo, pairImpossible, ledgerOpen, ledger, ledgerReady, claim, nextLedger, equipCharm, holder,
   };

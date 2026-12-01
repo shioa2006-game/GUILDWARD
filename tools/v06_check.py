@@ -153,9 +153,26 @@ with sync_playwright() as p:
             elif it['k'] == 'blast':
                 d = pg.evaluate('([id, x, y]) => { const o = G21.S.objById(G21.state(), id); const S = G21.S; for (let k = 0; k < 4; k++) { const [dx, dy] = S.DIRS[k]; if (o.x - dx === x && o.y - dy === y) return k; } return null; }', [b['o'], it['x'], it['y']])
                 hv = hover_ent({'o': b['o']}, d)
+            def same_roll(h):
+                i = (((h or {}).get('plan') or {}).get('intent') or {})
+                return i == it or (i.get('k') == it['k'] and all(i.get(k) == v for k, v in it.items() if k != 'd'))
+            if not same_roll(hv):
+                # 仲間を選ぶとカメラも寄る。物を中心に見直し、実際に選べる向きを探す。
+                pg.evaluate("(id)=>{const o=G21.S.objById(G21.state(),id);G21.lookAt(o.x,o.y)}", b['o'])
+                W(1000)
+                c = pg.evaluate('(r)=>G21.entCenter(r)', {'o':b['o']})
+                off = pg.evaluate('(d)=>G21.dirOffset(d)', it.get('dir', d if it['k']=='blast' else 0))
+                for scale in [0.65, 0.4, 0.85, 1, 1.2]:
+                    hover(c['x'] + off[0]*scale, c['y'] + off[1]*scale); W(330)
+                    hv = pg.evaluate('G21.hover()')
+                    if same_roll(hv): break
+                    for _ in range(pg.evaluate('G21.G.ovl?.n || 0')):
+                        key('f'); hv = pg.evaluate('G21.hover()')
+                        if same_roll(hv): break
+                    if same_roll(hv): break
             cap = (hv or {}).get('cap') or ''
             note('見こみ：%s' % cap)
-            same = hv and hv.get('plan') and hv['plan'].get('intent', {}).get('k') == it['k']
+            same = hv and hv.get('plan') and (hv['plan'].get('intent') or {}).get('k') == it['k']
             check(same and ('%d体' % b['n']) in cap, 'm10 %s：札の手を指すと、見こみも %d体（「%s」）' % (pk, b['n'], cap))
             if same:
                 pg.evaluate('G21.state().stats.bestRoll = 0')
@@ -172,7 +189,8 @@ with sync_playwright() as p:
     if want('m12'):
         fresh('m12', ['gard', 'sena'], "st.up.rope2 = true; st.up.hook = true;")
         wd = pg.evaluate("G21.state().objs.filter(o => o.k === 'den' && o.wave && !o.gone).map(o => [o.x, o.y, o.wave, o.turn])")
-        check(len(wd) == 6, 'm12：はじめから、波のねぐらの印が六つ（%s）' % wd)
+        nden = 4 if pg.evaluate('!!G21.S.MODELS') else 6
+        check(len(wd) == nden, 'm12：はじめから、各波の全ねぐらに印（%s）' % wd)
         d = pg.evaluate("G21.cellScreen(12, 8)"); hover(d['x'], d['y']); W(200)
         shot('m12_den_hover')
         # 想定攻略手順（tools/v06_plans.js の GS）の戦いの前と第1〜4手番を、ゲームの手で進める（ここは G21.act。ねらいの細かいクリックは playthrough が受けもつ）
@@ -216,7 +234,7 @@ with sync_playwright() as p:
         pg.evaluate('G21.G.loseMenu = true'); W(200)
         btn('retryFight'); W(500); idle()
         st2 = pg.evaluate("({ mode: G21.state().mode, w: G21.state().waves.map(w => w.done), d: G21.state().objs.filter(o => o.k === 'den' && o.wave && !o.gone).length, sb: !!G21.S.shortcutOpen(G21.state(), G21.state().shortcuts[0]) })")
-        check(st2['mode'] == 'explore' and not any(st2['w']) and st2['d'] == 6 and st2['sb'], '「戦いの前にもどる」で、波も印もはじめに戻る（近道 A は残る）（%s）' % st2)
+        check(st2['mode'] == 'explore' and not any(st2['w']) and st2['d'] == nden and st2['sb'], '「戦いの前にもどる」で、波も印もはじめに戻る（近道 A は残る）（%s）' % st2)
 
     # ---------------- m13：一つの巣・東の階段（S2） ----------------
     if want('m13'):
@@ -225,7 +243,7 @@ with sync_playwright() as p:
         act('riko', {'k': 'move', 'x': 11, 'y': 9})
         W(800); wait_talk(12)
         n = pg.evaluate("G21.S.liveEnemies(G21.state()).filter(e => e.active).length")
-        check(pg.evaluate('G21.state().mode') == 'combat' and n == 14, 'm13：東の階段の上へ上がると、巣がぜんぶ起きる（%d 体）' % n)
+        check(pg.evaluate('G21.state().mode') == 'combat' and n == (12 if pg.evaluate('!!G21.S.MODELS') else 14), 'm13：東の階段の上へ上がると、巣がぜんぶ起きる（%d 体）' % n)
         shot('m13_nest')
 
     # ---------------- m14：かたい物の印・入口の一行（S4） ----------------
