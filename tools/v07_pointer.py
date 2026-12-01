@@ -68,6 +68,21 @@ with sync_playwright() as pw:
                 assert all(r==rect for r in route) and page.evaluate('G21.G.ovl?.idx')==1, mid
                 assert start==page.evaluate('JSON.stringify(G21.state())'),mid
             print(mid, '札', rect, '固定', all(r==rect for r in route), '押した候補',page.evaluate('G21.G.ovl?.idx'), '盤面同一',start==page.evaluate('JSON.stringify(G21.state())'))
+            if current and mid=='m2':
+                # 札の元になった当たり枠だけを次のmousemoveの間に外す。盤面の駒・視点は動かさない。
+                # 待機アニメで絵の縁がずれても、表示中の札で選んでいる相手を保つ。
+                page.evaluate("""() => {
+                  const cv=document.querySelector('canvas'), R=G21.R;
+                  cv.addEventListener('mousemove', () => {
+                    const unit=R.unitRects, obj=R.objRects;
+                    R.unitRects=[]; R.objRects=[];
+                    setTimeout(() => {R.unitRects=unit; R.objRects=obj;},0);
+                  }, {capture:true, once:true});
+                }""")
+                chosen=page.evaluate('[G21.G.ovl.sig,G21.G.ovl.idx]')
+                page.mouse.move(target[0]+1,target[1])
+                assert page.evaluate('[G21.G.ovl?.sig,G21.G.ovl?.idx]')==chosen, '表示済みの札の候補が絵の枠で変わった'
+                print('札を指す間に描画枠だけを変えても、候補・選択番号は同一')
             if current and mid=='m1':
                 # 描画するカメラを固定し、同じ実地図の重なりを四隅付近へ移す。
                 page.evaluate('G21.hold(true)')

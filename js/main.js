@@ -1346,6 +1346,13 @@
     if (overBubble(mx, my)) { G.ovl = null; return; }
     if (G.camLook && G.camLook.intro) return;
     G.hoverPt = [mx, my];
+    // 同じ視点で札を保持している間は、待機アニメの1ピクセルの揺れで相手を取り直さない。
+    // 盤面の操作・選び直し・視点回転では refresh が候補を破棄する。
+    const sameView = keep && Math.abs(ov.camX-R.cam.x) < 0.5 && Math.abs(ov.camY-R.cam.y) < 0.5;
+    if (keep && (onChip || sameView)) {
+      G.hv = ov.cands[ov.idx];
+      return;
+    }
     overlapPick(baseHover(mx, my), mx, my, onChip);
   }
   // 指している所の、いつもの相手（v0.5 までの computeHover の決め方そのまま。v0.6 で、結果を返す形にした）
@@ -1477,6 +1484,7 @@
     }
     ov.n = cands.length;
     ov.cands = cands;
+    ov.camX = R.cam.x; ov.camY = R.cam.y;
     ov.names = cands.map(candName);
     if (!onChip && !ov.shown) { ov.ax = mx; ov.ay = my; }
     if (ov.idx >= cands.length) ov.idx = 0;
