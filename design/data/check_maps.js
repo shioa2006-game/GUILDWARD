@@ -323,6 +323,13 @@ T.m10 = () => {
   for (const x of [2, 5, 7, 9, 12]) ok(S.surface(live, x, 4).stand && !S.surface(live, x, 5).wall && [x - 1, x + 1].every(q => S.surface(live, q, 5).wall || q === 0 || q === 14), 'm10 谷すじ x=' + x + ' は幅1で、出口(y=4)はふさがっていない');
   const g = { id: 'gg', k: 'icegolem', team: 'e', x: 7, y: 14, z: 2, hp: 8, mhp: 8, mv: 2 };
   ok(S.reach(live, g, { max: 99 }).has(S.idx(live, 7, 4)), 'm10 重い氷の岩人形も、1段ずつの坂をのぼれる');
+  // v0.7（V4。11 の 1.3）：基本のモデル R は 13体（lite の三体を出さない）。比べる用のモデル Rn（v0.6 の数）は 16体
+  {
+    const d = DRAFT.m10; const all = d.enemies.concat(...d.waves.map(w => w.units)); const R = all.filter(e => !e.lite); const cnt = (l, k) => l.filter(e => e.k === k).length;
+    ok(all.length === 16 && R.length === 13 && cnt(R, 'snowgob') === 7 && cnt(R, 'wolf') === 3 && cnt(R, 'icegolem') === 1 && cnt(R, 'archer') === 2, 'm10 敵は、v0.6 の数で16体・モデル R で13体（雪小鬼7・雪狼3・氷の岩人形1・骨の射手2）');
+    ok(all.filter(e => e.lite).map(e => e.x + ',' + e.y).sort().join(' ') === '1,13 13,13 9,13', 'm10 R で出さない三体は、第二波の (9,13) と、最後の波の両はし (1,13)(13,13)');
+    ok(d.waves.every(w => w.units.some(u => !u.lite)) && d.enemies.every(e => !e.lite), 'm10 R でも、はじめの四体はそのまま・どの波にも敵が残る');
+  }
 };
 T.m11 = () => {
   const n = (st) => S.runeCount(st);
@@ -400,6 +407,15 @@ T.m12 = () => {
   for (const w of d.waves) for (const u of w.units) { ok(S.surface(st, u.x, u.y).stand && !taken[u.x + ',' + u.y], 'm12 波のねぐら (' + u.x + ',' + u.y + ') は立てて、ほかの物・敵・出発の升・着く升と重ならない'); taken[u.x + ',' + u.y] = 1; }
   ok(d.npcs.every(n => n.hp === 8), 'm12 けが人の体力は 8');
   ok(d.waves[1].units.filter(u => u.x === 8).length === 2 && d.hmap[12][8] === '.', 'm12 待ち伏せの二匹 (8,10)(8,11) は、南の谷へ向かって縦に並ぶ（押す・発破・あおぐで落とせる並び）');
+  // v0.7（V4。11 の 1.3）：基本のモデル R は 10体（lite の三匹を出さない）。Rn（v0.6 の数）は 13体
+  {
+    const all = d.enemies.concat(...d.waves.map(w => w.units)); const R = all.filter(e => !e.lite);
+    ok(all.length === 13 && R.length === 10 && R.filter(e => e.k === 'wolf').length === 9 && R.filter(e => e.k === 'icegolem').length === 1, 'm12 敵は、v0.6 の数で13体・モデル R で10体（雪狼9・氷の岩人形1）');
+    ok(all.filter(e => e.lite).map(e => e.x + ',' + e.y).sort().join(' ') === '1,4 12,8 5,10', 'm12 R で出さない三匹は、追っ手の (5,10)・一度めの遠ぼえの (1,4)・二度めの遠ぼえの (12,8)');
+    ok(d.waves.every(w => w.units.filter(u => !u.lite).length === 2), 'm12 R では、遠ぼえの群れは二匹ずつ（ねぐらの印も二つずつ）');
+    ok(d.waves[1].units.filter(u => !u.lite && u.x === 8).length === 2, 'm12 R でも、待ち伏せの縦の二匹 (8,10)(8,11) は残る');
+    ok(d.enemies.filter(e => !e.lite && e.grp === 2 && e.k === 'wolf').length === 3 && d.enemies.filter(e => !e.lite && (e.grp || 1) === 1).length === 2, 'm12 R：見張り2・追っ手は雪狼3＋氷の岩人形1');
+  }
 };
 T.m13 = () => {
   let st = mk('m13', ['gard', 'tobi']);
@@ -430,7 +446,8 @@ T.m13 = () => {
   ok(d.enemies.length === 14 && cnt(d.enemies, 'icegolem') === 4 && cnt(d.enemies, 'wolf') === 7 && cnt(d.enemies, 'archer') === 3, 'm13 敵は14体（氷の岩人形4・雪狼7・骨の射手3）');
   ok(d.enemies.every(e => (e.grp || 1) === 1), 'm13 組は一つ（だれか一体が起きれば、全部が起きる）');
   const lite = d.enemies.filter(e => !e.lite);
-  ok(lite.length === 12 && cnt(lite, 'icegolem') === 4 && cnt(lite, 'wolf') === 5 && cnt(lite, 'archer') === 3, 'm13 軽い案（下げ先）は12体（氷の岩人形4・雪狼5・骨の射手3）');
+  ok(lite.length === 12 && cnt(lite, 'icegolem') === 4 && cnt(lite, 'wolf') === 5 && cnt(lite, 'archer') === 3, 'm13 モデル R（v0.7 の基本。v0.6 の「軽い案」）は12体（氷の岩人形4・雪狼5・骨の射手3）');
+  ok(d.enemies.filter(e => e.lite).map(e => e.x + ',' + e.y).sort().join(' ') === '3,2 9,3' && d.enemies.filter(e => e.lite).every(e => e.k === 'wolf'), 'm13 R で出さない二匹は、上の段の雪狼 (3,2)(9,3)');
 };
 T.m14 = () => {
   const st = mk('m14', ['gard', 'sena']);
@@ -441,6 +458,11 @@ T.m14 = () => {
   const b = { id: 'bb', k: 'boar', team: 'e', x: 12, y: 7, z: 1, hp: 30, mhp: 30, mv: 2 };
   ok(S.reach(st, b, { max: 99 }).has(S.idx(st, 7, 7 + 1)), 'm14 大猪はくぼ地から坂で上がってこられる（閉じこめにならない）');
   ok(tile(st, 10, 6) === 'i' && tile(st, 10, 8) === 'i', 'm14 くぼ地のふちに氷の升が二つ');
+  // v0.7（V4。11 の 1.3）：波の敵は、数を変えず、この依頼にかぎり体力 3。どのモデルでも出る
+  {
+    const d = DRAFT.m14; const wu = [].concat(...d.waves.map(w => w.units));
+    ok(wu.length === 5 && wu.filter(u => u.k === 'wolf').length === 2 && wu.filter(u => u.k === 'snowgob').length === 3 && wu.every(u => u.hp === 3 && !u.lite), 'm14 波の敵は5体のまま（雪狼2・雪小鬼3）。この依頼にかぎり体力3（hp: 3）');
+  }
 };
 
 for (const id of Object.keys(DRAFT)) { say('== ' + id + ' ' + (DRAFT[id].name || '（第一章の改良）')); basic(id); if (T[id]) T[id](); }

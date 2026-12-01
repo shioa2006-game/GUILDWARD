@@ -5,6 +5,9 @@
 // ・新しい物の種類（icicle, snowball, lever, chime, icepillar, bridge の使い方など）は 05_COMBAT_TERRAIN_AND_ENEMIES.md を見る。
 // ・会話・ヒント・依頼板の文は、各依頼の仕様書（missions/）にある。ここは配置だけ。
 // ・node design/data/check_maps.js で、寸法・配置・主な道すじを現行の js/sim.js に照らして確かめられる。
+// ・【v0.7（2026-12-01 承認。11 の 1.3）】敵の `lite: true` は、「基本のモデル R では出さない敵」の印（比べる用のモデル Rn＝v0.6 の数では出す。05 7.2）。
+//   データからは消さない。m10 の三体・m12 の三匹・m13 の二匹に付いている（R の数：m10 13体・m12 10体・m13 12体）。
+//   m14 の波の敵の `hp: 3` は、この依頼にかぎり体力 3（雪小鬼・雪狼の体力は、v0.7 で 4 になる。05 4.1・7.3）。
 'use strict';
 const MAPS = {};
 
@@ -260,8 +263,9 @@ MAPS.m10 = {
     { k: 'snowgob', x: 2, y: 13, wake: 99 }, { k: 'snowgob', x: 6, y: 13, wake: 99 }, { k: 'snowgob', x: 8, y: 12, wake: 99 }, { k: 'snowgob', x: 12, y: 13, wake: 99 },
   ],
   waves: [
-    { turn: 3, text: '第二波！', units: [{ k: 'wolf', x: 2, y: 14 }, { k: 'wolf', x: 7, y: 14 }, { k: 'wolf', x: 12, y: 14 }, { k: 'snowgob', x: 5, y: 13 }, { k: 'snowgob', x: 9, y: 13 }] },
-    { turn: 5, text: '最後の波！', units: [{ k: 'icegolem', x: 7, y: 14 }, { k: 'snowgob', x: 1, y: 13 }, { k: 'snowgob', x: 3, y: 13 }, { k: 'snowgob', x: 11, y: 13 }, { k: 'snowgob', x: 13, y: 13 }, { k: 'archer', x: 6, y: 14 }, { k: 'archer', x: 8, y: 14 }] },
+    // v0.7（V4）：16体 → 13体（モデル R）。lite の三体（第二波の (9,13)・最後の波の両はし (1,13)(13,13)）は、R では出さない。Rn（v0.6 の数）では出す
+    { turn: 3, text: '第二波！', units: [{ k: 'wolf', x: 2, y: 14 }, { k: 'wolf', x: 7, y: 14 }, { k: 'wolf', x: 12, y: 14 }, { k: 'snowgob', x: 5, y: 13 }, { k: 'snowgob', x: 9, y: 13, lite: true }] },
+    { turn: 5, text: '最後の波！', units: [{ k: 'icegolem', x: 7, y: 14 }, { k: 'snowgob', x: 1, y: 13, lite: true }, { k: 'snowgob', x: 3, y: 13 }, { k: 'snowgob', x: 11, y: 13 }, { k: 'snowgob', x: 13, y: 13, lite: true }, { k: 'archer', x: 6, y: 14 }, { k: 'archer', x: 8, y: 14 }] },
   ],
   objective: { k: 'kill' },
 };
@@ -389,14 +393,15 @@ MAPS.m12 = {
     // v0.6（S1）：「追っ手」。ねぐらを下の段のまんなかへ寄せた（近道 B のふもとまで一手番。B が閉じていれば、西の坂へ回って二手番おくれる）
     //   v0.5 まで：雪狼 (5,9)(6,10)(3,8)(1,10)(2,9)・氷の岩人形 (5,11)
     { k: 'wolf', x: 6, y: 8, wake: 0, grp: 2, hide: true }, { k: 'wolf', x: 7, y: 10, wake: 0, grp: 2, hide: true }, { k: 'wolf', x: 8, y: 9, wake: 0, grp: 2, hide: true },
-    { k: 'wolf', x: 5, y: 10, wake: 0, grp: 2, hide: true },
+    // v0.7（V4）：13体 → 10体（モデル R）。lite の三匹（追っ手の (5,10)・一度めの遠ぼえの (1,4)・二度めの遠ぼえの (12,8)）は、R では出さない
+    { k: 'wolf', x: 5, y: 10, wake: 0, grp: 2, hide: true, lite: true },
     { k: 'icegolem', x: 6, y: 11, wake: 0, grp: 2, hide: true },
   ],
   // v0.6（S1）：遠ぼえで起きる二つの群れ。grp：その組の戦いの中でだけ数え、その戦いの手番で出る（見張りとの戦いでは出ない）。
   //   den：地図のはじめから、出る升に「ねぐらの印」を置く（立てる・ふさがない。指すと、何番めの遠ぼえで起きるかが出る）。05 4.8 の5
   waves: [
-    { turn: 3, grp: 2, den: true, text: '西の坂の上で、遠ぼえ', units: [{ k: 'wolf', x: 0, y: 5 }, { k: 'wolf', x: 1, y: 6 }, { k: 'wolf', x: 1, y: 4 }] },
-    { turn: 5, grp: 2, den: true, text: '荷馬車のそばのねぐらが、動いた', units: [{ k: 'wolf', x: 8, y: 10 }, { k: 'wolf', x: 8, y: 11 }, { k: 'wolf', x: 12, y: 8 }] },
+    { turn: 3, grp: 2, den: true, text: '西の坂の上で、遠ぼえ', units: [{ k: 'wolf', x: 0, y: 5 }, { k: 'wolf', x: 1, y: 6 }, { k: 'wolf', x: 1, y: 4, lite: true }] },
+    { turn: 5, grp: 2, den: true, text: '荷馬車のそばのねぐらが、動いた', units: [{ k: 'wolf', x: 8, y: 10 }, { k: 'wolf', x: 8, y: 11 }, { k: 'wolf', x: 12, y: 8, lite: true }] },
   ],
   objective: { k: 'escort', to: [[12, 9], [13, 9], [14, 9], [14, 10], [12, 11], [13, 11], [14, 11], [12, 10]] },
 };
@@ -454,6 +459,8 @@ MAPS.m13 = {
     { k: 'icegolem', x: 4, y: 2, wake: 4 }, { k: 'icegolem', x: 8, y: 2, wake: 4 },
     { k: 'wolf', x: 6, y: 1, wake: 4 }, { k: 'wolf', x: 10, y: 2, wake: 4 }, { k: 'archer', x: 2, y: 1, wake: 4 },
     // v0.6（S2）で足す四体（10体 → 14体）。数値は変えない。きついときの下げ先（軽い案・12体）は、lite: true の二体を外す
+    // v0.7（V4）：基本のモデル R は、この「軽い案」の 12体（lite の二匹を出さない）。Rn（v0.6 の数）では 14体
+    // v0.7（P2-1）：氷の岩人形は、行き場がなくても去らない（地図に stay の印。持ち方は実装に委ねる。05 4.9）
     { k: 'icegolem', x: 2, y: 8, wake: 4 },                         // 中の段の西。西の坂の上のそば
     { k: 'archer', x: 10, y: 4, wake: 6 },                          // 上の段の東のふち。東の階段を上がる冒険者を射おろす
     { k: 'wolf', x: 3, y: 2, wake: 4, lite: true }, { k: 'wolf', x: 9, y: 3, wake: 4, lite: true },
@@ -512,8 +519,9 @@ MAPS.m14 = {
     { k: 'boar', x: 7, y: 3, boss: true, wake: 99 },
   ],
   waves: [
-    { turn: 4, text: '雪狼が来た！', units: [{ k: 'wolf', x: 1, y: 1 }, { k: 'wolf', x: 13, y: 1 }] },
-    { turn: 7, text: '雪小鬼が来た！', units: [{ k: 'snowgob', x: 1, y: 13 }, { k: 'snowgob', x: 13, y: 13 }, { k: 'snowgob', x: 7, y: 1 }] },
+    // v0.7（V4）：波の敵は、数を変えず、この依頼にかぎり体力 3（hp: 3）。どのモデルでも同じ
+    { turn: 4, text: '雪狼が来た！', units: [{ k: 'wolf', x: 1, y: 1, hp: 3 }, { k: 'wolf', x: 13, y: 1, hp: 3 }] },
+    { turn: 7, text: '雪小鬼が来た！', units: [{ k: 'snowgob', x: 1, y: 13, hp: 3 }, { k: 'snowgob', x: 13, y: 13, hp: 3 }, { k: 'snowgob', x: 7, y: 1, hp: 3 }] },
   ],
   objective: { k: 'boss' },
 };
