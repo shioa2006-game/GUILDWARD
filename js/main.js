@@ -1348,7 +1348,8 @@
     G.hoverPt = [mx, my];
     // 同じ視点で札を保持している間は、待機アニメの1ピクセルの揺れで相手を取り直さない。
     // 盤面の操作・選び直し・視点回転では refresh が候補を破棄する。
-    const sameView = keep && Math.abs(ov.camX-R.cam.x) < 0.5 && Math.abs(ov.camY-R.cam.y) < 0.5;
+    const sameView = keep && !G.camLook && !G.shake &&
+      Math.abs(ov.camX - R.cam.x) < 0.5 && Math.abs(ov.camY - R.cam.y) < 0.5;
     if (keep && (onChip || sameView)) {
       G.hv = ov.cands[ov.idx];
       return;

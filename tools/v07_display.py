@@ -9,6 +9,7 @@ from playwright.sync_api import sync_playwright
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--url',default=(Path(__file__).resolve().parents[1]/'index.html').as_uri())
+parser.add_argument('--settled',action='store_true',help='射撃の6回だけ、自動送りの終了を待って同じ比較をする')
 parser.add_argument('--serve',action='store_true',help='同一プロセスのループバックHTTPで実機確認')
 parser.add_argument('--shots',type=Path,required=True)
 args = parser.parse_args()
@@ -188,6 +189,7 @@ with sync_playwright() as pw:
             hits+=int(match)
         print('U-10 矩形の縁',mode,hits,'/24')
     # 同じ射撃を六回。各回、カメラの送り中に指し、実際のボタン入力とHPの対応を照合する。
+    mismatches=[]
     for i in range(6):
         eid=pg.evaluate("""()=>{
           let id;G21.mission('m10',['gard','tobi'],st=>{
@@ -201,6 +203,9 @@ with sync_playwright() as pw:
         }""")
         pg.wait_for_timeout(550)
         pg.evaluate("""id=>{const e=G21.S.unitById(G21.state(),id);G21.G.camLook={x:e.x+.3,y:e.y,z:e.z,t:0,life:3};}""",eid)
+        if args.settled:
+            pg.wait_for_function('!G21.G.camLook')
+            pg.wait_for_timeout(500)
         for rep in range(16):
             pt=pg.evaluate('id=>G21.unitScreen(id)',eid);pg.mouse.move(pt['x'],pt['y']);pg.wait_for_timeout(20)
             if pg.evaluate('id=>G21.G.hv?.plan?.ok && G21.G.hv.plan.intent.ref?.u===id',eid): break
@@ -208,7 +213,10 @@ with sync_playwright() as pw:
         assert damage,(i,eid,pg.evaluate('G21.hover()'))
         pg.mouse.down();pg.mouse.up()
         pg.wait_for_timeout(250)
-        assert pg.evaluate('id=>G21.S.unitById(G21.state(),id).hp',eid)==max(0,hp-damage),(i,eid)
-    print('U-10 送り中の射撃、予測の対象と実際のHPが6回一致')
+        after=pg.evaluate('id=>G21.S.unitById(G21.state(),id).hp',eid)
+        if after!=max(0,hp-damage):
+            mismatches.append((i+1,eid,pt,hp,damage,after,pg.evaluate('G21.hover()')))
+    print('U-10', '送り終了後' if args.settled else '送り中', 'の射撃、予測の対象と実際のHP',6-len(mismatches),'/6 一致')
+    assert not mismatches,mismatches
     assert not errors,errors
     br.close()
