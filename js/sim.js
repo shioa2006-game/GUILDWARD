@@ -615,7 +615,7 @@
       if (!combat && i !== idx(st, u.x, u.y)) { const o = unitAt(st, x, y, u); if (o && isNpc(o)) return false; }
       return surface(st, x, y).stand;
     };
-    // 探索中は、見つけると戦いが始まる人（onFound。m12 のロウ）のとなりに立つ升を、ほかに升があれば選ばない（v0.5）
+    // 探索中は、見つけると戦いが始まる人のとなりを、自動で立ち位置を選ぶときに避ける
     const trap = (i) => !combat && foundTrap(st, i % st.W, (i / st.W) | 0) ? 50 : 0;
     const pick = (cands, score) => {
       let best = null, bs = 1e9;
@@ -836,10 +836,11 @@
     return { ok: false, why: '?' };
   }
 
-  // (x, y) に立つと、まだ見つけていない人のうち、見つけると戦いが始まる人（onFound）を見つけてしまうか（v0.5）
+  // その升から戦闘を伴う救助・護衛の発見条件を満たすか
   function foundTrap(st, x, y) {
     const z = surface(st, x, y).z;
-    return st.units.some(n => isNpc(n) && !n.found && !n.ko && !n.meet && n.onFound && Math.abs(n.x - x) + Math.abs(n.y - y) <= 1 && Math.abs(n.z - z) <= 2);
+    return st.units.some(n => isNpc(n) && !n.found && !n.ko && !n.meet && (n.onFound || (n.escort && st.obj.discovery)) &&
+      Math.abs(n.x - x) + Math.abs(n.y - y) <= 1 && Math.abs(n.z - z) <= 2);
   }
   function whyNot(st, u, x, y, combat) {
     whyNot.at = null;
@@ -1170,24 +1171,28 @@
     }
     if (out.length) evs.push({ k: 'spawn', units: out, text: '', den: true });
   }
-  function startCombat(st, grp, evs) {
+  function startCombat(st, grp, evs, beforeDiscovery) {
     revealHidden(st, grp, evs);
     for (const e of enemies(st)) if (e.grp === grp && !e.ko) e.active = true;
     st.mode = 'combat'; st.turn = 1; st.grp = grp;
     st.stats.fights++;
     for (const h of heroes(st)) { h.acted = false; h.mv = h.fixed ? 0 : movOf(h); delete h.carried; }
-    evs.push({ k: 'combat', grp });
+    const event = { k: 'combat', grp };
+    if (beforeDiscovery) event.beforeDiscovery = beforeDiscovery;
+    evs.push(event);
     const def = st.fightSay && st.fightSay[grp];
     if (def) for (const s of def) { if (!sayOk(st, s[2])) continue; const who = speaker(st, s[0]); if (who) evs.push({ k: 'say', who, text: sayText(s, who) }); }
   }
   // 台詞を出す（話し手がその編成にいない行は出さない。語り narr と、地図にいる人はそのまま）
-  function sayLines(st, list, evs) {
+  function sayLines(st, list, evs, queued = false) {
     for (const s of list || []) {
       if (!sayOk(st, s[2])) continue;
       const who = speaker(st, s[0]);
       if (!who) continue;
       if (who !== 'narr' && HERO[who] && !(unitById(st, who) && !unitById(st, who).meet)) continue;
-      evs.push({ k: 'say', who, text: sayText(s, who) });
+      const line = { k: 'say', who, text: sayText(s, who) };
+      if (queued) line.queued = true;
+      evs.push(line);
     }
   }
   // 台詞の出る条件（3つめの要素）。ifObj：その物がまだある／ifDown・ifUp：はね橋が下りている・上がっている（v0.3）
@@ -2292,12 +2297,19 @@
       if (!n.found) {
         const near = heroes(st).some(h => !h.ko && !h.guest && Math.abs(h.x - n.x) + Math.abs(h.y - n.y) <= 1 && Math.abs(h.z - n.z) <= 2);
         if (!near) continue;
+        // 見張りを倒した一手で発見する場合、「戦いの前」は見張り戦が終わった直後。
+        const beforeDiscovery = n.escort && O.discovery && evs.some(e => e.k === 'win') ? clone(st) : null;
         n.found = true;
         evs.push({ k: 'found', id: n.id });
         // 護衛される人は、同じ岩かげにいる人がまとめて見つかる（v0.5。m12 のロウとキヌ）
         if (n.escort) {
           for (const m of st.units) if (m !== n && m.escort && !m.found && !m.ko) { m.found = true; evs.push({ k: 'found', id: m.id }); }
           st.stats.escortStart = st.stats.turns;
+          if (O.discovery) {
+            sayLines(st, O.discovery.say, evs, true);
+            startCombat(st, O.discovery.grp, evs, beforeDiscovery);
+            return;
+          }
         }
         // 台詞の3つめは条件（sayOk。v0.5）。話し手 'self' はその人、'gard|riko' は編成にいる最初の一人
         for (const s of n.foundSay || []) {

@@ -2,6 +2,7 @@
 # 使い方: python tools/playthrough.py [--shots DIR] [--reload] [--fast] [--policy greedy|simple] [--order m1:GS,m2:GS,...] [--replay m1:ST]
 #   --trace-captions: 予測と最終字幕が異なる時、直前の字幕と実際に適用した手を記録する
 #   --rotate-aim: 通常の照準とFで選べなければ、Qで3方向からも同じ実入力を試す
+#   --m12-kinu: 保存Bのセナ・トビでキヌ側へ。内部入力を使わず、増援と比較結果まで検査する
 #   ギルド：依頼板・依頼の札・「だれと行く？」の仲間の札・出発・帰還の場面を、画面のボタンを本物のクリックで押す
 #   依頼の地図：tools/routes.js の手順を、画面の位置を聞いて本物のクリックに置きかえる
 #   戦い：tools/bot.js（ページ内）の選んだ行動を、仲間の選択（数字キー）＋クリック＋Space に置きかえる
@@ -106,6 +107,13 @@ def main():
         print('--from を使うときは --run で通す依頼を書く（例：--run m8:ST）'); return
     eval_args = args[args.index('--eval')+1:args.index('--eval')+4] if '--eval' in args else None
     routes = load_routes()
+    kinu_route = '--m12-kinu' in args
+    if kinu_route:
+        if run_list != [['m12', 'ST']] or not eval_args or eval_args[::2] != ['B', 'standard']:
+            raise ValueError('--m12-kinu は --eval B モデル standard --run m12:ST と組み合わせる')
+        routes['m12']['ST'][-1] = ['riko', {'k': 'move', 'x': 13, 'y': 2}]
+    encounters = []
+    comparison = False
     errs = []
     stats = {'clicks': 0, 'keys': 0, 'fallback': 0, 'turns': 0, 'fights': 0}
     t_start = time.time()
@@ -289,7 +297,13 @@ def main():
         def aim_at(hero, intent, pt):
             if not (30 < pt['x'] < 1250 and 100 < pt['y'] < 590):
                 dx, dy = (pt['x'] - 640) / 2, (pt['y'] - 330) / 2
-                pg.evaluate(f"G21.G.camOff[0] += {dx}; G21.G.camOff[1] += {dy}")
+                if kinu_route:
+                    for direction, steps in [('Right' if dx > 0 else 'Left', round(abs(dx)/24)),
+                                             ('Down' if dy > 0 else 'Up', round(abs(dy)/20))]:
+                        for _ in range(steps):
+                            key('Arrow' + direction)
+                else:
+                    pg.evaluate(f"G21.G.camOff[0] += {dx}; G21.G.camOff[1] += {dy}")
                 stats['pans'] = stats.get('pans', 0) + 1
                 wait(900)
                 settle()
@@ -403,6 +417,8 @@ def main():
             if not changed:
                 h = pg.evaluate('JSON.stringify(G21.hover())')
                 print('  ! クリックが効かない', pg.evaluate('[G21.G.req,G21.state().turn]'), hero, json.dumps(intent, ensure_ascii=False), label, h)
+                if kinu_route:
+                    raise RuntimeError('キヌ側の検査で指定の手を画面から入力できなかった')
                 stats['fallback'] += 1
                 r = pg.evaluate(f"JSON.stringify(G21.act('{hero}', {json.dumps(intent)}))")
                 if '"ok":false' in r:
@@ -447,6 +463,10 @@ def main():
             if use_boar:
                 print(f'  {mid} {pk}: 大猪の想定攻略手順（tools/boar_plan.js）で戦う（本物のクリック）')
             while pg.evaluate('G21.state().mode') == 'combat' and n < 40:
+                if kinu_route:
+                    encounters.append(pg.evaluate('''() => {const st=G21.state(); return [st.grp,st.turn,
+                      st.units.filter(u=>u.team==='e' && u.grp===st.grp).length,
+                      (st.waves||[]).map(w=>!!w.done)]}'''))
                 if pg.evaluate('G21.G.loseMenu'):
                     print('  負けた → この手番の始めから')
                     btn('retryPhase'); idle(); raise RuntimeError(mid + ' ' + pk + ' 敗北後の再開 ' + pg.evaluate('G21.state().mode'))
@@ -508,6 +528,7 @@ def main():
             shot(tag + '_won')
 
         def hub_seq(tag):
+            nonlocal comparison
             # 帰還の場面（報酬・話・ランク・加入・知らせ・結末）を、本物のクリックで送る
             for _ in range(60):
                 d = hub()
@@ -515,6 +536,7 @@ def main():
                 if pn in (None, 'board', 'menu'):
                     return
                 if pn == 'comparison':
+                    comparison = True
                     shot(tag + '_comparison'); btn('comparison_next'); continue
                 if pn == 'result':
                     wait(300)
@@ -675,6 +697,8 @@ def main():
             if pg.evaluate('G21.state().mode') == 'combat':
                 fight(f'{11 + idx * 10}_{mid}_fight0', pk)
             rt = routes[mid].get(pk) or routes[mid]['GS']
+            if kinu_route:
+                assert pg.evaluate("G21.state().party.join() === 'riko,sena,tobi' && !Object.values(G21.prof().equip).some(Boolean)")
             if pg.evaluate('G21.state().units.some(u => u.guestHero)'):
                 print('  同行のゲスト:', pg.evaluate("G21.state().units.filter(u => u.team === 'h').map(u => u.id).join(',')"))
             for k, step in enumerate(rt):
@@ -685,6 +709,10 @@ def main():
                 if intent.get('ref') and str(intent['ref'].get('o', '')).startswith('@'):
                     intent = dict(intent, ref=pg.evaluate(f"window.REF21({json.dumps(intent['ref'])})"))
                 do(hero, intent)
+                if kinu_route and k == len(rt)-1:
+                    print('キヌ側の発見直後', pg.evaluate('''() => {const st=G21.state();
+                      return [st.mode, st.grp, st.turn, st.units.filter(u=>u.team!=='e').map(u=>[u.id,u.x,u.y,u.found,u.safe]),
+                        (st.hidden||[]).length, st.flags.cleared||false]}'''))
                 if pg.evaluate('G21.state().mode') == 'combat':
                     shot(f'{12 + idx * 10}_{mid}_fight{k}')
                     fight(f'{12 + idx * 10}_{mid}_fight{k}', pk)
@@ -834,6 +862,14 @@ def main():
                     run_mission(30 + j, mid, pk, equip=True)
                 btn('h_rec'); wait(400); shot('A9_records'); btn('closerec')
         print('所要（ゲーム内）:', round(pg.evaluate('G21.prof().time')), '秒  銀貨', pg.evaluate('G21.prof().coins'), '  ランク★', pg.evaluate('G21.C.rankInfo(G21.prof()).star'), '  印', pg.evaluate('G21.C.stampCount(G21.prof())'), pg.evaluate('JSON.stringify(Object.keys(G21.prof().stamps))'))
+        if kinu_route:
+            print('戦闘の組・手番・累計出現・各波の出現', encounters, '比較結果', comparison)
+            count = 5 if eval_args[1] == 'Rn' else 4
+            wave = 3 if eval_args[1] == 'Rn' else 2
+            assert encounters[0][:3] == [1,1,2] and all(not any(e[3]) for e in encounters if e[0]==1)
+            for turn, total in [(1,count), (3,count+wave), (5,count+2*wave)]:
+                assert [e[:3] for e in encounters].count([2,turn,total]) == 1, (turn, total)
+            assert comparison and pg.evaluate("!!G21.prof().done.m12") and not errs
         br.close()
     print(f"赤い線の確かめ：手順どおり {stats.get('expect_ok', 0)}、ちがう {stats.get('expect_ng', 0)}")
     if stats.get('band_ok') or stats.get('band_ng'):

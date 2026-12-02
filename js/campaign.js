@@ -53,7 +53,19 @@
   function mapRev(reqId) { const r = D.req(reqId); const def = r && D.map(r.map); return (def && def.rev) || 1; }
   function revCheck(sv) {
     if (!sv.play || !sv.play.req) return sv;
-    if ((sv.play.rev || 1) === mapRev(sv.play.req)) return sv;
+    if ((sv.play.rev || 1) === mapRev(sv.play.req)) {
+      if (sv.play.req !== 'm12') return sv;
+      const p = sv.play;
+      const boards = [p.st, p.entry, p.combat, p.phaseStart, ...(p.undo || [])].filter(Boolean);
+      const event = D.MAPS.m12.objective.discovery;
+      // v0.7までの護衛省略。報酬・攻略記録には触れず、この依頼だけ受け直せるようにする。
+      if (boards.some(st => st.hidden?.some(e => e.grp === event.grp) && st.units.some(u => u.escort && u.found))) {
+        return Object.assign({}, sv, { play: null, migratedPlay: true });
+      }
+      // 正常な同じ地図版では、Undoや「戦いの前」に使う写しにも共通の発見イベントを補う。
+      for (const st of boards) if (st.obj && !st.obj.discovery) st.obj.discovery = event;
+      return sv;
+    }
     const r = D.req(sv.play.req);
     return Object.assign({}, sv, { play: null, migratedPlay: true, revDropped: r ? r.title : sv.play.req });
   }

@@ -162,6 +162,11 @@ if (require.main === module) {
       if (explain) details.forEach(d=>console.log(describe(d)));
       console.log(mid, pk, result);
       if (!result.ok) process.exitCode = 1;
+      if (mid === 'm12' && model === 'R' && (!options.gear || options.gear === 'G0') && !options.tuning &&
+          (result.escort !== 0 || !result.stamps.includes('m12a'))) {
+        console.error('購入装備なしの固定手順で無傷護衛の印を取得できなかった', pk);
+        process.exitCode = 1;
+      }
     }
   }
 }
