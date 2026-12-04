@@ -2297,5 +2297,6 @@ const noFoe = (id, extra) => Object.assign({}, D.MAPS[id], { enemies: [], waves:
 
 require('./v07_rules.js')(S, D, ok);
 require('./v071_escort_test.js')(S, D, C, ok);
+require('./v072_dialogue_test.js')(S, D, C, ok);
 console.log('pass', pass, 'fail', fail);
 process.exit(fail ? 1 : 0);

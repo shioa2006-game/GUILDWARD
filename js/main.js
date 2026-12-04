@@ -203,12 +203,18 @@
   }
 
   // ---------- 吹き出し・字幕 ----------
-  function say(who, text) {
+  function say(who, text, tactical = false) {
     if (who === 'narr') { if (!G.narr.some(n => n.text === text)) G.narr.push({ text, t: 0, life: 2.6 + text.length * 0.06 }); return; }
     if (G.scene === 'play') { const u = S.unitById(G.st, who); if (!u) return; }
+    if (tactical && !S.canAdvise(U(who))) return;
     if (G.bubbles.some(b => b.text === text)) return;
-    G.bubbles.push({ who, text, t: 0, life: 2.2 + text.length * 0.065 });
+    G.bubbles.push({ who, text, tactical, t: 0, life: 2.2 + text.length * 0.065 });
     if (G.bubbles.length > 5) G.bubbles.splice(1, 1);
+  }
+  function sayMapHintOnce(list, key) {
+    const lines = [];
+    S.sayTactics(G.st, list, lines, key);
+    for (const line of lines) say(line.who, line.text, line.tactical);
   }
   // 大きな見出しが出ている間に次の見出しが来たら、順番に出す
   function setBanner(b) {
@@ -423,6 +429,7 @@
       case 'endure': { const u = U(e.id); if (u) { const d = G.disp[e.id] || u; popup(d.x, d.y, d.z + 3.2, 'こらえた！（身がわりの木札）', '#ffe9a0', true); burst(d.x, d.y, d.z + 1.2, 16, '#f4d890', 2); } A.sfx('ding'); break; }
       case 'ko': {
         const u = U(e.id); if (!u) break;
+        if (u.team === 'h') G.bubbles = G.bubbles.filter(b => !b.tactical || b.who !== e.id);
         const d = G.disp[e.id] || u;
         if (e.atCell !== undefined && u.team === 'e') { G.rollCount = (G.rollCount || 0) + 1; popup(d.x, d.y, d.z + 5.2, G.rollCount + '体！', '#ffe680', G.rollCount >= 3); }
         if (['hp', 'enemy', 'push', 'arrow', 'arrowHigh', 'frost', 'bump', 'fall', 'crush', 'rock', 'blast', 'drop'].includes(e.how)) { burst(d.x, d.y, d.z + 1, 16, u.team === 'h' ? '#ffffff' : '#e8e0ff', 2.2); A.sfx('ko'); }
@@ -446,7 +453,10 @@
         break;
       }
       case 'iceblock': A.sfx(e.made ? 'frost' : 'crack'); if (e.golem) burst(e.o.x, e.o.y, e.o.z + 1, 22, '#dff8ff', 2.2); break;
-      case 'say': if (e.queued || G.talkQ.length) { const w = e.who, t = e.text; G.talkQ.push(() => say(w, t)); } else say(e.who, e.text); break;
+      case 'say':
+        if (e.queued || G.talkQ.length) G.talkQ.push(() => say(e.who, e.text, e.tactical));
+        else say(e.who, e.text, e.tactical);
+        break;
       case 'caption':
         G.caption = { who: e.who, text: e.text, combo: e.combo, t: 0 };
         if (e.combo) A.sfx('select', { f: 990 });
@@ -1019,8 +1029,7 @@
     G.intents = st.mode === 'combat' ? S.intents(st) : [];
     // 帯が氷の柱で止まっているのを、はじめて見た（一度だけ。m14 の9章）
     if (G.sec && G.sec.pillarSay && st.said && !st.said.pillarSeen && G.intents.some(it => (it.charge && it.charge.kind === 'pillar') || (it.line && it.line.kind === 'pillar'))) {
-      st.said.pillarSeen = 1;
-      for (const l of G.sec.pillarSay) if (S.unitById(st, l[0])) say(l[0], l[1]);
+      sayMapHintOnce(G.sec.pillarSay, 'pillarSeen');
     }
     G.reachTint = null;
     const u = S.unitById(st, G.sel);
@@ -1212,6 +1221,7 @@
     // 戻した先で、選んでいた人がまだ仲間でない（出会う前のナギ・見つける前のトビ）なら、リコを選ぶ（v0.3.2）
     { const su = S.unitById(G.st, G.sel); if (!su || su.team !== 'h') G.sel = 'riko'; }
     G.talkQ = [];
+    G.bubbles = G.bubbles.filter(b => !b.tactical);
     G.vs = S.clone(G.st);
     G.disp = {}; G.odisp = {}; G.bloom = null; G.poi = [];
     G.cleared = !!G.st.flags.cleared;
@@ -1269,11 +1279,13 @@
     st.stats.hints++;
     if (st.mode === 'combat') {
       // トビは、石切り場ではゲスト（tb）、仲間になってからは tobi。どちらで書いたヒントも、いるほうが話す（v0.1 では、仲間のトビのヒントが出なかった）
-      const whoOf = (w) => (w === 'tb' || w === 'tobi') ? (S.unitById(st, 'tobi') ? 'tobi' : S.unitById(st, 'tb') ? 'tb' : null) : (S.unitById(st, w) ? w : null);
-      const ch = (def.combatHint || [['gard', '敵を崖や水のそばへ押しだせば、一押しで片がつく。赤い線の先にいる仲間を守ろう']]).filter(h => whoOf(h[0]) && S.sayOk(st, h[2]));
-      if (!ch.length) { say('riko', '赤い線は敵の次の動き。崖や水のそばの敵は、押しだせば一撃だよ'); return; }
-      const k = (G.hintIdx++) % ch.length;
-      say(whoOf(ch[k][0]), ch[k][1]);
+      const tobi = S.unitById(st, 'tobi') ? 'tobi' : 'tb';
+      const hints = def.combatHint || [['gard', '敵を崖や水のそばへ押しだせば、一押しで片がつく。赤い線の先にいる仲間を守ろう']];
+      const ch = [];
+      S.sayTactics(st, hints.map(([who, text, cond]) => [who === 'tobi' || who === 'tb' ? tobi : who, text, cond]), ch);
+      if (!ch.length) { say('riko', '赤い線は敵の次の動き。崖や水のそばの敵は、押しだせば一撃だよ', true); return; }
+      const line = ch[(G.hintIdx++) % ch.length];
+      say(line.who, line.text, line.tactical);
       return;
     }
     const pr = S.partyReach(st);
@@ -1638,8 +1650,7 @@
   function fastSayOnce() {
     const st = G.st, list = G.sec && G.sec.fastSay;
     if (!list || !st || st.said.fastSay || G.busy) return;
-    st.said.fastSay = 1;
-    for (const s of list) { if (!S.sayOk(st, s[2])) continue; const who = s[0]; if (who === 'narr' || S.unitById(st, who)) say(who, typeof s[1] === 'string' ? s[1] : s[1][who]); }
+    sayMapHintOnce(list, 'fastSay');
   }
   function deriveIntent(hv) {
     const st = G.st, combat = st.mode === 'combat';
@@ -3132,7 +3143,7 @@
       txt('記録中　' + evaluationLabel(sv.prof.evaluation), 188, 539, 17, '#cec7da');
       if (G.confirmNew) txt('もう一度押すと、評価用の記録を上の条件で作り直し、ギルドへ戻ります。', 188, 591, 17, '#ffe09a');
     }
-    txt('v0.7.1', 1095, 637, 15, '#a8a0bc', 'right');
+    txt('v0.7.2', 1095, 637, 15, '#a8a0bc', 'right');
   }
   function drawTitle() {
     if (evaluating) return drawEvaluation();
@@ -3184,7 +3195,7 @@
     y += sv && sv.revDropped && !(G.confirmNew && G.t - G.confirmNew < 4) ? 148 : 96;
     button('sound', '音：' + (G.opt.on ? 'あり' : 'なし'), bx, y, 180, 44, toggleSound);
     txt('マウスで遊ぶ。キーボードも使える（遊んでいる間に ？ で操作の一覧）', 114, 690, 15, '#a8a0c8', 'left', 'normal');
-    txt('BEYOND ONE PROMPT 02　v0.7.1', 1260, 700, 14, '#8a84a8', 'right', 'normal');
+    txt('BEYOND ONE PROMPT 02　v0.7.2', 1260, 700, 14, '#8a84a8', 'right', 'normal');
   }
   let titleDirty = false;
   function resumeSave(sv) {
