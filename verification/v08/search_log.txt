@@ -1,0 +1,36 @@
+m13 GS STD OK {"policy":"greedy"} {"ok":true,"turns":12,"damage":14,"escort":0,"downs":0,"golems":["push","arrow","push","arrow"],"roll":0,"retreats":[],"stamps":["m13b"]} greedy:12
+m13 GT STD OK {"policy":"greedy"} {"ok":true,"turns":8,"damage":19,"escort":0,"downs":0,"golems":["arrow","push","void","arrow"],"roll":0,"retreats":[],"stamps":["m13b"]} greedy:8
+m13 ST G0 OK {"policy":"greedy"} {"ok":true,"turns":11,"damage":16,"escort":0,"downs":0,"golems":["blast","arrow","fall","blast"],"roll":0,"retreats":[],"stamps":["m13b"]} greedy:11
+m13 GT G0 OK {"policy":"greedy"} {"ok":true,"turns":12,"damage":19,"escort":0,"downs":0,"golems":["blast","blast","blast","arrow"],"roll":0,"retreats":[],"stamps":["m13b"]} greedy:12
+m13 ST STD OK {"policy":"greedy"} {"ok":true,"turns":9,"damage":2,"escort":0,"downs":0,"golems":["arrow","void","arrow","arrow"],"roll":0,"retreats":[],"stamps":["m13b"]} greedy:9
+m13 TN STD OK {"policy":"greedy"} {"ok":true,"turns":8,"damage":16,"escort":0,"downs":0,"golems":["arrow","arrow","blast","bump"],"roll":0,"retreats":[],"stamps":["m13b"]} greedy:8
+m13 SN STD OK {"policy":"greedy"} {"ok":true,"turns":13,"damage":10,"escort":0,"downs":0,"golems":["arrow","arrow","arrow","arrow"],"roll":0,"retreats":[],"stamps":[]} greedy:13
+m10 GT G0 OK {"policy":"greedy"} {"ok":true,"turns":11,"damage":15,"escort":0,"downs":1,"golems":["blast"],"roll":1,"retreats":[],"stamps":[]} greedy:11
+m10 ST G0 OK {"policy":"greedy"} {"ok":true,"turns":11,"damage":12,"escort":0,"downs":0,"golems":["arrow"],"roll":1,"retreats":[],"stamps":["m10b"]} greedy:11
+m10 TN G0 OK {"policy":"greedy"} {"ok":true,"turns":12,"damage":17,"escort":0,"downs":0,"golems":["arrow"],"roll":1,"retreats":[],"stamps":["m10b"]} greedy:12
+m10 GS G0 OK {"policy":"greedy"} {"ok":true,"turns":13,"damage":25,"escort":0,"downs":0,"golems":["arrowHigh"],"roll":1,"retreats":[],"stamps":["m10b"]} greedy:13
+m12 GT G0 OK {"policy":"greedy"} {"ok":true,"turns":11,"damage":13,"escort":0,"downs":0,"golems":[],"roll":1,"retreats":["icegolem"],"stamps":["m12a"]} greedy:11
+m13 TN G0 OK {"policy":"combo"} {"ok":true,"turns":11,"damage":25,"escort":0,"downs":0,"golems":["fall","void","drop","blast"],"roll":0,"retreats":[],"stamps":["m13b"]} greedy:x combo:11
+m12 TN G0 OK {"policy":"greedy"} {"ok":true,"turns":11,"damage":26,"escort":0,"downs":1,"golems":["void"],"roll":1,"retreats":["wolf","wolf"],"stamps":["m12a"]} greedy:11
+m10 GT STD OK {"policy":"greedy"} {"ok":true,"turns":9,"damage":1,"escort":0,"downs":0,"golems":["arrow"],"roll":1,"retreats":[],"stamps":["m10b"]} greedy:9
+m10 GS STD OK {"policy":"greedy"} {"ok":true,"turns":11,"damage":4,"escort":0,"downs":0,"golems":["arrow"],"roll":1,"retreats":[],"stamps":["m10b"]} greedy:11
+m10 ST STD OK {"policy":"greedy"} {"ok":true,"turns":10,"damage":9,"escort":0,"downs":0,"golems":["arrow"],"roll":1,"retreats":[],"stamps":["m10b"]} greedy:10
+m10 SN G0 OK {"policy":"combo"} {"ok":true,"turns":18,"damage":24,"escort":0,"downs":0,"golems":["arrowHigh"],"roll":1,"retreats":[],"stamps":["m10b"]} greedy:x combo:18
+m12 GN G0 OK {"policy":"combo"} {"ok":true,"turns":11,"damage":26,"escort":0,"downs":1,"golems":[],"roll":1,"retreats":["icegolem","wolf","wolf","wolf"],"stamps":["m12a","m12b"]} greedy:x combo:11
+m12 SN G0 OK {"policy":"combo"} {"ok":true,"turns":8,"damage":24,"escort":0,"downs":2,"golems":[],"roll":0,"retreats":["icegolem","wolf","wolf","wolf","wolf","wolf"],"stamps":["m12a","m12b"]} greedy:x combo:8
+m10 TN STD OK {"policy":"greedy"} {"ok":true,"turns":9,"damage":8,"escort":0,"downs":0,"golems":["blast"],"roll":1,"retreats":[],"stamps":["m10b"]} greedy:9
+m12 ST G0 OK {"policy":"combo"} {"ok":true,"turns":9,"damage":6,"escort":0,"downs":0,"golems":["void"],"roll":1,"retreats":[],"stamps":["m12a","m12b"]} greedy:x combo:9
+m12 GS STD OK {"policy":"greedy"} {"ok":true,"turns":10,"damage":4,"escort":0,"downs":0,"golems":[],"roll":0,"retreats":["icegolem"],"stamps":["m12a","m12b"]} greedy:10
+m12 GT STD OK {"policy":"greedy"} {"ok":true,"turns":8,"damage":11,"escort":0,"downs":1,"golems":[],"roll":1,"retreats":["icegolem","wolf","wolf"],"stamps":["m12a","m12b"]} greedy:8
+m12 ST STD OK {"policy":"greedy"} {"ok":true,"turns":7,"damage":0,"escort":0,"downs":0,"golems":["arrowHigh"],"roll":1,"retreats":[],"stamps":["m12a","m12b"]} greedy:7
+m12 SN STD OK {"policy":"greedy"} {"ok":true,"turns":10,"damage":7,"escort":0,"downs":0,"golems":[],"roll":0,"retreats":["icegolem"],"stamps":["m12a","m12b"]} greedy:10
+m10 GN STD OK {"policy":"combo"} {"ok":true,"turns":13,"damage":19,"escort":0,"downs":1,"golems":["arrow"],"roll":1,"retreats":[],"stamps":[]} greedy:x combo:13
+m13 GN STD OK {"policy":"plan","beam":4,"keep":3} {"ok":true,"turns":16,"damage":28,"escort":0,"downs":1,"golems":["drop","arrow","arrow","arrow"],"roll":0,"retreats":[],"stamps":[]} greedy:x combo:x plan4:16
+m12 TN STD OK {"policy":"combo"} {"ok":true,"turns":8,"damage":4,"escort":0,"downs":0,"golems":["arrowHigh"],"roll":1,"retreats":[],"stamps":["m12a","m12b"]} greedy:7 combo:8
+m10 SN STD OK {"policy":"plan","beam":4,"keep":3} {"ok":true,"turns":13,"damage":10,"escort":0,"downs":0,"golems":["arrow"],"roll":2,"retreats":[],"stamps":["m10b"]} greedy:x combo:x plan4:13
+m13 GS G0 OK {"policy":"plan","beam":6,"keep":5} {"ok":true,"turns":20,"damage":27,"escort":0,"downs":0,"golems":["void","arrow","arrow","void"],"roll":0,"retreats":[],"stamps":[]} greedy:x combo:x plan4:x plan6:20
+m13 SN G0 OK {"policy":"plan","beam":6,"keep":5} {"ok":true,"turns":19,"damage":23,"escort":0,"downs":0,"golems":["arrowHigh","drop","arrow","arrow"],"roll":0,"retreats":[],"stamps":[]} greedy:x combo:x plan4:x plan6:19
+m10 GN G0 OK {"policy":"plan","beam":6,"keep":5} {"ok":true,"turns":13,"damage":19,"escort":0,"downs":0,"golems":["arrow"],"roll":3,"retreats":[],"stamps":["m10a","m10b"]} greedy:x combo:x plan4:x plan6:13
+m13 GN G0 OK {"policy":"plan","beam":8,"keep":8} {"ok":true,"turns":17,"damage":26,"escort":0,"downs":0,"golems":["arrow","void","arrow","void"],"roll":0,"retreats":[],"stamps":[]} greedy:x combo:x plan4:x plan6:x plan8:17
+m12 GN STD NG greedy:11 combo:12 plan4:11 plan6:10 plan8:10
+m12 GS G0 OK {"policy":"plan","beam":8,"keep":8} {"ok":true,"turns":12,"damage":22,"escort":0,"downs":0,"golems":[],"roll":0,"retreats":["icegolem"],"stamps":["m12a"]} greedy:x combo:10 plan4:x plan6:x plan8:12

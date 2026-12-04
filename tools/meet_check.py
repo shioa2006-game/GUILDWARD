@@ -107,6 +107,8 @@ with sync_playwright() as p:
     # 保存（出会いの直前）→ 読みなおし → つづきから（地図の上で一度歩くと、依頼のつづきが保存される）
     pt = pg.evaluate("G21.cellScreen(9, 11)")
     a, b = px(pt['x'], pt['y']); pg.mouse.move(a, b); W(120); pg.mouse.move(a + 1, b); W(150)
+    # v0.8：押す前に、ホバーが目的の升へ移ったのを待つ（待たないと、直前に指していたナギへの「声をかける」を押すことがあった。本体は v0.7.2 と同じ）
+    pg.wait_for_function("(() => { const h = G21.hover(); return h && h.plan && h.plan.intent && h.plan.intent.k === 'move' && h.plan.intent.x === 9 && h.plan.intent.y === 11; })()", timeout=5000)
     pg.mouse.down(); pg.mouse.up(); W(300); idle()
     check(pg.evaluate("!!G21.S.meetPending(G21.state())"), '南の列を歩くだけでは、まだ出会わない')
     pg.reload(); W(700); pg.evaluate("G21.setOpt({fast: true})")

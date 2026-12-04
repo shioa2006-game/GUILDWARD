@@ -92,9 +92,12 @@
       if (evaluating !== !!s.prof.evaluation) return null;
       const save = C.migrate(s);
       if (save && save.play) {
-        const model = evaluating ? save.prof.evaluation.model : 'R';
+        const model = evaluating ? save.prof.evaluation.model : S.OFFICIAL_MODEL;
         const p = save.play;
-        if ([p.st, p.entry, p.combat, p.phaseStart, ...(p.undo || [])].some(board => board && (board.model || 'R') !== model)) {
+        // 通常の保存（v0.8）：v0.7.2 までに始めた依頼の盤面はモデル R（モデルのない盤面も R）。
+        // その依頼は、始めたときの敵のまま続けて完了できる（戦いの途中で敵を足さない）。次に受けた依頼から正式なモデル
+        const fits = board => { const m = board.model || 'R'; return m === model || (!evaluating && m === 'R'); };
+        if ([p.st, p.entry, p.combat, p.phaseStart, ...(p.undo || [])].some(board => board && !fits(board))) {
           save.play = null;
           save.migratedPlay = true;
         }
@@ -125,7 +128,7 @@
     G.req = reqId; G.sec = def;
     const carry = C.carry(G.prof, party, reqId);
     const condition = evaluating && G.prof.evaluation;
-    carry.model = condition ? condition.model : 'R';
+    carry.model = condition ? condition.model : S.OFFICIAL_MODEL;
     G.st = S.create(def, carry);
     if (condition) G.st.evaluation = { ...condition, rank: C.rankInfo(G.prof).star, up: { ...carry.up }, charms: { ...carry.charms } };
     G.entry = S.clone(G.st);
@@ -3092,7 +3095,7 @@
   function gearLabel(gear) { return gear === 'first' ? '一段目のみ' : '標準装備'; }
   function evaluationLabel(c) { return '評価用｜保存 ' + c.slot + '｜モデル ' + c.model + '｜' + gearLabel(c.gear); }
   function openEvaluation() {
-    evalChoice = { ...(G.prof && G.prof.evaluation || { slot: 'A', model: 'R', gear: 'standard' }) };
+    evalChoice = { ...(G.prof && G.prof.evaluation || { slot: 'A', model: S.OFFICIAL_MODEL, gear: 'standard' }) };
     G.scene = 'title'; G.confirmNew = 0;
   }
   // 長いUndo履歴は、入口を描くたびに解析せず、保存文字列が変わったときに読み直す。
@@ -3106,7 +3109,7 @@
   }
   function drawEvaluation() {
     const sv = titleSave();
-    if (!evalChoice) evalChoice = { ...(sv ? sv.prof.evaluation : { slot: 'A', model: 'R', gear: 'standard' }) };
+    if (!evalChoice) evalChoice = { ...(sv ? sv.prof.evaluation : { slot: 'A', model: S.OFFICIAL_MODEL, gear: 'standard' }) };
     ctx.fillStyle = '#181524'; ctx.fillRect(0, 0, 1280, 720);
     panel(130, 52, 1020, 614, 0.98, '#a88b5d');
     txt('GUILDWARD　比較プレイ', 185, 123, 36, '#ffe6aa');
@@ -3117,7 +3120,8 @@
         () => { evalChoice[key] = value; G.confirmNew = 0; }, { bg: value === evalChoice[key] ? '#63503a' : '#302b40' }));
     }
     choices('slot', '評価用セーブ', ['A','B','C'], ['A　m8 達成後','B　m11 達成後','C　m12 達成後'], 203);
-    choices('model', '戦闘モデル', ['R','Rn','R7'], ['R　基本','Rn　敵数を比較','R7　押す・霜を比較'], 278);
+    // v0.8：Rn が通常プレイの正式なバランス。R・R7 は v0.7 の比較のために残す（定義は変えない）
+    choices('model', '戦闘モデル', ['R','Rn','R7'], ['R　敵を減らした案','Rn　正式（通常と同じ）','R7　押す・霜を比較'], 278);
     choices('gear', '購入装備', ['standard','first'], ['標準装備','一段目のみ'], 353);
     const reset = () => {
       if (sv && !G.confirmNew) { G.confirmNew = 1; return; }
@@ -3143,7 +3147,7 @@
       txt('記録中　' + evaluationLabel(sv.prof.evaluation), 188, 539, 17, '#cec7da');
       if (G.confirmNew) txt('もう一度押すと、評価用の記録を上の条件で作り直し、ギルドへ戻ります。', 188, 591, 17, '#ffe09a');
     }
-    txt('v0.7.2', 1095, 637, 15, '#a8a0bc', 'right');
+    txt('v0.8', 1095, 637, 15, '#a8a0bc', 'right');
   }
   function drawTitle() {
     if (evaluating) return drawEvaluation();
@@ -3195,7 +3199,7 @@
     y += sv && sv.revDropped && !(G.confirmNew && G.t - G.confirmNew < 4) ? 148 : 96;
     button('sound', '音：' + (G.opt.on ? 'あり' : 'なし'), bx, y, 180, 44, toggleSound);
     txt('マウスで遊ぶ。キーボードも使える（遊んでいる間に ？ で操作の一覧）', 114, 690, 15, '#a8a0c8', 'left', 'normal');
-    txt('BEYOND ONE PROMPT 02　v0.7.2', 1260, 700, 14, '#8a84a8', 'right', 'normal');
+    txt('BEYOND ONE PROMPT 02　v0.8', 1260, 700, 14, '#8a84a8', 'right', 'normal');
   }
   let titleDirty = false;
   function resumeSave(sv) {

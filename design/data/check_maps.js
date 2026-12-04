@@ -326,7 +326,7 @@ T.m10 = () => {
   // v0.7（V4。11 の 1.3）：基本のモデル R は 13体（lite の三体を出さない）。比べる用のモデル Rn（v0.6 の数）は 16体
   {
     const d = DRAFT.m10; const all = d.enemies.concat(...d.waves.map(w => w.units)); const R = all.filter(e => !e.lite); const cnt = (l, k) => l.filter(e => e.k === k).length;
-    ok(all.length === 16 && R.length === 13 && cnt(R, 'snowgob') === 7 && cnt(R, 'wolf') === 3 && cnt(R, 'icegolem') === 1 && cnt(R, 'archer') === 2, 'm10 敵は、v0.6 の数で16体・モデル R で13体（雪小鬼7・雪狼3・氷の岩人形1・骨の射手2）');
+    ok(all.length === 16 && R.length === 13 && cnt(R, 'snowgob') === 7 && cnt(R, 'wolf') === 3 && cnt(R, 'icegolem') === 1 && cnt(R, 'archer') === 2, 'm10 敵は、正式（v0.8 の Rn。v0.6 と同じ数）で16体・比較用のモデル R で13体（雪小鬼7・雪狼3・氷の岩人形1・骨の射手2）');
     ok(all.filter(e => e.lite).map(e => e.x + ',' + e.y).sort().join(' ') === '1,13 13,13 9,13', 'm10 R で出さない三体は、第二波の (9,13) と、最後の波の両はし (1,13)(13,13)');
     ok(d.waves.every(w => w.units.some(u => !u.lite)) && d.enemies.every(e => !e.lite), 'm10 R でも、はじめの四体はそのまま・どの波にも敵が残る');
   }
@@ -410,7 +410,7 @@ T.m12 = () => {
   // v0.7（V4。11 の 1.3）：基本のモデル R は 10体（lite の三匹を出さない）。Rn（v0.6 の数）は 13体
   {
     const all = d.enemies.concat(...d.waves.map(w => w.units)); const R = all.filter(e => !e.lite);
-    ok(all.length === 13 && R.length === 10 && R.filter(e => e.k === 'wolf').length === 9 && R.filter(e => e.k === 'icegolem').length === 1, 'm12 敵は、v0.6 の数で13体・モデル R で10体（雪狼9・氷の岩人形1）');
+    ok(all.length === 13 && R.length === 10 && R.filter(e => e.k === 'wolf').length === 9 && R.filter(e => e.k === 'icegolem').length === 1, 'm12 敵は、正式（v0.8 の Rn）で13体・比較用のモデル R で10体（雪狼9・氷の岩人形1）');
     ok(all.filter(e => e.lite).map(e => e.x + ',' + e.y).sort().join(' ') === '1,4 12,8 5,10', 'm12 R で出さない三匹は、追っ手の (5,10)・一度めの遠ぼえの (1,4)・二度めの遠ぼえの (12,8)');
     ok(d.waves.every(w => w.units.filter(u => !u.lite).length === 2), 'm12 R では、遠ぼえの群れは二匹ずつ（ねぐらの印も二つずつ）');
     ok(d.waves[1].units.filter(u => !u.lite && u.x === 8).length === 2, 'm12 R でも、待ち伏せの縦の二匹 (8,10)(8,11) は残る');
@@ -446,7 +446,7 @@ T.m13 = () => {
   ok(d.enemies.length === 14 && cnt(d.enemies, 'icegolem') === 4 && cnt(d.enemies, 'wolf') === 7 && cnt(d.enemies, 'archer') === 3, 'm13 敵は14体（氷の岩人形4・雪狼7・骨の射手3）');
   ok(d.enemies.every(e => (e.grp || 1) === 1), 'm13 組は一つ（だれか一体が起きれば、全部が起きる）');
   const lite = d.enemies.filter(e => !e.lite);
-  ok(lite.length === 12 && cnt(lite, 'icegolem') === 4 && cnt(lite, 'wolf') === 5 && cnt(lite, 'archer') === 3, 'm13 モデル R（v0.7 の基本。v0.6 の「軽い案」）は12体（氷の岩人形4・雪狼5・骨の射手3）');
+  ok(lite.length === 12 && cnt(lite, 'icegolem') === 4 && cnt(lite, 'wolf') === 5 && cnt(lite, 'archer') === 3, 'm13 比較用のモデル R（v0.7 の基本案。v0.6 の「軽い案」。正式の Rn は14体）は12体（氷の岩人形4・雪狼5・骨の射手3）');
   ok(d.enemies.filter(e => e.lite).map(e => e.x + ',' + e.y).sort().join(' ') === '3,2 9,3' && d.enemies.filter(e => e.lite).every(e => e.k === 'wolf'), 'm13 R で出さない二匹は、上の段の雪狼 (3,2)(9,3)');
 };
 T.m14 = () => {

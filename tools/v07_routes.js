@@ -14,6 +14,7 @@ const policies = require('../design/data/balance_v07/battle_policies.js');
 const study = require('../design/data/balance_v07/lib.js');
 const defaults = path.join(__dirname, 'v07_plans.json');
 
+// v0.7 の比較の道具。固定手順（v07_plans.json）はモデル R のもの。正式なモデル Rn の手順は tools/v08_routes.js
 function run(id, pair, options = {}) {
   const model = options.model || 'R';
   if (!Object.hasOwn(S.MODELS, model)) throw new Error('モデルが不明 ' + model);

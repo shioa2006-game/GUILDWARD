@@ -14,9 +14,15 @@
     blastDist: 1, bigDist: 2, side: 1, push: 1, bearPush: 2, frost: 1,
     fall2: 1, fall3: 4, rock: 4, drop: 4, snow: Object.freeze([0, 3, 4, 5]),
   });
+  // 比較用の三つのモデル（v0.7）。R・R7 は m10・m12・m13 の lite の敵を出さない。Rn は出す（v0.6 と同じ数）。
+  // 定義は、過去の比較結果を再現するために変えない。
   const MODELS = Object.freeze({
     R: BAL, Rn: BAL, R7: Object.freeze({ ...BAL, push: 2, bearPush: 3, frost: 2 }),
   });
+  // 通常プレイの正式なバランス（v0.8）。人の比較プレイで、m10・m12・m13 の三つとも、敵の数を減らさない Rn が選ばれた
+  // （design/11 の 1.4・REVIEW_v0.8_FINAL_BALANCE.md）。通常の依頼・既定の検証は、ここを読む。
+  const OFFICIAL_MODEL = 'Rn';
+  const FULL_COUNT = Object.freeze({ Rn: true });   // lite の敵も出すモデル
   function balance(st) { return st.tuning || MODELS[st.model] || BAL; }
   const HERO = {
     // 「引く」は引き鉤（up.hook）を持っているときだけ（v0.3。can・heroWith で見る）
@@ -112,7 +118,7 @@
     const W = def.W, H = def.H;
     const party = (carry.party || def.party || ['riko', 'gard', 'sena']).slice();
     const st = {
-      sec: def.id, model: Object.hasOwn(MODELS, carry.model) ? carry.model : 'R', W, H, h: [], t: [], by: {}, objs: [], units: [], links: [],
+      sec: def.id, model: Object.hasOwn(MODELS, carry.model) ? carry.model : OFFICIAL_MODEL, W, H, h: [], t: [], by: {}, objs: [], units: [], links: [],
       mode: 'explore', turn: 0, flags: {}, said: {}, party,
       up: Object.assign({}, carry.up || {}), hpb: carry.hpb || 0, items: (carry.items || []).slice(),
       stats: carry.stats ? clone(carry.stats) : newStats(),
@@ -195,7 +201,7 @@
     let n = 1;
     // 合図で起きる組（hide。v0.5。05 4.8 の3）：合図まで地図に出さない。升には、ねぐらの印だけを置く
     const hidden = [];
-    const appears = e => !e.lite || st.model === 'Rn';
+    const appears = e => !e.lite || !!FULL_COUNT[st.model];
     for (const e of (def.enemies || []).filter(appears)) {
       const u = makeEnemy(st, e, 'e' + (n++));
       if (!e.hide) { st.units.push(u); continue; }
@@ -3185,7 +3191,7 @@
     futureCaption,
     DIRS, HERO, COMPANIONS, ENEMY, NPC, RANGE, OBJ_H, PUSHABLE, PULLABLE, ICICLE_Z, PULL_MAX, CHARM_FX, STUCK, movOf, speaker,
     verbsOf, verbLabel, pullInfo, snowCost, waftInfo, waftDest, waftDist, waftD, WAFTABLE, leverCrack,
-    BAL, MODELS, balance, ROLLERS, SNOW_DMG, SNOW_MAX, DRY, floorCells, plateTakes, chainFront,
+    BAL, MODELS, OFFICIAL_MODEL, FULL_COUNT, balance, ROLLERS, SNOW_DMG, SNOW_MAX, DRY, floorCells, plateTakes, chainFront,
     clone, idx, inside, inRange, create, addNewObjs, surface, standZ, canStep, reach, pathTo, partyReach,
     plan, apply, preview, options, intents, endPlayerPhase, startCombat, wakeCheck, triggersAt, objective, nextWave, fightWaves, runeCount,
     unitById, objById, unitAt, heroes, npcs, enemies, liveEnemies, freezeCells, pushInfo, objName, whyNot, isHero, isNpc, isFoe, fly, faceTo,

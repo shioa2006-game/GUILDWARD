@@ -105,7 +105,8 @@ with sync_playwright() as pw:
     open_page(url+'?test=4');click('cont');idle()
     assert pg.evaluate('G21.prof().coins')==317
     pg.evaluate("G21.mission('m10',['gard','tobi']);G21.save()")
-    assert pg.evaluate('G21.state().model')=='R'
+    # v0.8：通常の入口は正式なモデル（S.OFFICIAL_MODEL＝Rn）
+    assert pg.evaluate('G21.state().model')==pg.evaluate('G21.S.OFFICIAL_MODEL')=='Rn'
     assert raw(EVAL)==eval0
     normal1=raw(NORMAL)
     open_page(url+'?eval&test=4')

@@ -1,0 +1,1316 @@
+OK m1 畑あらしの小鬼 GS 銀貨30
+   gard:push 「木箱を押した」 道+35
+   gard:move
+   riko:rope 「鉄の輪に鉤縄をかけて渡った。縄は仲間の道になる」 combat
+   戦い:win 手番3 受けた4 倒れた0 [riko:6 gard:9 sena:6]
+   sena:freeze 「水が凍って、歩ける氷の床になった」 道+9
+   gard:move collect:30
+   目的: {"done":true,"left":0}
+   印: m1b「3手番で片づける」
+OK m1 畑あらしの小鬼 GT
+   gard:push 「木箱を押した」 道+35
+   gard:move
+   riko:rope 「鉄の輪に鉤縄をかけて渡った。縄は仲間の道になる」 combat
+   戦い:win 手番3 受けた4 倒れた0 [riko:6 gard:9 tobi:7]
+   目的: {"done":true,"left":0}
+   印: m1b「3手番で片づける」
+OK m1 畑あらしの小鬼 ST 銀貨30
+   tobi:blast 「爆風で 木箱を吹き飛ばした」 道+35
+   tobi:move
+   riko:rope 「鉄の輪に鉤縄をかけて渡った。縄は仲間の道になる」 combat
+   戦い:win 手番2 受けた2 倒れた0 [riko:6 sena:6 tobi:7]
+   sena:freeze 「水が凍って、歩ける氷の床になった」 道+9
+   tobi:move collect:30
+   目的: {"done":true,"left":0}
+   印: m1a「崖から押し落とす」 m1b「3手番で片づける」
+OK m1 畑あらしの小鬼 GN
+   gard:push 「木箱を押した」 道+35
+   gard:move
+   riko:rope 「鉄の輪に鉤縄をかけて渡った。縄は仲間の道になる」 combat
+   戦い:win 手番6 受けた10 倒れた0 [riko:10 gard:13 nagi:10]
+   目的: {"done":true,"left":0}
+   印: なし
+OK m1 畑あらしの小鬼 SN 銀貨30
+   riko:rope 「鉄の輪に鉤縄をかけて渡った。縄は仲間の道になる」 combat
+   戦い:win 手番3 受けた6 倒れた0 [riko:10 sena:10 nagi:10]
+   sena:freeze 「水が凍って、歩ける氷の床になった」 道+9
+   nagi:move collect:30
+   目的: {"done":true,"left":0}
+   印: m1b「3手番で片づける」
+OK m1 畑あらしの小鬼 TN
+   tobi:blast 「爆風で 木箱を吹き飛ばした」 道+35
+   tobi:move
+   riko:rope 「鉄の輪に鉤縄をかけて渡った。縄は仲間の道になる」 combat
+   戦い:win 手番3 受けた4 倒れた0 [riko:10 tobi:11 nagi:10]
+   目的: {"done":true,"left":0}
+   印: m1b「3手番で片づける」
+OK m2 見張り塔の角笛 GS 銀貨40
+   sena:freeze 「水が凍って、歩ける氷の床になった」 combat
+   戦い:win 手番4 受けた0 倒れた0 [riko:6 gard:9 sena:6]
+   gard:move
+   riko:rope 「鉄の輪に鉤縄をかけて渡った。縄は仲間の道になる」 道+23
+   gard:push 「木箱が段の下へ落ちて、足場になった」 道+7
+   gard:move collect:horn cleared
+   riko:shoot 「的を射ぬいた。古い倉の扉がひらいた」 道+5
+   gard:move collect:40
+   目的: {"done":true}
+   印: m2a「堀に沈める」 m2b「だれも倒れない」
+OK m2 見張り塔の角笛 ST
+   sena:move combat
+   戦い:win 手番3 受けた0 倒れた0 [riko:6 sena:6 tobi:7]
+   sena:freeze 「水が凍って、歩ける氷の床になった」 道+63
+   sena:move
+   riko:rope 「鉄の輪に鉤縄をかけて渡った。縄は仲間の道になる」 道+23
+   tobi:blast 「爆風で 木箱を吹き飛ばした」 道+7
+   riko:move collect:horn cleared
+   目的: {"done":true}
+   印: m2a「堀に沈める」 m2b「だれも倒れない」
+OK m2 見張り塔の角笛 GT
+   riko:rope 「鉄の輪に鉤縄をかけて渡った。縄は仲間の道になる」 combat
+   戦い:win 手番6 受けた4 倒れた0 [riko:6 gard:9 tobi:7]
+   riko:move
+   riko:rope 「鉄の輪に鉤縄をかけて渡った。縄は仲間の道になる」
+   gard:push 「木箱が段の下へ落ちて、足場になった」 道+7
+   gard:move collect:horn cleared
+   目的: {"done":true}
+   印: m2a「堀に沈める」 m2b「だれも倒れない」
+OK m2 見張り塔の角笛 GN
+   riko:rope 「鉄の輪に鉤縄をかけて渡った。縄は仲間の道になる」 combat
+   戦い:win 手番4 受けた2 倒れた0 [riko:10 gard:13 nagi:10]
+   riko:move
+   riko:rope 「鉄の輪に鉤縄をかけて渡った。縄は仲間の道になる」 道+23
+   gard:push 「木箱が段の下へ落ちて、足場になった」 道+7
+   gard:move collect:horn cleared
+   目的: {"done":true}
+   印: m2a「堀に沈める」 m2b「だれも倒れない」
+OK m2 見張り塔の角笛 TN
+   riko:rope 「鉄の輪に鉤縄をかけて渡った。縄は仲間の道になる」 combat
+   戦い:win 手番4 受けた6 倒れた0 [riko:10 tobi:11 nagi:10]
+   riko:move
+   riko:rope 「鉄の輪に鉤縄をかけて渡った。縄は仲間の道になる」 道+23
+   tobi:blast 「爆風で 木箱を吹き飛ばした」 道+7
+   riko:move collect:horn cleared
+   目的: {"done":true}
+   印: m2a「堀に沈める」 m2b「だれも倒れない」
+OK m2 見張り塔の角笛 SN
+   sena:move combat
+   戦い:win 手番3 受けた0 倒れた0 [riko:10 sena:10 nagi:10]
+   sena:freeze 「水が凍って、歩ける氷の床になった」 道+63
+   sena:move
+   riko:rope 「鉄の輪に鉤縄をかけて渡った。縄は仲間の道になる」 道+23
+   riko:pull 「引き鉤で引くと、木箱が段の下へ落ちて、足場になった」 道+1
+   riko:pull 「木箱を引きよせた」
+   riko:pull 「木箱を引きよせた」
+   riko:pull 「木箱を引きよせた」 道+6
+   riko:move collect:horn cleared
+   目的: {"done":true}
+   印: m2b「だれも倒れない」
+OK m2 見張り塔の角笛 TN:fan
+   nagi:waft combat
+   戦い:win 手番3 受けた0 倒れた0 [riko:10 tobi:11 nagi:10]
+   nagi:waft 「ナギの風にのって、トビが水を越えた」 道+57
+   riko:move
+   nagi:waft 「ナギの風にのって、リコが水を越えた」
+   riko:rope 「鉄の輪に鉤縄をかけて渡った。縄は仲間の道になる」 道+23
+   tobi:blast 「爆風で 木箱を吹き飛ばした」 道+7
+   riko:move collect:horn cleared
+   目的: {"done":true}
+   印: m2a「堀に沈める」 m2b「だれも倒れない」
+OK m3 石切り場の落盤 GS 銀貨40
+   gard:move combat
+   戦い:win 手番2 受けた0 倒れた0 [riko:7 gard:10 sena:7]
+   gard:push 「木箱を押した」 道+6
+   gard:move collect:40
+   riko:rope 「鉄の輪に鉤縄をかけて渡った。縄は仲間の道になる」 道+12 found:tb combat
+   戦い:win 手番1 受けた0 倒れた0 [riko:7 gard:10 sena:7 tb:8]
+   tb:blast 「岩が砕けた！ 鉱夫たちの道がひらいた」 道+5 shatter safe:m1 safe:m2
+   sena:freeze 「滝が凍って、岩棚へのぼれる氷の段になった」 道+3 safe:tb cleared
+   目的: {"done":true,"n":3,"of":3}
+   印: m3b「ヒントなしで救出」
+OK m3 石切り場の落盤 GS:early
+   gard:move combat
+   戦い:win 手番2 受けた0 倒れた0 [riko:7 gard:10 sena:7]
+   sena:freeze 「滝が凍って、岩棚へのぼれる氷の段になった」 道+15
+   riko:move found:tb combat
+   戦い:win 手番1 受けた0 倒れた0 [riko:7 gard:10 sena:7 tb:8]
+   tb:blast 「岩が砕けた！ 鉱夫たちの道がひらいた」 道+5 shatter safe:m1 safe:m2 safe:tb cleared
+   目的: {"done":true,"n":3,"of":3}
+   印: m3b「ヒントなしで救出」
+OK m3 石切り場の落盤 SN:early
+   sena:move combat
+   戦い:win 手番2 受けた0 倒れた0 [riko:10 sena:10 nagi:10]
+   sena:freeze 「滝が凍って、岩棚へのぼれる氷の段になった」 道+15
+   riko:move found:tb combat
+   戦い:win 手番1 受けた0 倒れた0 [riko:10 sena:10 nagi:10 tb:11]
+   tb:blast 「岩が砕けた！ 鉱夫たちの道がひらいた」 道+5 shatter safe:m1 safe:m2 safe:tb cleared
+   目的: {"done":true,"n":3,"of":3}
+   印: m3b「ヒントなしで救出」
+OK m3 石切り場の落盤 GN
+   gard:move combat
+   戦い:win 手番2 受けた0 倒れた0 [riko:10 gard:13 nagi:10]
+   riko:move
+   nagi:waft 「ナギの風にのって、リコが2段上へ下りた」 道+6
+   riko:rope 「鉄の輪に鉤縄をかけて渡った。縄は仲間の道になる」 道+12 found:tb combat
+   戦い:win 手番1 受けた0 倒れた0 [riko:10 gard:13 nagi:10 tb:11]
+   gard:push 「木箱を押した」
+   nagi:waft 「木箱を2升先へ運んだ」
+   nagi:waft 「木箱を2升先へ運んだ」
+   nagi:waft 「木箱を2升先へ運んだ」
+   tb:blast 「岩が砕けた！ 鉱夫たちの道がひらいた。爆風で 木箱を吹き飛ばした」 道+5 shatter safe:m1 safe:m2 safe:tb cleared
+   目的: {"done":true,"n":3,"of":3}
+   印: m3a「岩人形を池へ」 m3b「ヒントなしで救出」
+OK m3 石切り場の落盤 GN:fan
+   gard:move combat
+   戦い:win 手番2 受けた0 倒れた0 [riko:10 gard:13 nagi:10]
+   riko:move
+   nagi:waft 「ナギの風にのって、リコが2段上へ下りた」 道+6
+   riko:rope 「鉄の輪に鉤縄をかけて渡った。縄は仲間の道になる」 道+12 found:tb combat
+   戦い:win 手番1 受けた0 倒れた0 [riko:10 gard:13 nagi:10 tb:11]
+   gard:push 「木箱を押した」
+   nagi:waft 「木箱を3升先へ運んだ」
+   nagi:waft 「木箱を3升先へ運んだ」
+   tb:blast 「岩が砕けた！ 鉱夫たちの道がひらいた。爆風で 木箱を吹き飛ばした」 道+5 shatter safe:m1 safe:m2 safe:tb cleared
+   目的: {"done":true,"n":3,"of":3}
+   印: m3a「岩人形を池へ」 m3b「ヒントなしで救出」
+OK m3 石切り場の落盤 SN
+   sena:move combat
+   戦い:win 手番2 受けた0 倒れた0 [riko:10 sena:10 nagi:10]
+   riko:move
+   nagi:waft 「ナギの風にのって、リコが2段上へ下りた」 道+6
+   riko:rope 「鉄の輪に鉤縄をかけて渡った。縄は仲間の道になる」 道+12 found:tb combat
+   戦い:win 手番1 受けた0 倒れた0 [riko:10 sena:10 nagi:10 tb:11]
+   tb:blast 「岩が砕けた！ 鉱夫たちの道がひらいた」 道+5 shatter safe:m1 safe:m2
+   sena:freeze 「滝が凍って、岩棚へのぼれる氷の段になった」 道+3 safe:tb cleared
+   目的: {"done":true,"n":3,"of":3}
+   印: m3b「ヒントなしで救出」
+OK m4 風見の遺跡 GS
+   gard:move combat
+   戦い:win 手番3 受けた0 倒れた0 [riko:7 gard:10 sena:7]
+   riko:shoot 「的を射ぬいた。門の一つめの灯がともった」 rune:r1
+   sena:freeze 「水晶が凍りついて、門の灯がひとつともった」 rune:r2
+   gard:push 「石のブロックが重さの床にのって、門の灯がひとつともった」 道+15 rune:r3 runesDone
+   gard:move collect:tablet cleared
+   目的: {"done":true,"n":3,"of":3}
+   印: m4b「岩人形を二体とも落とす」
+OK m4 風見の遺跡 GT
+   gard:move combat
+   戦い:win 手番6 受けた12 倒れた0 [riko:7 gard:10 tobi:8]
+   riko:shoot 「的を射ぬいた。門の一つめの灯がともった」 rune:r1
+   tobi:blast 「封印石を砕いた。門の灯がひとつともった」 道+16 shatter rune:r4 runesDone
+   （r3 は済んでいる）
+   gard:move collect:tablet cleared
+   目的: {"done":true,"n":3,"of":3}
+   印: なし
+OK m4 風見の遺跡 ST
+   sena:move combat
+   戦い:win 手番2 受けた0 倒れた0 [riko:7 sena:7 tobi:8]
+   sena:freeze 「水晶が凍りついて、門の灯がひとつともった」 rune:r2
+   tobi:blast 「封印石を砕いた。門の灯がひとつともった」 道+1 shatter rune:r4
+   tobi:blast 「爆風で 石のブロックを吹き飛ばした。石のブロックが重さの床にのって、門の灯がひとつともった」 道+15 rune:r3 runesDone
+   riko:move collect:tablet cleared
+   目的: {"done":true,"n":3,"of":3}
+   印: m4b「岩人形を二体とも落とす」
+OK m4 風見の遺跡 GN
+   gard:move combat
+   戦い:win 手番10 受けた28 倒れた0 [riko:10 gard:13 nagi:10]
+   riko:shoot 「的を射ぬいた。門の一つめの灯がともった」 rune:r1
+   gard:push 「石のブロックが重さの床にのって、門の灯がひとつともった」 rune:r3
+   riko:pull 「鎖を引いた。封印石が砕けて、門の灯がひとつともった」 道+16 shatter rune:r4 runesDone
+   riko:move collect:tablet cleared
+   目的: {"done":true,"n":3,"of":3}
+   印: なし
+OK m4 風見の遺跡 SN
+   sena:move combat
+   戦い:win 手番4 受けた2 倒れた0 [riko:10 sena:10 nagi:10]
+   riko:shoot 「的を射ぬいた。門の一つめの灯がともった」 rune:r1
+   sena:freeze 「水晶が凍りついて、門の灯がひとつともった」 rune:r2
+   riko:pull 「鎖を引いた。封印石が砕けて、門の灯がひとつともった」 道+16 shatter rune:r4 runesDone
+   riko:move collect:tablet cleared
+   目的: {"done":true,"n":3,"of":3}
+   印: なし
+OK m4 風見の遺跡 TN
+   tobi:move combat
+   戦い:win 手番6 受けた12 倒れた0 [riko:10 tobi:11 nagi:10]
+   riko:shoot 「的を射ぬいた。門の一つめの灯がともった」 rune:r1
+   tobi:blast 「封印石を砕いた。門の灯がひとつともった」 道+16 shatter rune:r4 runesDone
+   （r3 は済んでいる）
+   riko:move collect:tablet cleared
+   目的: {"done":true,"n":3,"of":3}
+   印: なし
+OK m5 川辺の村の米倉 GS
+   （大岩の想定手順）win 大岩ひとつで最多3体 米俵3 手番10 受けた10
+   戦い:win 手番10 受けた0 倒れた0 米俵3 [riko:7 gard:10 sena:7]
+   目的: {"done":true,"sacks":3}
+   印: m5b「米俵を三つとも」
+OK m5 川辺の村の米倉 GT
+   （大岩の想定手順）win 大岩ひとつで最多3体 米俵3 手番9 受けた3
+   戦い:win 手番7 受けた2 倒れた0 米俵3 [riko:7 gard:10 tobi:8]
+   目的: {"done":true,"sacks":3}
+   印: m5b「米俵を三つとも」
+OK m5 川辺の村の米倉 ST
+   （大岩の想定手順）win 大岩ひとつで最多3体 米俵3 手番9 受けた2
+   戦い:win 手番7 受けた0 倒れた0 米俵3 [riko:7 sena:7 tobi:8]
+   目的: {"done":true,"sacks":3}
+   印: m5b「米俵を三つとも」
+OK m5 川辺の村の米倉 GN
+   戦い:win 手番10 受けた2 倒れた0 米俵1 [riko:10 gard:13 nagi:10]
+   目的: {"done":true,"sacks":1}
+   印: なし
+OK m5 川辺の村の米倉 SN
+   戦い:win 手番9 受けた3 倒れた0 米俵2 [riko:10 sena:10 nagi:10]
+   目的: {"done":true,"sacks":2}
+   印: なし
+OK m5 川辺の村の米倉 TN
+   戦い:win 手番7 受けた4 倒れた0 米俵3 [riko:10 tobi:11 nagi:10]
+   目的: {"done":true,"sacks":3}
+   印: m5b「米俵を三つとも」
+OK m6 岩喰い大亀 GS
+   （参考：ボットだけ）win 手番21 受けた14 倒れた0
+   戦い（想定攻略手順）:win 大亀を倒した手番7 受けた15 倒れた0 ひっくり返し2 [riko:8 gard:11 sena:8]
+   目的: {"done":true,"hp":0}
+   印: m6a「大岩で大亀を返す」 m6b「8手番で討伐」
+OK m6 岩喰い大亀 GT
+   （参考：ボットだけ）lose 手番34 受けた30 倒れた3
+   戦い（想定攻略手順）:win 大亀を倒した手番6 受けた14 倒れた0 ひっくり返し2 [riko:8 gard:11 tobi:9]
+   目的: {"done":true,"hp":0}
+   印: m6a「大岩で大亀を返す」 m6b「8手番で討伐」
+OK m6 岩喰い大亀 ST
+   （参考：ボットだけ）win 手番7 受けた8 倒れた0
+   戦い（想定攻略手順）:win 大亀を倒した手番6 受けた9 倒れた0 ひっくり返し2 [riko:8 sena:8 tobi:9]
+   目的: {"done":true,"hp":0}
+   印: m6a「大岩で大亀を返す」 m6b「8手番で討伐」
+OK m6 岩喰い大亀 GN
+   （参考：ボットだけ）win 手番28 受けた25 倒れた1
+   戦い（想定攻略手順）:timeout 大亀を倒した手番0 受けた28 倒れた2 ひっくり返し2 [riko:0 gard:0 nagi:8]
+   （想定手順では倒しきれない。ボットだけで）win 手番28 受けた25 倒れた1
+   目的: {"done":true,"hp":0}
+   印: m6a「大岩で大亀を返す」
+OK m6 岩喰い大亀 SN
+   戦い:win 手番18 受けた13 倒れた0 [riko:10 sena:10 nagi:10]
+   目的: {"done":true,"hp":0}
+   印: なし
+OK m6 岩喰い大亀 TN
+   戦い:win 手番8 受けた3 倒れた0 [riko:10 tobi:11 nagi:10]
+   目的: {"done":true,"hp":0}
+   印: m6a「大岩で大亀を返す」 m6b「8手番で討伐」
+OK m7 峠の茶屋の荷 GS 銀貨60
+   riko:shoot 「つららが落ちて、氷の飛び石になった」 道+53
+   riko:move combat
+   戦い:win 手番3 受けた4 倒れた0 [riko:9 gard:12 sena:9]
+   riko:shoot 「つららが落ちて、氷のかたまりになった（のれる・足場になる）」 道+46
+   riko:rope 「鉄の輪に鉤縄をかけて渡った。縄は仲間の道になる」 道+2
+   riko:move collect:hook
+   riko:pull 「レバーを引いた。はね橋が下りる」 道+12
+   riko:move combat
+   戦い:win 手番2 受けた1 倒れた0 [riko:9 gard:12 sena:9]
+   riko:move collect:kettle cleared
+   riko:pull 「引き鉤で引くと、木箱が段の下へ落ちて、足場になった」 道+5
+   riko:move collect:60
+   目的: {"done":true}
+   印: m7b「だれも倒れない」
+OK m7 峠の茶屋の荷 GT 銀貨60
+   riko:shoot 「つららが落ちて、氷の飛び石になった」 道+53
+   riko:move combat
+   戦い:win 手番3 受けた6 倒れた0 [riko:9 gard:12 tobi:10]
+   riko:shoot 「つららが落ちて、氷のかたまりになった（のれる・足場になる）」 道+46
+   riko:rope 「鉄の輪に鉤縄をかけて渡った。縄は仲間の道になる」 道+2
+   riko:move collect:hook
+   riko:pull 「レバーを引いた。はね橋が下りる」 道+12
+   riko:move combat
+   戦い:win 手番2 受けた1 倒れた0 [riko:9 gard:12 tobi:10]
+   riko:move collect:kettle cleared
+   riko:pull 「引き鉤で引くと、木箱が段の下へ落ちて、足場になった」 道+5
+   riko:move collect:60
+   目的: {"done":true}
+   印: m7a「つららで倒す」 m7b「だれも倒れない」
+OK m7 峠の茶屋の荷 ST 銀貨60
+   riko:shoot 「つららが落ちて、氷の飛び石になった」 道+53
+   riko:move combat
+   戦い:win 手番2 受けた2 倒れた0 [riko:9 sena:9 tobi:10]
+   riko:shoot 「つららが落ちて、氷のかたまりになった（のれる・足場になる）」 道+46
+   riko:rope 「鉄の輪に鉤縄をかけて渡った。縄は仲間の道になる」 道+2
+   riko:move collect:hook
+   riko:pull 「レバーを引いた。はね橋が下りる」 道+12
+   riko:move combat
+   戦い:win 手番2 受けた0 倒れた0 [riko:9 sena:9 tobi:10]
+   riko:move collect:kettle cleared
+   riko:pull 「引き鉤で引くと、木箱が段の下へ落ちて、足場になった」 道+5
+   riko:move collect:60
+   目的: {"done":true}
+   印: m7b「だれも倒れない」
+OK m7 峠の茶屋の荷 GN 銀貨60
+   riko:shoot 「つららが落ちて、氷の飛び石になった」 道+53
+   riko:move combat
+   戦い:win 手番4 受けた8 倒れた0 [riko:9 gard:12 nagi:9]
+   riko:shoot 「つららが落ちて、氷のかたまりになった（のれる・足場になる）」 道+46
+   riko:rope 「鉄の輪に鉤縄をかけて渡った。縄は仲間の道になる」 道+2
+   riko:move collect:hook
+   riko:pull 「レバーを引いた。はね橋が下りる」 道+12
+   riko:move combat
+   戦い:win 手番2 受けた2 倒れた0 [riko:9 gard:12 nagi:9]
+   riko:move collect:kettle cleared
+   riko:pull 「引き鉤で引くと、木箱が段の下へ落ちて、足場になった」 道+5
+   riko:move collect:60
+   目的: {"done":true}
+   印: m7a「つららで倒す」 m7b「だれも倒れない」
+OK m7 峠の茶屋の荷 SN 銀貨60
+   riko:shoot 「つららが落ちて、氷の飛び石になった」 道+53
+   riko:move combat
+   戦い:win 手番3 受けた4 倒れた0 [riko:9 sena:9 nagi:9]
+   riko:shoot 「つららが落ちて、氷のかたまりになった（のれる・足場になる）」 道+46
+   riko:rope 「鉄の輪に鉤縄をかけて渡った。縄は仲間の道になる」 道+2
+   riko:move collect:hook
+   riko:pull 「レバーを引いた。はね橋が下りる」 道+12
+   riko:move combat
+   戦い:win 手番2 受けた1 倒れた0 [riko:9 sena:9 nagi:9]
+   riko:move collect:kettle cleared
+   riko:pull 「引き鉤で引くと、木箱が段の下へ落ちて、足場になった」 道+5
+   riko:move collect:60
+   目的: {"done":true}
+   印: m7b「だれも倒れない」
+OK m7 峠の茶屋の荷 TN 銀貨60
+   riko:shoot 「つららが落ちて、氷の飛び石になった」 道+53
+   riko:move combat
+   戦い:win 手番3 受けた6 倒れた0 [riko:9 tobi:10 nagi:9]
+   riko:shoot 「つららが落ちて、氷のかたまりになった（のれる・足場になる）」 道+46
+   riko:rope 「鉄の輪に鉤縄をかけて渡った。縄は仲間の道になる」 道+2
+   riko:move collect:hook
+   riko:pull 「レバーを引いた。はね橋が下りる」 道+12
+   riko:move combat
+   戦い:win 手番1 受けた0 倒れた0 [riko:9 tobi:10 nagi:9]
+   riko:move collect:kettle cleared
+   riko:pull 「引き鉤で引くと、木箱が段の下へ落ちて、足場になった」 道+5
+   riko:move collect:60
+   目的: {"done":true}
+   印: m7a「つららで倒す」 m7b「だれも倒れない」
+OK m7 峠の茶屋の荷 GS:alt 銀貨60
+   sena:freeze 「水が凍って、歩ける氷の床になった」 道+55
+   gard:move combat
+   戦い:win 手番3 受けた2 倒れた0 [riko:9 gard:12 sena:9]
+   gard:push 「木箱を押した」
+   gard:push 「木箱を押した」 道+46
+   gard:move
+   riko:rope 「鉄の輪に鉤縄をかけて渡った。縄は仲間の道になる」 道+2
+   riko:move collect:hook
+   riko:pull 「レバーを引いた。はね橋が下りる」 道+12
+   riko:move combat
+   戦い:win 手番2 受けた1 倒れた0 [riko:9 gard:12 sena:9]
+   riko:move collect:kettle cleared
+   riko:pull 「引き鉤で引くと、木箱が段の下へ落ちて、足場になった」 道+5
+   riko:move collect:60
+   目的: {"done":true}
+   印: m7b「だれも倒れない」
+OK m7 峠の茶屋の荷 GT:alt 銀貨60
+   gard:push combat
+   戦い:win 手番3 受けた0 倒れた0 [riko:9 gard:12 tobi:10]
+   gard:push 「木箱が水に沈んで、飛び石になった」 道+53
+   gard:move
+   tobi:blast 「ひび岩を砕いた。がれきが崖の切れこみの足場になる」 道+47 shatter
+   tobi:move
+   riko:rope 「鉄の輪に鉤縄をかけて渡った。縄は仲間の道になる」 道+2
+   riko:move collect:hook
+   riko:pull 「レバーを引いた。はね橋が下りる」 道+12
+   riko:move combat
+   戦い:win 手番2 受けた1 倒れた0 [riko:9 gard:12 tobi:10]
+   riko:move collect:kettle cleared
+   riko:pull 「引き鉤で引くと、木箱が段の下へ落ちて、足場になった」 道+5
+   riko:move collect:60
+   目的: {"done":true}
+   印: m7a「つららで倒す」 m7b「だれも倒れない」
+OK m7 峠の茶屋の荷 ST:alt 銀貨60
+   tobi:blast 「爆風で 木箱を吹き飛ばした。水に沈んで、飛び石になった」 道+53
+   tobi:move combat
+   戦い:win 手番3 受けた0 倒れた0 [riko:9 sena:9 tobi:10]
+   tobi:blast 「ひび岩を砕いた。がれきが崖の切れこみの足場になる」 道+47 shatter
+   tobi:move
+   riko:rope 「鉄の輪に鉤縄をかけて渡った。縄は仲間の道になる」 道+2
+   riko:move collect:hook
+   riko:pull 「レバーを引いた。はね橋が下りる」 道+12
+   riko:move combat
+   戦い:win 手番2 受けた0 倒れた0 [riko:9 sena:9 tobi:10]
+   riko:move collect:kettle cleared
+   riko:pull 「引き鉤で引くと、木箱が段の下へ落ちて、足場になった」 道+5
+   riko:move collect:60
+   目的: {"done":true}
+   印: m7a「つららで倒す」 m7b「だれも倒れない」
+OK m8 風守りの里 GS 銀貨50
+   riko:move
+   riko:move
+   nagi:waft 「ナギの風にのって、リコが谷を越えた」 道+9
+   riko:rope 「鉄の輪に鉤縄をかけて渡った。縄は仲間の道になる」
+   nagi:waft 「風鳴り石が鳴った」 rune:c1
+   nagi:move collect:50
+   nagi:waft combat
+   戦い:win 手番3 受けた4 倒れた0 [riko:9 gard:12 sena:9 nagi:9]
+   nagi:waft 「木箱が、ふわりと岩の上の重さの床へ。はね橋が下りた」 道+6
+   （down:br2 は済んでいる）
+   nagi:waft combat
+   戦い:win 手番1 受けた0 倒れた0 [riko:9 gard:12 sena:9 nagi:9]
+   nagi:waft 「風鳴り石が鳴った」 rune:c2
+   nagi:move
+   nagi:waft 「風鳴り石が鳴った」 rune:c3 runesDone cleared
+   （c3 は済んでいる）
+   目的: {"done":true,"n":3,"of":3}
+   印: m8b「4手番で雪狼を」
+OK m8 風守りの里 GT 銀貨50
+   riko:move
+   riko:move
+   nagi:waft 「ナギの風にのって、リコが谷を越えた」 道+9
+   riko:rope 「鉄の輪に鉤縄をかけて渡った。縄は仲間の道になる」
+   nagi:waft 「風鳴り石が鳴った」 rune:c1
+   nagi:move collect:50
+   nagi:waft combat
+   戦い:win 手番2 受けた2 倒れた0 [riko:9 gard:12 tobi:10 nagi:9]
+   nagi:waft 「木箱が、ふわりと岩の上の重さの床へ。はね橋が下りた」 道+6
+   （down:br2 は済んでいる）
+   nagi:waft combat
+   戦い:win 手番1 受けた0 倒れた0 [riko:9 gard:12 tobi:10 nagi:9]
+   nagi:waft 「風鳴り石が鳴った」 rune:c2
+   nagi:move
+   nagi:waft 「風鳴り石が鳴った」 rune:c3 runesDone cleared
+   （c3 は済んでいる）
+   目的: {"done":true,"n":3,"of":3}
+   印: m8b「4手番で雪狼を」
+OK m8 風守りの里 ST 銀貨50
+   riko:move
+   riko:move
+   nagi:waft 「ナギの風にのって、リコが谷を越えた」 道+9
+   riko:rope 「鉄の輪に鉤縄をかけて渡った。縄は仲間の道になる」
+   nagi:waft 「風鳴り石が鳴った」 rune:c1
+   nagi:move collect:50
+   nagi:waft combat
+   戦い:win 手番1 受けた0 倒れた0 [riko:9 sena:9 tobi:10 nagi:9]
+   nagi:waft 「木箱が、ふわりと岩の上の重さの床へ。はね橋が下りた」 道+6
+   （down:br2 は済んでいる）
+   nagi:waft combat
+   戦い:win 手番1 受けた0 倒れた0 [riko:9 sena:9 tobi:10 nagi:9]
+   nagi:waft 「風鳴り石が鳴った」 rune:c2
+   nagi:move
+   nagi:waft 「風鳴り石が鳴った」 rune:c3 runesDone cleared
+   （c3 は済んでいる）
+   目的: {"done":true,"n":3,"of":3}
+   印: m8b「4手番で雪狼を」
+OK m9 氷の湖の漁師小屋 GS 銀貨60
+   sena:freeze 「水が凍って、歩ける氷の床になった」 道+8
+   （dry:3,8 は済んでいる）
+   gard:push 「木箱を押した」
+   gard:push 「木箱は氷の上をすべり、水に沈んで飛び石になった」 道+4
+   riko:move combat
+   戦い:win 手番2 受けた0 倒れた0 [riko:10 gard:13 sena:10]
+   riko:move collect:60 found:fa safe:fa
+   （dry:7,8 は済んでいる）
+   （dry:7,8 は済んでいる）
+   sena:freeze 「水が凍って、歩ける氷の床になった」 道+15
+   （dry:10,6 は済んでいる）
+   gard:push 「雪玉は氷の上を転がり、水に落ちて、氷の飛び石になった」 道+2
+   （dry:10,4 は済んでいる）
+   riko:move combat
+   戦い:win 手番1 受けた0 倒れた0 [riko:10 gard:13 sena:10]
+   riko:move found:fb safe:fb cleared
+   riko:move collect:scarf
+   （found:fb は済んでいる）
+   目的: {"done":true,"n":2,"of":2}
+   印: m9b「水霊を三体とも」
+OK m9 氷の湖の漁師小屋 GT 銀貨60
+   gard:push 「木箱を押した」
+   gard:push 「木箱は氷の上をすべり、水に沈んで飛び石になった」 道+2
+   （dry:3,8 は済んでいる）
+   gard:push 「木箱を押した」
+   gard:push 「木箱を押した」
+   （oxle:c2:3 は済んでいる）
+   gard:push 「木箱を押した」
+   gard:push 「木箱は、飛び石の上にのった（まだ動かせる）」
+   （oyle:c2:8 は済んでいる）
+   gard:push combat
+   戦い:win 手番3 受けた2 倒れた0 [riko:10 gard:13 tobi:11]
+   （dry:3,6 は済んでいる）
+   riko:move found:fa safe:fa
+   riko:move collect:60
+   gard:push 「木箱を押した」
+   gard:push 「木箱は氷の上をすべり、水に沈んで飛び石になった」 道+5
+   （dry:7,8 は済んでいる）
+   gard:push 「雪玉は氷の上を転がり、水に落ちて、氷の飛び石になった」 道+5
+   （dry:10,6 は済んでいる）
+   gard:push 「雪玉は氷の上を転がり、水に落ちて、氷の飛び石になった」 道+8
+   （dry:10,4 は済んでいる）
+   riko:move combat
+   戦い:win 手番1 受けた0 倒れた0 [riko:10 gard:13 tobi:11]
+   riko:move
+   riko:move collect:scarf found:fb safe:fb cleared
+   （found:fb は済んでいる）
+   目的: {"done":true,"n":2,"of":2}
+   印: m9a「すべらせて沈める」 m9b「水霊を三体とも」
+OK m9 氷の湖の漁師小屋 ST 銀貨60
+   sena:freeze 「水が凍って、歩ける氷の床になった」 道+8
+   （dry:3,8 は済んでいる）
+   tobi:blast 「爆風で 木箱を吹き飛ばした」
+   tobi:blast 「爆風で 木箱を吹き飛ばした。水に沈んで、飛び石になった」 道+4
+   riko:move combat
+   戦い:win 手番2 受けた0 倒れた0 [riko:10 sena:10 tobi:11]
+   riko:move collect:60 found:fa safe:fa
+   （dry:7,8 は済んでいる）
+   （dry:7,8 は済んでいる）
+   sena:freeze 「水が凍って、歩ける氷の床になった」 道+14
+   （dry:10,6 は済んでいる）
+   tobi:move
+   tobi:blast 「爆風で雪玉は氷の上を転がり、水に落ちて、氷の飛び石になった」 道+2
+   （dry:10,4 は済んでいる）
+   riko:move combat
+   戦い:win 手番1 受けた0 倒れた0 [riko:10 sena:10 tobi:11]
+   riko:move found:fb safe:fb cleared
+   riko:move collect:scarf
+   （found:fb は済んでいる）
+   目的: {"done":true,"n":2,"of":2}
+   印: m9b「水霊を三体とも」
+OK m9 氷の湖の漁師小屋 GN 銀貨60
+   gard:push 「木箱を押した」
+   gard:push 「木箱は氷の上をすべり、水に沈んで飛び石になった」 道+2
+   （dry:3,8 は済んでいる）
+   gard:push 「木箱を押した」
+   gard:push 「木箱を押した」
+   （oxle:c2:3 は済んでいる）
+   gard:push 「木箱を押した」
+   gard:push 「木箱は、飛び石の上にのった（まだ動かせる）」
+   （oyle:c2:8 は済んでいる）
+   gard:push combat
+   戦い:lose 手番16 受けた34 倒れた3 [riko:0 gard:0 nagi:0]
+   （下がる方針 evade で）戦い:win 手番6 受けた14 倒れた0 [riko:10 gard:13 nagi:10]
+   gard:push 「木箱は氷の上をすべり、水に沈んで飛び石になった」 道+4
+   riko:move found:fa safe:fa
+   riko:move collect:60
+   gard:push 「木箱を押した」
+   gard:push 「木箱は氷の上をすべり、水に沈んで飛び石になった」 道+5
+   （dry:7,8 は済んでいる）
+   gard:push 「雪玉は氷の上を転がり、水に落ちて、氷の飛び石になった」 道+5
+   （dry:10,6 は済んでいる）
+   gard:push 「雪玉は氷の上を転がり、水に落ちて、氷の飛び石になった」 道+8
+   （dry:10,4 は済んでいる）
+   riko:move combat
+   戦い:win 手番1 受けた0 倒れた0 [riko:10 gard:13 nagi:10]
+   riko:move
+   riko:move collect:scarf found:fb safe:fb cleared
+   （found:fb は済んでいる）
+   目的: {"done":true,"n":2,"of":2}
+   印: m9a「すべらせて沈める」 m9b「水霊を三体とも」
+OK m9 氷の湖の漁師小屋 SN 銀貨60
+   sena:freeze 「水が凍って、歩ける氷の床になった」 道+8
+   （dry:3,8 は済んでいる）
+   nagi:waft 「木箱は氷の上に下りて、すべっていった。水に沈んで、飛び石になった」 道+4
+   （dry:3,6 は済んでいる）
+   riko:move combat
+   戦い:win 手番2 受けた0 倒れた0 [riko:10 sena:10 nagi:10]
+   riko:move collect:60 found:fa safe:fa
+   （dry:7,8 は済んでいる）
+   （dry:7,8 は済んでいる）
+   sena:freeze 「水が凍って、歩ける氷の床になった」 道+15
+   （dry:10,6 は済んでいる）
+   nagi:waft 「雪玉は2升先へふわりと飛んで、転がって、水に落ちて、氷の飛び石になった」 道+2
+   （dry:10,4 は済んでいる）
+   riko:move combat
+   戦い:win 手番1 受けた0 倒れた0 [riko:10 sena:10 nagi:10]
+   riko:move found:fb safe:fb cleared
+   riko:move collect:scarf
+   （found:fb は済んでいる）
+   目的: {"done":true,"n":2,"of":2}
+   印: m9b「水霊を三体とも」
+OK m9 氷の湖の漁師小屋 TN 銀貨60
+   tobi:blast 「爆風で 木箱を吹き飛ばした」
+   （oyle:c3:10 は済んでいる）
+   tobi:blast 「爆風で 木箱を吹き飛ばした。水に沈んで、飛び石になった」 道+5
+   （dry:7,8 は済んでいる）
+   tobi:blast 「爆風で 木箱を吹き飛ばした」
+   （oyle:c1:10 は済んでいる）
+   tobi:blast 「爆風で 木箱を吹き飛ばした。水に沈んで、飛び石になった」 道+2
+   （dry:3,8 は済んでいる）
+   tobi:blast 「爆風で 木箱を吹き飛ばした」
+   （oxle:c2:4 は済んでいる）
+   tobi:blast 「爆風で 木箱を吹き飛ばした」
+   （oxle:c2:3 は済んでいる）
+   tobi:blast 「爆風で 木箱を吹き飛ばした」
+   （oyle:c2:10 は済んでいる）
+   tobi:blast 「爆風で 木箱を吹き飛ばした」
+   （oyle:c2:8 は済んでいる）
+   tobi:blast 「爆風で 木箱を吹き飛ばした。水に沈んで、飛び石になった」 道+4
+   （dry:3,6 は済んでいる）
+   riko:move combat
+   戦い:win 手番3 受けた0 倒れた0 [riko:10 tobi:11 nagi:10]
+   riko:move collect:60 found:fa safe:fa
+   tobi:move
+   tobi:blast 「爆風で雪玉は氷の上を転がり、水に落ちて、氷の飛び石になった」 道+5
+   （dry:10,6 は済んでいる）
+   tobi:move
+   tobi:blast 「爆風で雪玉は氷の上を転がり、水に落ちて、氷の飛び石になった」 道+8
+   （dry:10,4 は済んでいる）
+   riko:move combat
+   戦い:win 手番1 受けた0 倒れた0 [riko:10 tobi:11 nagi:10]
+   riko:move
+   riko:move collect:scarf found:fb safe:fb cleared
+   （found:fb は済んでいる）
+   目的: {"done":true,"n":2,"of":2}
+   印: m9a「すべらせて沈める」
+OK m9 氷の湖の漁師小屋 GT:tobi 銀貨60
+   tobi:blast 「爆風で 木箱を吹き飛ばした」
+   （oyle:c3:10 は済んでいる）
+   tobi:blast 「爆風で 木箱を吹き飛ばした。水に沈んで、飛び石になった」 道+5
+   （dry:7,8 は済んでいる）
+   tobi:blast 「爆風で 木箱を吹き飛ばした」
+   （oyle:c1:10 は済んでいる）
+   tobi:blast 「爆風で 木箱を吹き飛ばした。水に沈んで、飛び石になった」 道+2
+   （dry:3,8 は済んでいる）
+   tobi:blast 「爆風で 木箱を吹き飛ばした」
+   （oxle:c2:4 は済んでいる）
+   tobi:blast 「爆風で 木箱を吹き飛ばした」
+   （oxle:c2:3 は済んでいる）
+   tobi:blast 「爆風で 木箱を吹き飛ばした」
+   （oyle:c2:10 は済んでいる）
+   tobi:blast 「爆風で 木箱を吹き飛ばした」
+   （oyle:c2:8 は済んでいる）
+   tobi:blast 「爆風で 木箱を吹き飛ばした。水に沈んで、飛び石になった」 道+4
+   （dry:3,6 は済んでいる）
+   riko:move combat
+   戦い:win 手番3 受けた0 倒れた0 [riko:10 gard:13 tobi:11]
+   riko:move collect:60 found:fa safe:fa
+   tobi:move
+   tobi:blast 「爆風で雪玉は氷の上を転がり、水に落ちて、氷の飛び石になった」 道+5
+   （dry:10,6 は済んでいる）
+   tobi:move
+   tobi:blast 「爆風で雪玉は氷の上を転がり、水に落ちて、氷の飛び石になった」 道+8
+   （dry:10,4 は済んでいる）
+   riko:move combat
+   戦い:win 手番1 受けた0 倒れた0 [riko:10 gard:13 tobi:11]
+   riko:move
+   riko:move collect:scarf found:fb safe:fb cleared
+   （found:fb は済んでいる）
+   目的: {"done":true,"n":2,"of":2}
+   印: m9a「すべらせて沈める」
+OK m9 氷の湖の漁師小屋 GN:nagi 銀貨60
+   nagi:waft 「木箱は氷の上に下りて、すべっていった。水に沈んで、飛び石になった」 道+2
+   （dry:3,8 は済んでいる）
+   nagi:waft 「木箱を2升先へ運んだ」
+   nagi:waft 「木箱は氷の上に下りて、すべっていった」
+   nagi:move combat
+   戦い:lose 手番16 受けた34 倒れた3 [riko:0 gard:0 nagi:0]
+   （下がる方針 evade で）戦い:win 手番11 受けた20 倒れた2 [riko:10 gard:13 nagi:10]
+   nagi:move
+   nagi:waft 「木箱が水に沈んで、飛び石になった」 道+4
+   （dry:3,6 は済んでいる）
+   riko:move found:fa safe:fa
+   riko:move collect:60
+   nagi:waft 「木箱は氷の上に下りて、すべっていった。水に沈んで、飛び石になった」 道+5
+   （dry:7,8 は済んでいる）
+   nagi:waft 「雪玉は2升先へふわりと飛んで、転がって、水に落ちて、氷の飛び石になった」 道+5
+   （dry:10,6 は済んでいる）
+   nagi:waft 「雪玉は2升先へふわりと飛んで、転がって、水に落ちて、氷の飛び石になった」 道+8
+   （dry:10,4 は済んでいる）
+   riko:move combat
+   戦い:win 手番1 受けた0 倒れた0 [riko:10 gard:13 nagi:10]
+   riko:move
+   riko:move collect:scarf found:fb safe:fb cleared
+   （found:fb は済んでいる）
+   目的: {"done":true,"n":2,"of":2}
+   印: m9a「すべらせて沈める」
+OK m9 氷の湖の漁師小屋 TN:nagi 銀貨60
+   nagi:waft 「木箱は氷の上に下りて、すべっていった。水に沈んで、飛び石になった」 道+2
+   （dry:3,8 は済んでいる）
+   nagi:waft 「木箱を2升先へ運んだ」
+   nagi:waft 「木箱は氷の上に下りて、すべっていった」
+   nagi:move combat
+   戦い:win 手番3 受けた2 倒れた0 [riko:10 tobi:11 nagi:10]
+   nagi:move
+   nagi:waft 「木箱が水に沈んで、飛び石になった」 道+4
+   （dry:3,6 は済んでいる）
+   riko:move found:fa safe:fa
+   riko:move collect:60
+   nagi:waft 「木箱は氷の上に下りて、すべっていった。水に沈んで、飛び石になった」 道+5
+   （dry:7,8 は済んでいる）
+   nagi:waft 「雪玉は2升先へふわりと飛んで、転がって、水に落ちて、氷の飛び石になった」 道+5
+   （dry:10,6 は済んでいる）
+   nagi:waft 「雪玉は2升先へふわりと飛んで、転がって、水に落ちて、氷の飛び石になった」 道+8
+   （dry:10,4 は済んでいる）
+   riko:move combat
+   戦い:win 手番1 受けた0 倒れた0 [riko:10 tobi:11 nagi:10]
+   riko:move
+   riko:move collect:scarf found:fb safe:fb cleared
+   （found:fb は済んでいる）
+   目的: {"done":true,"n":2,"of":2}
+   印: m9a「すべらせて沈める」 m9b「水霊を三体とも」
+OK m9 氷の湖の漁師小屋 GN:nagi:fan 銀貨60
+   nagi:waft 「木箱は氷の上に下りて、すべっていった。水に沈んで、飛び石になった」 道+2
+   （dry:3,8 は済んでいる）
+   nagi:waft 「木箱を2升先へ運んだ」
+   nagi:waft 「木箱は氷の上に下りて、すべっていった」
+   nagi:move combat
+   戦い:lose 手番11 受けた34 倒れた3 [riko:0 gard:0 nagi:0]
+   （下がる方針 evade で）戦い:win 手番11 受けた20 倒れた2 [riko:10 gard:13 nagi:10]
+   nagi:move
+   nagi:waft 「木箱が水に沈んで、飛び石になった」 道+4
+   （dry:3,6 は済んでいる）
+   riko:move found:fa safe:fa
+   riko:move collect:60
+   nagi:waft 「木箱は氷の上に下りて、すべっていった。水に沈んで、飛び石になった」 道+5
+   （dry:7,8 は済んでいる）
+   nagi:waft 「雪玉は2升先へふわりと飛んで、転がって、水に落ちて、氷の飛び石になった」 道+5
+   （dry:10,6 は済んでいる）
+   nagi:waft 「雪玉は2升先へふわりと飛んで、転がって、水に落ちて、氷の飛び石になった」 道+8
+   （dry:10,4 は済んでいる）
+   riko:move combat
+   戦い:win 手番1 受けた0 倒れた0 [riko:10 gard:13 nagi:10]
+   riko:move
+   riko:move collect:scarf found:fb safe:fb cleared
+   （found:fb は済んでいる）
+   目的: {"done":true,"n":2,"of":2}
+   印: m9a「すべらせて沈める」
+OK m9 氷の湖の漁師小屋 TN:nagi:fan 銀貨60
+   nagi:waft 「木箱は氷の上に下りて、すべっていった。水に沈んで、飛び石になった」 道+2
+   （dry:3,8 は済んでいる）
+   nagi:waft 「木箱を2升先へ運んだ」
+   nagi:waft 「木箱は氷の上に下りて、すべっていった」
+   nagi:move combat
+   戦い:win 手番3 受けた2 倒れた0 [riko:10 tobi:11 nagi:10]
+   nagi:move
+   nagi:waft 「木箱が水に沈んで、飛び石になった」 道+4
+   （dry:3,6 は済んでいる）
+   riko:move found:fa safe:fa
+   riko:move collect:60
+   nagi:waft 「木箱は氷の上に下りて、すべっていった。水に沈んで、飛び石になった」 道+5
+   （dry:7,8 は済んでいる）
+   nagi:waft 「雪玉は2升先へふわりと飛んで、転がって、水に落ちて、氷の飛び石になった」 道+5
+   （dry:10,6 は済んでいる）
+   nagi:waft 「雪玉は2升先へふわりと飛んで、転がって、水に落ちて、氷の飛び石になった」 道+8
+   （dry:10,4 は済んでいる）
+   riko:move combat
+   戦い:win 手番1 受けた0 倒れた0 [riko:10 tobi:11 nagi:10]
+   riko:move
+   riko:move collect:scarf found:fb safe:fb cleared
+   （found:fb は済んでいる）
+   目的: {"done":true,"n":2,"of":2}
+   印: m9a「すべらせて沈める」 m9b「水霊を三体とも」
+OK m10 雪の坂の迎え撃ち GS 固定手順 13手番・被害25・護衛0・印 m10b
+OK m10 雪の坂の迎え撃ち GT 固定手順 11手番・被害15・護衛0・印 
+OK m10 雪の坂の迎え撃ち ST 固定手順 11手番・被害12・護衛0・印 m10b
+OK m10 雪の坂の迎え撃ち GN 固定手順 13手番・被害19・護衛0・印 m10a,m10b
+OK m10 雪の坂の迎え撃ち SN 固定手順 18手番・被害24・護衛0・印 m10b
+OK m10 雪の坂の迎え撃ち TN 固定手順 12手番・被害17・護衛0・印 m10b
+NG m10 雪の坂の迎え撃ち GS:none
+   戦い:lose 手番11 受けた34 倒れた3 [riko:0 gard:0 sena:0]
+   （下がる方針 evade で）戦い:lose 手番18 受けた34 倒れた3 [riko:0 gard:0 sena:0]
+   （関所の段の上で受ける方針で）戦い:lose 手番11 受けた34 倒れた3 [riko:0 gard:0 sena:0]
+   目的: {"done":false,"left":9}
+   印: なし
+OK m10 雪の坂の迎え撃ち GT:none
+   戦い:win 手番11 受けた32 倒れた1 [riko:10 gard:13 tobi:11]
+   目的: {"done":true,"left":0}
+   印: なし
+OK m10 雪の坂の迎え撃ち ST:none
+   戦い:win 手番12 受けた27 倒れた1 [riko:10 sena:10 tobi:11]
+   目的: {"done":true,"left":0}
+   印: なし
+NG m10 雪の坂の迎え撃ち GN:none
+   戦い:lose 手番15 受けた34 倒れた3 [riko:0 gard:0 nagi:0]
+   （下がる方針 evade で）戦い:lose 手番15 受けた35 倒れた3 [riko:0 gard:0 nagi:0]
+   （関所の段の上で受ける方針で）戦い:lose 手番10 受けた34 倒れた3 [riko:0 gard:0 nagi:0]
+   目的: {"done":false,"left":5}
+   印: なし
+NG m10 雪の坂の迎え撃ち SN:none
+   戦い:lose 手番13 受けた30 倒れた3 [riko:0 sena:0 nagi:0]
+   （下がる方針 evade で）戦い:lose 手番14 受けた30 倒れた3 [riko:0 sena:0 nagi:0]
+   （関所の段の上で受ける方針で）戦い:lose 手番11 受けた30 倒れた3 [riko:0 sena:0 nagi:0]
+   目的: {"done":false,"left":8}
+   印: なし
+OK m10 雪の坂の迎え撃ち TN:none
+   戦い:lose 手番8 受けた31 倒れた3 [riko:0 tobi:0 nagi:0]
+   （下がる方針 evade で）戦い:win 手番12 受けた13 倒れた0 [riko:10 tobi:11 nagi:10]
+   目的: {"done":true,"left":0}
+   印: m10b「だれも倒れない」
+OK m11 風穴の氷室 GS 銀貨70
+   riko:move combat
+   戦い:win 手番10 受けた30 倒れた1 [riko:10 gard:13 sena:10]
+   riko:shoot 「的を射ぬいた。門の灯がひとつともった」 rune:r1
+   riko:pull 「レバーを引いた。門の灯がひとつともった」 rune:r2
+   sena:freeze 「水晶が凍りついて、門の灯がひとつともった」 rune:r3
+   （r6|free:11,10 は済んでいる）
+   gard:push 「石のブロックが重さの床にのって、門の灯がひとつともった」 道+11 rune:r6 runesDone
+   riko:move collect:tablet2 cleared
+   riko:move collect:70
+   目的: {"done":true,"n":4,"of":4}
+   印: なし
+OK m11 風穴の氷室 GT 銀貨70
+   riko:move combat
+   戦い:win 手番4 受けた3 倒れた0 [riko:10 gard:13 tobi:11]
+   riko:shoot 「的を射ぬいた。門の灯がひとつともった」 rune:r1
+   riko:pull 「レバーを引いた。門の灯がひとつともった」 rune:r2
+   tobi:blast 「封印石を砕いた。門の灯がひとつともった」 道+1 shatter rune:r4
+   （r6|free:11,10 は済んでいる）
+   gard:push 「石のブロックが重さの床にのって、門の灯がひとつともった」 道+11 rune:r6 runesDone
+   riko:move collect:tablet2 cleared
+   riko:move collect:70
+   目的: {"done":true,"n":4,"of":4}
+   印: m11b「岩人形を二体とも谷へ」
+OK m11 風穴の氷室 GN 銀貨70
+   riko:move combat
+   戦い:win 手番9 受けた30 倒れた0 [riko:10 gard:13 nagi:10]
+   riko:shoot 「的を射ぬいた。門の灯がひとつともった」 rune:r1
+   riko:pull 「レバーを引いた。門の灯がひとつともった」 rune:r2
+   nagi:waft 「木箱を2升先へ運んだ」 道+7
+   （r5|reach:4,5|gone:ic2 は済んでいる）
+   nagi:move
+   nagi:waft 「風鳴り石が鳴って、門の灯がひとつともった」 rune:r5
+   riko:pull 「引き鉤で引くと、氷のかたまりが段の下へ落ちて、足場になった」 道+10
+   gard:push 「石のブロックが重さの床にのって、門の灯がひとつともった」 道+11 rune:r6 runesDone
+   riko:move collect:tablet2 cleared
+   riko:move collect:70
+   目的: {"done":true,"n":4,"of":4}
+   印: なし
+OK m11 風穴の氷室 ST 銀貨70
+   riko:move combat
+   戦い:win 手番4 受けた3 倒れた0 [riko:10 sena:10 tobi:11]
+   riko:shoot 「的を射ぬいた。門の灯がひとつともった」 rune:r1
+   riko:pull 「レバーを引いた。門の灯がひとつともった」 rune:r2
+   sena:freeze 「水晶が凍りついて、門の灯がひとつともった」 rune:r3
+   tobi:blast 「封印石を砕いた。門の灯がひとつともった」 道+12 shatter rune:r4 runesDone
+   tobi:blast 「爆風で 石のブロックを吹き飛ばした。石のブロックが重さの床にのって、門の灯がひとつともった」 rune:r6
+   riko:move collect:tablet2 cleared
+   riko:move collect:70
+   目的: {"done":true,"n":5,"of":4}
+   印: m11a「灯を五つ以上」
+OK m11 風穴の氷室 SN 銀貨70
+   riko:move combat
+   戦い:win 手番9 受けた25 倒れた0 [riko:10 sena:10 nagi:10]
+   riko:shoot 「的を射ぬいた。門の灯がひとつともった」 rune:r1
+   riko:pull 「レバーを引いた。門の灯がひとつともった」 rune:r2
+   sena:freeze 「水晶が凍りついて、門の灯がひとつともった」 rune:r3
+   nagi:waft 「木箱を2段上へ運んだ（あおぐと2段上まで上がる）」
+   riko:shoot 「つららが落ちて、氷のかたまりになった（のれる・足場になる）」 道+3
+   nagi:move
+   nagi:waft 「風鳴り石が鳴って、門の灯がひとつともった」 道+11 rune:r5 runesDone
+   riko:move collect:tablet2 cleared
+   riko:move collect:70
+   目的: {"done":true,"n":4,"of":4}
+   印: なし
+OK m11 風穴の氷室 TN 銀貨70
+   riko:move combat
+   戦い:win 手番4 受けた5 倒れた0 [riko:10 tobi:11 nagi:10]
+   riko:shoot 「的を射ぬいた。門の灯がひとつともった」 rune:r1
+   riko:pull 「レバーを引いた。門の灯がひとつともった」 rune:r2
+   tobi:blast 「封印石を砕いた。門の灯がひとつともった」 道+1 shatter rune:r4
+   nagi:waft 「木箱を2升先へ運んだ」 道+7
+   （r5|reach:4,5|gone:ic2 は済んでいる）
+   nagi:move
+   nagi:waft 「風鳴り石が鳴って、門の灯がひとつともった」 道+11 rune:r5 runesDone
+   tobi:blast 「爆風で 石のブロックを吹き飛ばした。石のブロックが重さの床にのって、門の灯がひとつともった」 rune:r6
+   riko:move collect:tablet2 cleared
+   riko:move collect:70
+   目的: {"done":true,"n":5,"of":4}
+   印: m11a「灯を五つ以上」
+OK m11 風穴の氷室 GN:fan 銀貨70
+   riko:move combat
+   戦い:timeout 手番41 受けた35 倒れた2 [riko:0 gard:0 nagi:2]
+   （下がる方針 evade で）戦い:win 手番13 受けた11 倒れた0 [riko:10 gard:13 nagi:10]
+   riko:shoot 「的を射ぬいた。門の灯がひとつともった」 rune:r1
+   riko:pull 「レバーを引いた。門の灯がひとつともった」 rune:r2
+   nagi:waft 「木箱を2升先へ運んだ」 道+7
+   （r5|reach:4,5|gone:ic2 は済んでいる）
+   nagi:move
+   nagi:waft 「風鳴り石が鳴って、門の灯がひとつともった」 rune:r5
+   （r6|free:11,10 は済んでいる）
+   gard:push 「石のブロックが重さの床にのって、門の灯がひとつともった」 道+11 rune:r6 runesDone
+   riko:move collect:tablet2 cleared
+   riko:move collect:70
+   目的: {"done":true,"n":4,"of":4}
+   印: なし
+OK m11 風穴の氷室 SN:fan 銀貨70
+   riko:move combat
+   戦い:win 手番9 受けた25 倒れた0 [riko:10 sena:10 nagi:10]
+   riko:shoot 「的を射ぬいた。門の灯がひとつともった」 rune:r1
+   riko:pull 「レバーを引いた。門の灯がひとつともった」 rune:r2
+   sena:freeze 「水晶が凍りついて、門の灯がひとつともった」 rune:r3
+   （r5|reach:4,5|gone:c1 は済んでいる）
+   riko:shoot 「つららが落ちて、氷のかたまりになった（のれる・足場になる）」 道+7
+   nagi:move
+   nagi:waft 「風鳴り石が鳴って、門の灯がひとつともった」 道+11 rune:r5 runesDone
+   riko:move collect:tablet2 cleared
+   riko:move collect:70
+   目的: {"done":true,"n":4,"of":4}
+   印: なし
+OK m11 風穴の氷室 TN:fan 銀貨70
+   riko:move combat
+   戦い:win 手番4 受けた4 倒れた0 [riko:10 tobi:11 nagi:10]
+   riko:shoot 「的を射ぬいた。門の灯がひとつともった」 rune:r1
+   riko:pull 「レバーを引いた。門の灯がひとつともった」 rune:r2
+   tobi:blast 「封印石を砕いた。門の灯がひとつともった」 道+1 shatter rune:r4
+   nagi:waft 「木箱を3升先へ運んだ」 道+7
+   （r5|reach:4,5|gone:ic2 は済んでいる）
+   nagi:move
+   nagi:waft 「風鳴り石が鳴って、門の灯がひとつともった」 道+11 rune:r5 runesDone
+   tobi:blast 「爆風で 石のブロックを吹き飛ばした。石のブロックが重さの床にのって、門の灯がひとつともった」 rune:r6
+   riko:move collect:tablet2 cleared
+   riko:move collect:70
+   目的: {"done":true,"n":5,"of":4}
+   印: m11a「灯を五つ以上」
+OK m12 灰色の狼の足あと GS 固定手順 12手番・被害22・護衛0・印 m12a
+NG m12 灰色の狼の足あと GS:freezepush 銀貨80
+   riko:move
+   riko:move combat
+   戦い:win 手番2 受けた2 倒れた0 [riko:10 gard:13 sena:10]
+   riko:move
+   riko:move collect:80
+   sena:freeze 「滝が凍って、上の段と中の段をつなぐ氷の段になった」
+   gard:push 「木箱を押した」
+   gard:push 「木箱を押した」
+   riko:move found:rou found:kinu combat
+   戦い:lose 手番8 受けた36 倒れた3 [riko:0 gard:0 sena:0]
+   （下がる方針 evade で）戦い:lose 手番7 受けた11 倒れた0 [riko:10 gard:2 sena:10]
+   目的: {"done":false,"n":0,"of":2,"found":true}
+   印: なし
+OK m12 灰色の狼の足あと GS:none 銀貨80
+   riko:move
+   riko:move combat
+   戦い:win 手番2 受けた2 倒れた0 [riko:10 gard:13 sena:10]
+   riko:move
+   riko:move collect:80
+   riko:move found:rou found:kinu combat
+   戦い:win 手番11 受けた15 倒れた0 [riko:10 gard:13 sena:10]
+   目的: {"done":true,"n":2,"of":2,"found":true}
+   印: m12a「けが人を守りぬく」
+NG m12 灰色の狼の足あと GS:A 銀貨80
+   riko:move
+   riko:move combat
+   戦い:win 手番2 受けた2 倒れた0 [riko:10 gard:13 sena:10]
+   riko:move
+   riko:move collect:80
+   gard:push 「木箱を押した」
+   gard:push 「木箱を押した」
+   riko:move found:rou found:kinu combat
+   戦い:lose 手番7 受けた4 倒れた0 [riko:10 gard:13 sena:6]
+   （下がる方針 evade で）戦い:lose 手番7 受けた7 倒れた0 [riko:3 gard:13 sena:10]
+   目的: {"done":false,"n":0,"of":2,"found":true}
+   印: なし
+NG m12 灰色の狼の足あと GS:pull 銀貨80
+   riko:move
+   riko:move combat
+   戦い:win 手番2 受けた2 倒れた0 [riko:10 gard:13 sena:10]
+   riko:move
+   riko:move collect:80
+   riko:pull 「木箱を引きよせた」
+   riko:pull 「木箱を引きよせた」
+   riko:move found:rou found:kinu combat
+   戦い:lose 手番9 受けた26 倒れた2 [riko:0 gard:0 sena:10]
+   （下がる方針 evade で）戦い:lose 手番7 受けた12 倒れた1 [riko:0 gard:13 sena:10]
+   目的: {"done":false,"n":1,"of":2,"found":true}
+   印: なし
+OK m12 灰色の狼の足あと GT 固定手順 11手番・被害13・護衛0・印 m12a
+OK m12 灰色の狼の足あと GT:blastpush 銀貨80
+   riko:move
+   riko:move combat
+   戦い:win 手番2 受けた2 倒れた0 [riko:10 gard:13 tobi:11]
+   riko:move
+   riko:move collect:80
+   tobi:blast 「ひび割れた岩を砕いた。がれきは足場になる」 道+1 shatter
+   gard:push 「木箱を押した」
+   gard:push 「木箱を押した」
+   riko:move found:rou found:kinu combat
+   戦い:win 手番8 受けた6 倒れた0 [riko:10 gard:13 tobi:11]
+   目的: {"done":true,"n":2,"of":2,"found":true}
+   印: m12b「8手番で荷馬車へ」
+NG m12 灰色の狼の足あと GT:none 銀貨80
+   riko:move
+   riko:move combat
+   戦い:win 手番2 受けた2 倒れた0 [riko:10 gard:13 tobi:11]
+   riko:move
+   riko:move collect:80
+   riko:move found:rou found:kinu combat
+   戦い:lose 手番9 受けた14 倒れた1 [riko:0 gard:11 tobi:11]
+   （下がる方針 evade で）戦い:lose 手番9 受けた2 倒れた0 [riko:8 gard:13 tobi:11]
+   目的: {"done":false,"n":0,"of":2,"found":true}
+   印: なし
+NG m12 灰色の狼の足あと GT:A 銀貨80
+   riko:move
+   riko:move combat
+   戦い:win 手番2 受けた2 倒れた0 [riko:10 gard:13 tobi:11]
+   riko:move
+   riko:move collect:80
+   gard:push 「木箱を押した」
+   gard:push 「木箱を押した」
+   riko:move found:rou found:kinu combat
+   戦い:lose 手番7 受けた11 倒れた0 [riko:1 gard:11 tobi:11]
+   （下がる方針 evade で）戦い:lose 手番8 受けた11 倒れた1 [riko:0 gard:13 tobi:11]
+   目的: {"done":false,"n":0,"of":2,"found":true}
+   印: なし
+OK m12 灰色の狼の足あと GT:pull 銀貨80
+   riko:move
+   riko:move combat
+   戦い:win 手番2 受けた2 倒れた0 [riko:10 gard:13 tobi:11]
+   riko:move
+   riko:move collect:80
+   riko:pull 「木箱を引きよせた」
+   riko:pull 「木箱を引きよせた」
+   riko:move found:rou found:kinu combat
+   戦い:win 手番8 受けた12 倒れた0 [riko:10 gard:13 tobi:11]
+   目的: {"done":true,"n":2,"of":2,"found":true}
+   印: m12b「8手番で荷馬車へ」
+OK m12 灰色の狼の足あと ST 固定手順 9手番・被害6・護衛0・印 m12a,m12b
+OK m12 灰色の狼の足あと ST:blastfreeze 銀貨80
+   riko:move
+   riko:move combat
+   戦い:win 手番2 受けた0 倒れた0 [riko:10 sena:10 tobi:11]
+   riko:move
+   riko:move collect:80
+   tobi:blast 「ひび割れた岩を砕いた。がれきは足場になる」 道+1 shatter
+   sena:freeze 「滝が凍って、中の段と下の段をつなぐ氷の段になった」
+   riko:move found:rou found:kinu combat
+   戦い:win 手番8 受けた4 倒れた0 [riko:10 sena:10 tobi:11]
+   目的: {"done":true,"n":2,"of":2,"found":true}
+   印: m12a「けが人を守りぬく」 m12b「8手番で荷馬車へ」
+OK m12 灰色の狼の足あと ST:none 銀貨80
+   riko:move
+   riko:move combat
+   戦い:win 手番2 受けた0 倒れた0 [riko:10 sena:10 tobi:11]
+   riko:move
+   riko:move collect:80
+   riko:move found:rou found:kinu combat
+   戦い:lose 手番9 受けた2 倒れた0 [riko:10 sena:8 tobi:11]
+   （下がる方針 evade で）戦い:win 手番11 受けた0 倒れた0 [riko:10 sena:10 tobi:11]
+   目的: {"done":true,"n":2,"of":2,"found":true}
+   印: なし
+OK m12 灰色の狼の足あと ST:A 銀貨80
+   riko:move
+   riko:move combat
+   戦い:win 手番2 受けた0 倒れた0 [riko:10 sena:10 tobi:11]
+   riko:move
+   riko:move collect:80
+   sena:freeze 「滝が凍って、上の段と中の段をつなぐ氷の段になった」
+   riko:move found:rou found:kinu combat
+   戦い:win 手番8 受けた0 倒れた0 [riko:10 sena:10 tobi:11]
+   目的: {"done":true,"n":2,"of":2,"found":true}
+   印: m12a「けが人を守りぬく」 m12b「8手番で荷馬車へ」
+OK m12 灰色の狼の足あと ST:pull 銀貨80
+   riko:move
+   riko:move combat
+   戦い:win 手番2 受けた0 倒れた0 [riko:10 sena:10 tobi:11]
+   riko:move
+   riko:move collect:80
+   riko:pull 「木箱を引きよせた」
+   riko:pull 「木箱を引きよせた」
+   riko:move found:rou found:kinu combat
+   戦い:win 手番7 受けた6 倒れた0 [riko:10 sena:10 tobi:11]
+   目的: {"done":true,"n":2,"of":2,"found":true}
+   印: m12b「8手番で荷馬車へ」
+OK m12 灰色の狼の足あと GN 固定手順 11手番・被害26・護衛0・印 m12a,m12b
+NG m12 灰色の狼の足あと GN:waftpush 銀貨80
+   riko:move
+   riko:move combat
+   戦い:win 手番4 受けた9 倒れた0 [riko:10 gard:13 nagi:10]
+   riko:move
+   riko:move collect:80
+   nagi:waft 「木箱を2升先へ運んだ」
+   gard:push 「木箱を押した」
+   gard:push 「木箱を押した」
+   riko:move found:rou found:kinu combat
+   戦い:lose 手番6 受けた13 倒れた1 [riko:0 gard:13 nagi:8]
+   （下がる方針 evade で）戦い:lose 手番6 受けた14 倒れた1 [riko:0 gard:13 nagi:8]
+   目的: {"done":false,"n":0,"of":2,"found":true}
+   印: なし
+NG m12 灰色の狼の足あと GN:none 銀貨80
+   riko:move
+   riko:move combat
+   戦い:win 手番4 受けた9 倒れた0 [riko:10 gard:13 nagi:10]
+   riko:move
+   riko:move collect:80
+   riko:move found:rou found:kinu combat
+   戦い:lose 手番11 受けた35 倒れた3 [riko:0 gard:0 nagi:0]
+   （下がる方針 evade で）戦い:lose 手番8 受けた6 倒れた0 [riko:10 gard:13 nagi:4]
+   目的: {"done":false,"n":0,"of":2,"found":true}
+   印: なし
+NG m12 灰色の狼の足あと GN:A 銀貨80
+   riko:move
+   riko:move combat
+   戦い:win 手番4 受けた9 倒れた0 [riko:10 gard:13 nagi:10]
+   riko:move
+   riko:move collect:80
+   gard:push 「木箱を押した」
+   gard:push 「木箱を押した」
+   riko:move found:rou found:kinu combat
+   戦い:lose 手番7 受けた11 倒れた0 [riko:10 gard:2 nagi:10]
+   （下がる方針 evade で）戦い:lose 手番7 受けた10 倒れた1 [riko:0 gard:13 nagi:10]
+   目的: {"done":false,"n":0,"of":2,"found":true}
+   印: なし
+NG m12 灰色の狼の足あと GN:pull 銀貨80
+   riko:move
+   riko:move combat
+   戦い:win 手番4 受けた9 倒れた0 [riko:10 gard:13 nagi:10]
+   riko:move
+   riko:move collect:80
+   riko:pull 「木箱を引きよせた」
+   riko:pull 「木箱を引きよせた」
+   riko:move found:rou found:kinu combat
+   戦い:lose 手番6 受けた13 倒れた1 [riko:0 gard:13 nagi:8]
+   （下がる方針 evade で）戦い:lose 手番6 受けた14 倒れた1 [riko:0 gard:13 nagi:8]
+   目的: {"done":false,"n":0,"of":2,"found":true}
+   印: なし
+OK m12 灰色の狼の足あと SN 固定手順 8手番・被害24・護衛0・印 m12a,m12b
+NG m12 灰色の狼の足あと SN:waftfreeze 銀貨80
+   riko:move
+   riko:move combat
+   戦い:win 手番2 受けた2 倒れた0 [riko:10 sena:10 nagi:10]
+   riko:move
+   riko:move collect:80
+   nagi:waft 「木箱を2升先へ運んだ」
+   sena:freeze 「滝が凍って、中の段と下の段をつなぐ氷の段になった」
+   riko:move found:rou found:kinu combat
+   戦い:lose 手番9 受けた32 倒れた3 [riko:0 sena:0 nagi:0]
+   （下がる方針 evade で）戦い:lose 手番8 受けた26 倒れた2 [riko:0 sena:0 nagi:5]
+   目的: {"done":false,"n":0,"of":2,"found":true}
+   印: なし
+NG m12 灰色の狼の足あと SN:none 銀貨80
+   riko:move
+   riko:move combat
+   戦い:win 手番2 受けた2 倒れた0 [riko:10 sena:10 nagi:10]
+   riko:move
+   riko:move collect:80
+   riko:move found:rou found:kinu combat
+   戦い:lose 手番8 受けた24 倒れた2 [riko:0 sena:0 nagi:8]
+   （下がる方針 evade で）戦い:lose 手番11 受けた12 倒れた1 [riko:10 sena:10 nagi:0]
+   目的: {"done":false,"n":0,"of":2,"found":true}
+   印: なし
+NG m12 灰色の狼の足あと SN:A 銀貨80
+   riko:move
+   riko:move combat
+   戦い:win 手番2 受けた2 倒れた0 [riko:10 sena:10 nagi:10]
+   riko:move
+   riko:move collect:80
+   sena:freeze 「滝が凍って、上の段と中の段をつなぐ氷の段になった」
+   riko:move found:rou found:kinu combat
+   戦い:lose 手番8 受けた17 倒れた1 [riko:0 sena:4 nagi:10]
+   （下がる方針 evade で）戦い:lose 手番13 受けた16 倒れた1 [riko:0 sena:4 nagi:10]
+   目的: {"done":false,"n":0,"of":2,"found":true}
+   印: なし
+OK m12 灰色の狼の足あと SN:pull 銀貨80
+   riko:move
+   riko:move combat
+   戦い:win 手番2 受けた2 倒れた0 [riko:10 sena:10 nagi:10]
+   riko:move
+   riko:move collect:80
+   riko:pull 「木箱を引きよせた」
+   riko:pull 「木箱を引きよせた」
+   riko:move found:rou found:kinu combat
+   戦い:lose 手番8 受けた25 倒れた2 [riko:0 sena:0 nagi:5]
+   （下がる方針 evade で）戦い:win 手番7 受けた28 倒れた2 [riko:10 sena:10 nagi:10]
+   目的: {"done":true,"n":2,"of":2,"found":true}
+   印: m12b「8手番で荷馬車へ」
+OK m12 灰色の狼の足あと TN 固定手順 11手番・被害26・護衛0・印 m12a
+OK m12 灰色の狼の足あと TN:waftblast 銀貨80
+   riko:move
+   riko:move combat
+   戦い:win 手番2 受けた2 倒れた0 [riko:10 tobi:11 nagi:10]
+   riko:move
+   riko:move collect:80
+   nagi:waft 「木箱を2升先へ運んだ」
+   tobi:blast 「ひび割れた岩を砕いた。がれきは足場になる」 道+1 shatter
+   riko:move found:rou found:kinu combat
+   戦い:win 手番8 受けた17 倒れた0 [riko:10 tobi:11 nagi:10]
+   目的: {"done":true,"n":2,"of":2,"found":true}
+   印: m12b「8手番で荷馬車へ」
+OK m12 灰色の狼の足あと TN:none 銀貨80
+   riko:move
+   riko:move combat
+   戦い:win 手番2 受けた2 倒れた0 [riko:10 tobi:11 nagi:10]
+   riko:move
+   riko:move collect:80
+   riko:move found:rou found:kinu combat
+   戦い:win 手番8 受けた12 倒れた0 [riko:10 tobi:11 nagi:10]
+   目的: {"done":true,"n":2,"of":2,"found":true}
+   印: m12a「けが人を守りぬく」 m12b「8手番で荷馬車へ」
+OK m12 灰色の狼の足あと TN:A 銀貨80
+   riko:move
+   riko:move combat
+   戦い:win 手番2 受けた2 倒れた0 [riko:10 tobi:11 nagi:10]
+   riko:move
+   riko:move collect:80
+   tobi:blast 「ひび割れた岩を砕いた。がれきは足場になる」 道+1 shatter
+   riko:move found:rou found:kinu combat
+   戦い:win 手番9 受けた6 倒れた0 [riko:10 tobi:11 nagi:10]
+   目的: {"done":true,"n":2,"of":2,"found":true}
+   印: なし
+OK m12 灰色の狼の足あと TN:pull 銀貨80
+   riko:move
+   riko:move combat
+   戦い:win 手番2 受けた2 倒れた0 [riko:10 tobi:11 nagi:10]
+   riko:move
+   riko:move collect:80
+   riko:pull 「木箱を引きよせた」
+   riko:pull 「木箱を引きよせた」
+   riko:move found:rou found:kinu combat
+   戦い:win 手番8 受けた26 倒れた2 [riko:10 tobi:11 nagi:10]
+   目的: {"done":true,"n":2,"of":2,"found":true}
+   印: m12a「けが人を守りぬく」 m12b「8手番で荷馬車へ」
+OK m12 灰色の狼の足あと GS:none:mound 銀貨80
+   riko:move
+   riko:move combat
+   戦い:win 手番2 受けた2 倒れた0 [riko:10 gard:13 sena:10]
+   riko:move
+   riko:move collect:80
+   gard:push 「雪玉は転がってふくらみ、止まった。雪の山が残った（のれる・足場になる）」 道+1
+   riko:move found:rou found:kinu combat
+   戦い:win 手番11 受けた15 倒れた0 [riko:10 gard:13 sena:10]
+   目的: {"done":true,"n":2,"of":2,"found":true}
+   印: m12a「けが人を守りぬく」
+NG m12 灰色の狼の足あと GN:none:mound 銀貨80
+   riko:move
+   riko:move combat
+   戦い:win 手番4 受けた9 倒れた0 [riko:10 gard:13 nagi:10]
+   riko:move
+   riko:move collect:80
+   gard:push 「雪玉は転がってふくらみ、止まった。雪の山が残った（のれる・足場になる）」 道+1
+   riko:move found:rou found:kinu combat
+   戦い:lose 手番10 受けた34 倒れた3 [riko:0 gard:0 nagi:0]
+   （下がる方針 evade で）戦い:lose 手番6 受けた0 倒れた0 [riko:10 gard:13 nagi:10]
+   目的: {"done":false,"n":0,"of":2,"found":true}
+   印: m12a「けが人を守りぬく」
+OK m12 灰色の狼の足あと GT:none:mound 銀貨80
+   riko:move
+   riko:move combat
+   戦い:win 手番2 受けた2 倒れた0 [riko:10 gard:13 tobi:11]
+   riko:move
+   riko:move collect:80
+   gard:push 「雪玉は転がってふくらみ、止まった。雪の山が残った（のれる・足場になる）」 道+1
+   riko:move found:rou found:kinu combat
+   戦い:win 手番9 受けた4 倒れた0 [riko:10 gard:13 tobi:11]
+   目的: {"done":true,"n":2,"of":2,"found":true}
+   印: m12b「8手番で荷馬車へ」
+OK m13 氷瀑の上の巣 GS 固定手順 20手番・被害27・護衛0・印 
+OK m13 氷瀑の上の巣 GT 固定手順 12手番・被害19・護衛0・印 m13b
+OK m13 氷瀑の上の巣 ST 固定手順 11手番・被害16・護衛0・印 m13b
+OK m13 氷瀑の上の巣 GN 固定手順 17手番・被害26・護衛0・印 
+OK m13 氷瀑の上の巣 SN 固定手順 19手番・被害23・護衛0・印 
+OK m13 氷瀑の上の巣 TN 固定手順 11手番・被害25・護衛0・印 m13b
+OK m14 雪喰い大猪 GS
+   （参考：ボットだけ）win 手番25 受けた0 倒れた0
+   戦い（想定攻略手順）:win 大猪を倒した手番21 目を回した4回（T9:突進(pillar) T11:突進(pillar) T19:突進(pillar) T21:突進(pillar)） 突進9回 受けた2
+   目的: {"done":true,"hp":0}
+   印: なし
+OK m14 雪喰い大猪 GT
+   （参考：ボットだけ）win 手番21 受けた4 倒れた0
+   戦い（想定攻略手順）:win 大猪を倒した手番16 目を回した4回（T5:突進(pillar) T7:突進(pillar) T11:riko:shoot>icicle T15:tobi:blast） 突進6回 受けた4 くぼ地へ落ちた
+   目的: {"done":true,"hp":0}
+   印: m14a「大猪をくぼ地へ」
+OK m14 雪喰い大猪 ST
+   （参考：ボットだけ）win 手番20 受けた2 倒れた0
+   戦い（想定攻略手順）:win 大猪を倒した手番12 目を回した3回（T7:突進(pillar) T9:突進(pillar) T11:tobi:blast） 突進5回 受けた2 くぼ地へ落ちた
+   目的: {"done":true,"hp":0}
+   印: m14a「大猪をくぼ地へ」 m14b「12手番で討伐」
+OK m14 雪喰い大猪 GN
+   （参考：ボットだけ）win 手番28 受けた24 倒れた0
+   戦い（想定攻略手順）:win 大猪を倒した手番23 目を回した4回（T7:突進(pillar) T9:突進(pillar) T12:riko:shoot>icicle T16:突進(fall)） 突進10回 受けた16 くぼ地へ落ちた
+   目的: {"done":true,"hp":0}
+   印: m14a「大猪をくぼ地へ」
+OK m14 雪喰い大猪 SN
+   （参考：ボットだけ）timeout 手番41 受けた10 倒れた0
+   戦い（想定攻略手順）:win 大猪を倒した手番19 目を回した4回（T7:突進(pillar) T11:突進(pillar) T17:突進(pillar) T19:突進(pillar)） 突進9回 受けた6
+   目的: {"done":true,"hp":0}
+   印: なし
+OK m14 雪喰い大猪 TN
+   （参考：ボットだけ）win 手番15 受けた4 倒れた0
+   戦い（想定攻略手順）:win 大猪を倒した手番21 目を回した4回（T5:突進(pillar) T7:突進(pillar) T11:突進(pillar) T21:突進(pillar)） 突進10回 受けた6
+   目的: {"done":true,"hp":0}
+   印: なし
+通せないものがある

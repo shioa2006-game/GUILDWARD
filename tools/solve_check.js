@@ -12,7 +12,8 @@ const BP = require(path.join(__dirname, 'boar_plan.js'));   // m14 の想定攻�
 const PARTY = { GS: ['riko', 'gard', 'sena'], GT: ['riko', 'gard', 'tobi'], ST: ['riko', 'sena', 'tobi'], GN: ['riko', 'gard', 'nagi'], SN: ['riko', 'sena', 'nagi'], TN: ['riko', 'tobi', 'nagi'] };
 
 const args = process.argv.slice(2).filter(a => !a.startsWith('--') && a !== '-v');
-const model = process.argv.find(a => a.startsWith('--model='))?.slice(8) || 'R';
+// 既定は通常プレイの正式なモデル（v0.8：S.OFFICIAL_MODEL）。--model=R・R7 で比較用のモデル
+const model = process.argv.find(a => a.startsWith('--model='))?.slice(8) || S.OFFICIAL_MODEL;
 if (!Object.hasOwn(S.MODELS,model)) throw Error('モデルが不明 ' + model);
 const only = args[0];
 const policy = args[1] || 'greedy';
@@ -61,10 +62,12 @@ for (const id of Object.keys(ROUTES)) {
     // m12 の ':none' は「近道を一つも作らない」手順なので、木箱・大岩・雪玉は外さない（v0.6。v0.5 の「近道なしで負け」は、三つを外した地図での結果だった）
     const def1 = pk.endsWith(':none') && id !== 'm12' ? Object.assign({}, def, { objs: def.objs.filter(o => !['snowball', 'boulder', 'crate'].includes(o.k)) }) : def;
     // 標準の重点18編成は検証済みの固定手順。購入品・近道・旧来のボットの比較も従来どおり実行できる。
-    if (!CALM && !FULL && !extra && model==='R' && !pk.includes(':') &&
+    // 固定手順：R は v0.7 の手順（tools/v07_plans.json）、正式なモデル Rn は v0.8 の手順（tools/v08_plans.json の購入装備なし G0）
+    const fixed = model === 'R' ? require('./v07_plans.json') : model === S.OFFICIAL_MODEL ? (require('./v08_plans.json').G0 || {}) : null;
+    if (!CALM && !FULL && !extra && fixed && fixed[id]?.[pair] && !pk.includes(':') &&
         !process.argv.includes('--bot') && !process.argv.some(a=>a.startsWith('--hpb=')) && ['m10','m12','m13'].includes(id)) {
-      const {run} = require('./v07_routes.js'), plans=require('./v07_plans.json');
-      const r=run(id,pair,{steps:plans[id][pair],hpb:HPB[id]});
+      const {run} = require('./v07_routes.js');
+      const r=run(id,pair,{steps:fixed[id][pair],hpb:HPB[id],model});
       console.log((r.ok?'OK ':'NG ')+id+' '+def.name+' '+pk+' 固定手順 '+r.turns+'手番・被害'+r.damage+'・護衛'+r.escort+'・印 '+r.stamps.join(','));
       if(!r.ok) allOk=false;
       continue;

@@ -1,0 +1,797 @@
+{
+ "G0": {
+  "m10": {
+   "GN": {
+    "found": {
+     "policy": "plan",
+     "beam": 6,
+     "keep": 5
+    },
+    "tried": [
+     {
+      "policy": "greedy",
+      "ms": 14661,
+      "ok": false,
+      "escort": 0,
+      "retreats": 0
+     },
+     {
+      "policy": "combo",
+      "ms": 91235,
+      "ok": false,
+      "escort": 0,
+      "retreats": 0
+     },
+     {
+      "policy": "plan",
+      "beam": 4,
+      "keep": 3,
+      "ms": 141631,
+      "ok": false,
+      "escort": 0,
+      "retreats": 0
+     },
+     {
+      "policy": "plan",
+      "beam": 6,
+      "keep": 5,
+      "ms": 168650,
+      "ok": true,
+      "turns": 13,
+      "escort": 0,
+      "retreats": 0
+     }
+    ]
+   },
+   "GS": {
+    "found": {
+     "policy": "greedy"
+    },
+    "tried": [
+     {
+      "policy": "greedy",
+      "ms": 17245,
+      "ok": true,
+      "turns": 13,
+      "escort": 0,
+      "retreats": 0
+     }
+    ]
+   },
+   "GT": {
+    "found": {
+     "policy": "greedy"
+    },
+    "tried": [
+     {
+      "policy": "greedy",
+      "ms": 13399,
+      "ok": true,
+      "turns": 11,
+      "escort": 0,
+      "retreats": 0
+     }
+    ]
+   },
+   "SN": {
+    "found": {
+     "policy": "combo"
+    },
+    "tried": [
+     {
+      "policy": "greedy",
+      "ms": 11558,
+      "ok": false,
+      "escort": 0,
+      "retreats": 0
+     },
+     {
+      "policy": "combo",
+      "ms": 69010,
+      "ok": true,
+      "turns": 18,
+      "escort": 0,
+      "retreats": 0
+     }
+    ]
+   },
+   "ST": {
+    "found": {
+     "policy": "greedy"
+    },
+    "tried": [
+     {
+      "policy": "greedy",
+      "ms": 13470,
+      "ok": true,
+      "turns": 11,
+      "escort": 0,
+      "retreats": 0
+     }
+    ]
+   },
+   "TN": {
+    "found": {
+     "policy": "greedy"
+    },
+    "tried": [
+     {
+      "policy": "greedy",
+      "ms": 12289,
+      "ok": true,
+      "turns": 12,
+      "escort": 0,
+      "retreats": 0
+     }
+    ]
+   }
+  },
+  "m12": {
+   "GN": {
+    "found": {
+     "policy": "combo"
+    },
+    "tried": [
+     {
+      "policy": "greedy",
+      "ms": 7343,
+      "ok": false,
+      "turns": 4,
+      "escort": 8,
+      "retreats": 0
+     },
+     {
+      "policy": "combo",
+      "ms": 63095,
+      "ok": true,
+      "turns": 11,
+      "escort": 0,
+      "retreats": 4
+     }
+    ]
+   },
+   "GS": {
+    "found": {
+     "policy": "plan",
+     "beam": 8,
+     "keep": 8
+    },
+    "tried": [
+     {
+      "policy": "greedy",
+      "ms": 10521,
+      "ok": false,
+      "turns": 2,
+      "escort": 10,
+      "retreats": 0
+     },
+     {
+      "policy": "combo",
+      "ms": 52425,
+      "ok": true,
+      "turns": 10,
+      "escort": 2,
+      "retreats": 4
+     },
+     {
+      "policy": "plan",
+      "beam": 4,
+      "keep": 3,
+      "ms": 84902,
+      "ok": false,
+      "turns": 2,
+      "escort": 8,
+      "retreats": 0
+     },
+     {
+      "policy": "plan",
+      "beam": 6,
+      "keep": 5,
+      "ms": 144451,
+      "ok": false,
+      "turns": 2,
+      "escort": 4,
+      "retreats": 0
+     },
+     {
+      "policy": "plan",
+      "beam": 8,
+      "keep": 8,
+      "ms": 428582,
+      "ok": true,
+      "turns": 12,
+      "escort": 0,
+      "retreats": 1
+     }
+    ]
+   },
+   "GT": {
+    "found": {
+     "policy": "greedy"
+    },
+    "tried": [
+     {
+      "policy": "greedy",
+      "ms": 25253,
+      "ok": true,
+      "turns": 11,
+      "escort": 0,
+      "retreats": 1
+     }
+    ]
+   },
+   "SN": {
+    "found": {
+     "policy": "combo"
+    },
+    "tried": [
+     {
+      "policy": "greedy",
+      "ms": 17244,
+      "ok": false,
+      "turns": 2,
+      "escort": 0,
+      "retreats": 0
+     },
+     {
+      "policy": "combo",
+      "ms": 61225,
+      "ok": true,
+      "turns": 8,
+      "escort": 0,
+      "retreats": 6
+     }
+    ]
+   },
+   "ST": {
+    "found": {
+     "policy": "combo"
+    },
+    "tried": [
+     {
+      "policy": "greedy",
+      "ms": 17621,
+      "ok": false,
+      "turns": 2,
+      "escort": 8,
+      "retreats": 0
+     },
+     {
+      "policy": "combo",
+      "ms": 66870,
+      "ok": true,
+      "turns": 9,
+      "escort": 0,
+      "retreats": 0
+     }
+    ]
+   },
+   "TN": {
+    "found": {
+     "policy": "greedy"
+    },
+    "tried": [
+     {
+      "policy": "greedy",
+      "ms": 19335,
+      "ok": true,
+      "turns": 11,
+      "escort": 0,
+      "retreats": 2
+     }
+    ]
+   }
+  },
+  "m13": {
+   "GN": {
+    "found": {
+     "policy": "plan",
+     "beam": 8,
+     "keep": 8
+    },
+    "tried": [
+     {
+      "policy": "greedy",
+      "ms": 12068,
+      "ok": false,
+      "escort": 0,
+      "retreats": 0
+     },
+     {
+      "policy": "combo",
+      "ms": 37897,
+      "ok": false,
+      "escort": 0,
+      "retreats": 0
+     },
+     {
+      "policy": "plan",
+      "beam": 4,
+      "keep": 3,
+      "ms": 106884,
+      "ok": false,
+      "escort": 0,
+      "retreats": 0
+     },
+     {
+      "policy": "plan",
+      "beam": 6,
+      "keep": 5,
+      "retreats": 0,
+      "error": "m13 GN {\"k\":\"move\",\"x\":1,\"y\":5} 動けない"
+     },
+     {
+      "policy": "plan",
+      "beam": 8,
+      "keep": 8,
+      "ms": 292773,
+      "ok": true,
+      "turns": 17,
+      "escort": 0,
+      "retreats": 0
+     }
+    ]
+   },
+   "GS": {
+    "found": {
+     "policy": "plan",
+     "beam": 6,
+     "keep": 5
+    },
+    "tried": [
+     {
+      "policy": "greedy",
+      "ms": 17838,
+      "ok": false,
+      "escort": 0,
+      "retreats": 0
+     },
+     {
+      "policy": "combo",
+      "ms": 44108,
+      "ok": false,
+      "escort": 0,
+      "retreats": 0
+     },
+     {
+      "policy": "plan",
+      "beam": 4,
+      "keep": 3,
+      "ms": 99570,
+      "ok": false,
+      "escort": 0,
+      "retreats": 0
+     },
+     {
+      "policy": "plan",
+      "beam": 6,
+      "keep": 5,
+      "ms": 179975,
+      "ok": true,
+      "turns": 20,
+      "escort": 0,
+      "retreats": 0
+     }
+    ]
+   },
+   "GT": {
+    "found": {
+     "policy": "greedy"
+    },
+    "tried": [
+     {
+      "policy": "greedy",
+      "ms": 20331,
+      "ok": true,
+      "turns": 12,
+      "escort": 0,
+      "retreats": 0
+     }
+    ]
+   },
+   "SN": {
+    "found": {
+     "policy": "plan",
+     "beam": 6,
+     "keep": 5
+    },
+    "tried": [
+     {
+      "policy": "greedy",
+      "ms": 21124,
+      "ok": false,
+      "escort": 0,
+      "retreats": 0
+     },
+     {
+      "policy": "combo",
+      "ms": 55274,
+      "ok": false,
+      "escort": 0,
+      "retreats": 0
+     },
+     {
+      "policy": "plan",
+      "beam": 4,
+      "keep": 3,
+      "ms": 117863,
+      "ok": false,
+      "escort": 0,
+      "retreats": 0
+     },
+     {
+      "policy": "plan",
+      "beam": 6,
+      "keep": 5,
+      "ms": 200478,
+      "ok": true,
+      "turns": 19,
+      "escort": 0,
+      "retreats": 0
+     }
+    ]
+   },
+   "ST": {
+    "found": {
+     "policy": "greedy"
+    },
+    "tried": [
+     {
+      "policy": "greedy",
+      "ms": 20040,
+      "ok": true,
+      "turns": 11,
+      "escort": 0,
+      "retreats": 0
+     }
+    ]
+   },
+   "TN": {
+    "found": {
+     "policy": "combo"
+    },
+    "tried": [
+     {
+      "policy": "greedy",
+      "retreats": 0,
+      "error": "m13 TN {\"k\":\"move\",\"x\":1,\"y\":5} 動けない"
+     },
+     {
+      "policy": "combo",
+      "ms": 54774,
+      "ok": true,
+      "turns": 11,
+      "escort": 0,
+      "retreats": 0
+     }
+    ]
+   }
+  }
+ },
+ "STD": {
+  "m10": {
+   "GN": {
+    "found": {
+     "policy": "combo"
+    },
+    "tried": [
+     {
+      "policy": "greedy",
+      "ms": 10646,
+      "ok": false,
+      "escort": 0,
+      "retreats": 0
+     },
+     {
+      "policy": "combo",
+      "ms": 56414,
+      "ok": true,
+      "turns": 13,
+      "escort": 0,
+      "retreats": 0
+     }
+    ]
+   },
+   "GS": {
+    "found": {
+     "policy": "greedy"
+    },
+    "tried": [
+     {
+      "policy": "greedy",
+      "ms": 16694,
+      "ok": true,
+      "turns": 11,
+      "escort": 0,
+      "retreats": 0
+     }
+    ]
+   },
+   "GT": {
+    "found": {
+     "policy": "greedy"
+    },
+    "tried": [
+     {
+      "policy": "greedy",
+      "ms": 11542,
+      "ok": true,
+      "turns": 9,
+      "escort": 0,
+      "retreats": 0
+     }
+    ]
+   },
+   "SN": {
+    "found": {
+     "policy": "plan",
+     "beam": 4,
+     "keep": 3
+    },
+    "tried": [
+     {
+      "policy": "greedy",
+      "ms": 10247,
+      "ok": false,
+      "escort": 0,
+      "retreats": 0
+     },
+     {
+      "policy": "combo",
+      "ms": 45411,
+      "ok": false,
+      "escort": 0,
+      "retreats": 0
+     },
+     {
+      "policy": "plan",
+      "beam": 4,
+      "keep": 3,
+      "ms": 63488,
+      "ok": true,
+      "turns": 13,
+      "escort": 0,
+      "retreats": 0
+     }
+    ]
+   },
+   "ST": {
+    "found": {
+     "policy": "greedy"
+    },
+    "tried": [
+     {
+      "policy": "greedy",
+      "ms": 12031,
+      "ok": true,
+      "turns": 10,
+      "escort": 0,
+      "retreats": 0
+     }
+    ]
+   },
+   "TN": {
+    "found": {
+     "policy": "greedy"
+    },
+    "tried": [
+     {
+      "policy": "greedy",
+      "ms": 13678,
+      "ok": true,
+      "turns": 9,
+      "escort": 0,
+      "retreats": 0
+     }
+    ]
+   }
+  },
+  "m12": {
+   "GN": {
+    "found": {
+     "policy": "plan",
+     "beam": 10,
+     "keep": 10
+    },
+    "tried": [
+     {
+      "note": "LADDER の plan8 までは護衛の被害2。plan10（beam 10・keep 10）で無傷"
+     }
+    ]
+   },
+   "GS": {
+    "found": {
+     "policy": "greedy"
+    },
+    "tried": [
+     {
+      "policy": "greedy",
+      "ms": 14565,
+      "ok": true,
+      "turns": 10,
+      "escort": 0,
+      "retreats": 1
+     }
+    ]
+   },
+   "GT": {
+    "found": {
+     "policy": "greedy"
+    },
+    "tried": [
+     {
+      "policy": "greedy",
+      "ms": 12640,
+      "ok": true,
+      "turns": 8,
+      "escort": 0,
+      "retreats": 3
+     }
+    ]
+   },
+   "SN": {
+    "found": {
+     "policy": "greedy"
+    },
+    "tried": [
+     {
+      "policy": "greedy",
+      "ms": 15642,
+      "ok": true,
+      "turns": 10,
+      "escort": 0,
+      "retreats": 1
+     }
+    ]
+   },
+   "ST": {
+    "found": {
+     "policy": "greedy"
+    },
+    "tried": [
+     {
+      "policy": "greedy",
+      "ms": 14103,
+      "ok": true,
+      "turns": 7,
+      "escort": 0,
+      "retreats": 0
+     }
+    ]
+   },
+   "TN": {
+    "found": {
+     "policy": "combo"
+    },
+    "tried": [
+     {
+      "policy": "greedy",
+      "ms": 14765,
+      "ok": true,
+      "turns": 7,
+      "escort": 2,
+      "retreats": 1
+     },
+     {
+      "policy": "combo",
+      "ms": 60786,
+      "ok": true,
+      "turns": 8,
+      "escort": 0,
+      "retreats": 0
+     }
+    ]
+   }
+  },
+  "m13": {
+   "GN": {
+    "found": {
+     "policy": "plan",
+     "beam": 4,
+     "keep": 3
+    },
+    "tried": [
+     {
+      "policy": "greedy",
+      "ms": 17790,
+      "ok": false,
+      "escort": 0,
+      "retreats": 0
+     },
+     {
+      "policy": "combo",
+      "ms": 39384,
+      "ok": false,
+      "escort": 0,
+      "retreats": 0
+     },
+     {
+      "policy": "plan",
+      "beam": 4,
+      "keep": 3,
+      "ms": 109484,
+      "ok": true,
+      "turns": 16,
+      "escort": 0,
+      "retreats": 0
+     }
+    ]
+   },
+   "GS": {
+    "found": {
+     "policy": "greedy"
+    },
+    "tried": [
+     {
+      "policy": "greedy",
+      "ms": 17307,
+      "ok": true,
+      "turns": 12,
+      "escort": 0,
+      "retreats": 0
+     }
+    ]
+   },
+   "GT": {
+    "found": {
+     "policy": "greedy"
+    },
+    "tried": [
+     {
+      "policy": "greedy",
+      "ms": 18913,
+      "ok": true,
+      "turns": 8,
+      "escort": 0,
+      "retreats": 0
+     }
+    ]
+   },
+   "SN": {
+    "found": {
+     "policy": "greedy"
+    },
+    "tried": [
+     {
+      "policy": "greedy",
+      "ms": 27144,
+      "ok": true,
+      "turns": 13,
+      "escort": 0,
+      "retreats": 0
+     }
+    ]
+   },
+   "ST": {
+    "found": {
+     "policy": "greedy"
+    },
+    "tried": [
+     {
+      "policy": "greedy",
+      "ms": 20503,
+      "ok": true,
+      "turns": 9,
+      "escort": 0,
+      "retreats": 0
+     }
+    ]
+   },
+   "TN": {
+    "found": {
+     "policy": "greedy"
+    },
+    "tried": [
+     {
+      "policy": "greedy",
+      "ms": 21627,
+      "ok": true,
+      "turns": 8,
+      "escort": 0,
+      "retreats": 0
+     }
+    ]
+   }
+  }
+ }
+}

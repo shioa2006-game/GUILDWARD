@@ -15,7 +15,7 @@ const OBJ = {
   statue: ['+', '像・風の石（かたい）'], wagon: ['W', '荷馬車'], deco: ['d', '景色（立てない）'], torch: ['t', 'たいまつ（立てる）'], fall: ['F', '滝の上（f が下）'],
 };
 // v0.7（11 の 1.3・05 7.2）：基本のモデル R では出さない敵（データの lite: true）を、図では一つの記号で出す
-const LITE = 'モデル R では出さない敵・ねぐらの印（データの `lite`。比べる用のモデル Rn＝v0.6 の数では出る）';
+const LITE = '比較用のモデル R・R7 では出さない敵・ねぐらの印（データの `lite`。正式な Rn では出る）';
 const FOE = { snowgob: ['g', '雪小鬼'], wolf: ['w', '雪狼'], archer: ['a', '骨の射手'], icegolem: ['I', '氷の岩人形'], bat: ['b', '洞コウモリ'], slime: ['s', '粘体'], wisp: ['~', '水霊'], boar: ['B', '雪喰い大猪'], goblin: ['g', '小鬼'], golem: ['G', '岩人形'] };
 const pad = (s, n) => (String(s) + '      ').slice(0, n);
 
@@ -74,9 +74,9 @@ function render(id) {
   { // v0.7：印の読み方（その地図に、lite・hp の付いた敵があるときだけ）
     const all = (d.enemies || []).concat(...(d.waves || []).map(w => w.units));
     const notes = [];
-    if (all.some(u => u.lite)) notes.push('〔R では出さない〕＝データの `lite: true`。**基本のモデル R では出さない**（ねぐらの印も出さない）。比べる用のモデル Rn（v0.6 の数）では出す（05 7.2）。モデル R の敵は ' + all.filter(u => !u.lite).length + '体（v0.6 の数は ' + all.length + '体）');
+    if (all.some(u => u.lite)) notes.push('〔R では出さない〕＝データの `lite: true`。**v0.8 の正式（Rn）では出る**。比較用のモデル R・R7 では出さない（ねぐらの印も出さない。05 7.2）。正式の敵は ' + all.length + '体（比較用の R は ' + all.filter(u => !u.lite).length + '体）');
     if (all.some(u => u.hp)) notes.push('〔体力n〕＝データの `hp`。この依頼にかぎる体力（種類の体力より先に使う。05 7.3）');
-    if (notes.length) { L.push(''); for (const t of notes) L.push('- 【v0.7】' + t); }
+    if (notes.length) { L.push(''); for (const t of notes) L.push('- 【v0.8】' + t); }
   }
   L.push(''); L.push('出発の升：' + d.start.map(p => '(' + p[0] + ',' + p[1] + ')').join('・') + (d.startFight ? '。入るとすぐ戦い' : '') + (d.guest ? '。四つめはゲストのナギ' : ''));
   L.push('目的（データ）：`' + JSON.stringify(d.objective) + '`');

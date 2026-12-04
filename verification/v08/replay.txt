@@ -1,0 +1,36 @@
+OK G0 m10 GS　戦闘13手番・被害25・戦闘不能0・印 m10b
+OK G0 m10 GT　戦闘11手番・被害15・戦闘不能1・印 なし
+OK G0 m10 ST　戦闘11手番・被害12・戦闘不能0・印 m10b
+OK G0 m10 GN　戦闘13手番・被害19・戦闘不能0・印 m10a,m10b
+OK G0 m10 SN　戦闘18手番・被害24・戦闘不能0・印 m10b
+OK G0 m10 TN　戦闘12手番・被害17・戦闘不能0・印 m10b
+OK G0 m12 GS　戦闘12手番・被害22・戦闘不能0・護衛被害0・印 m12a
+OK G0 m12 GT　戦闘11手番・被害13・戦闘不能0・護衛被害0・印 m12a
+OK G0 m12 ST　戦闘9手番・被害6・戦闘不能0・護衛被害0・印 m12a,m12b
+OK G0 m12 GN　戦闘11手番・被害26・戦闘不能1・護衛被害0・印 m12a,m12b
+OK G0 m12 SN　戦闘8手番・被害24・戦闘不能2・護衛被害0・印 m12a,m12b
+OK G0 m12 TN　戦闘11手番・被害26・戦闘不能1・護衛被害0・印 m12a
+OK G0 m13 GS　戦闘20手番・被害27・戦闘不能0・岩人形 void,arrow,arrow,void・去った敵 0・印 なし
+OK G0 m13 GT　戦闘12手番・被害19・戦闘不能0・岩人形 blast,blast,blast,arrow・去った敵 0・印 m13b
+OK G0 m13 ST　戦闘11手番・被害16・戦闘不能0・岩人形 blast,arrow,fall,blast・去った敵 0・印 m13b
+OK G0 m13 GN　戦闘17手番・被害26・戦闘不能0・岩人形 arrow,void,arrow,void・去った敵 0・印 なし
+OK G0 m13 SN　戦闘19手番・被害23・戦闘不能0・岩人形 arrowHigh,drop,arrow,arrow・去った敵 0・印 なし
+OK G0 m13 TN　戦闘11手番・被害25・戦闘不能0・岩人形 fall,void,drop,blast・去った敵 0・印 m13b
+OK STD m10 GS　戦闘11手番・被害4・戦闘不能0・印 m10b
+OK STD m10 GT　戦闘9手番・被害1・戦闘不能0・印 m10b
+OK STD m10 ST　戦闘10手番・被害9・戦闘不能0・印 m10b
+OK STD m10 GN　戦闘13手番・被害19・戦闘不能1・印 なし
+OK STD m10 SN　戦闘13手番・被害10・戦闘不能0・印 m10b
+OK STD m10 TN　戦闘9手番・被害8・戦闘不能0・印 m10b
+OK STD m12 GS　戦闘10手番・被害4・戦闘不能0・護衛被害0・印 m12a,m12b
+OK STD m12 GT　戦闘8手番・被害11・戦闘不能1・護衛被害0・印 m12a,m12b
+OK STD m12 ST　戦闘7手番・被害0・戦闘不能0・護衛被害0・印 m12a,m12b
+OK STD m12 GN　戦闘10手番・被害15・戦闘不能0・護衛被害0・印 m12a,m12b
+OK STD m12 SN　戦闘10手番・被害7・戦闘不能0・護衛被害0・印 m12a,m12b
+OK STD m12 TN　戦闘8手番・被害4・戦闘不能0・護衛被害0・印 m12a,m12b
+OK STD m13 GS　戦闘12手番・被害14・戦闘不能0・岩人形 push,arrow,push,arrow・去った敵 0・印 m13b
+OK STD m13 GT　戦闘8手番・被害19・戦闘不能0・岩人形 arrow,push,void,arrow・去った敵 0・印 m13b
+OK STD m13 ST　戦闘9手番・被害2・戦闘不能0・岩人形 arrow,void,arrow,arrow・去った敵 0・印 m13b
+OK STD m13 GN　戦闘16手番・被害28・戦闘不能1・岩人形 drop,arrow,arrow,arrow・去った敵 0・印 なし
+OK STD m13 SN　戦闘13手番・被害10・戦闘不能0・岩人形 arrow,arrow,arrow,arrow・去った敵 0・印 なし
+OK STD m13 TN　戦闘8手番・被害16・戦闘不能0・岩人形 arrow,arrow,blast,bump・去った敵 0・印 m13b
