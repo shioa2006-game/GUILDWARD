@@ -132,7 +132,7 @@
     }
     switch(e.sub) {
     case 'shelf': return 'empty';
-    case 'board': return W.boardNotes>=4?'notes'+W.boardNotes:W.boardNotes>=2?'notes2':'idle';
+    case 'board': return W.boardNotes===3 ? 'idle' : 'notes'+W.boardNotes;
     case 'granary': return st.raid && st.raid.sacks<3?'sacks'+st.raid.sacks:'idle';
     case 'windmill': {const n=S.runeCount(st);return n>=st.obj.need?'full_turn':n?'turn':'idle';}
     default:return 'idle';
