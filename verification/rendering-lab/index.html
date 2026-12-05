@@ -3,9 +3,10 @@
 :root{color-scheme:dark}body{max-width:1400px;margin:auto;padding:24px;background:#172227;color:#eaece3;font:15px/1.6 system-ui,sans-serif}h1{font:normal 36px Georgia,serif;color:#f0dcae}h2{margin:2em 0 .6em;font-size:20px}a{color:#b0decf}section>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}figure{margin:0;background:#253237;border:1px solid #425155}img{width:100%;height:auto;image-rendering:pixelated;display:block}figcaption{padding:6px 12px}nav a{margin-right:14px}p{max-width:72em}
 </style></head><body><h1>Rendering Lab <small>比較画像</small></h1>
 <nav><a href="../../tools/rendering-lab/index.html">Labで操作する</a><a href="performance.json">負荷測定</a><a href="input.json">U-10入力記録</a><a href="captures.json">撮影時刻・視点</a></nav>
-<p>画像を開くと実際の画素を確認できます。盤面は640×360、通常倍率の見本は1280×720です。接地一覧は各画面の足元周辺を原寸で切り出しています。</p><main></main>
+<p>画像を開くと実際の画素を確認できます。盤面は640×360、通常倍率の見本は1280×720です。接地一覧は各画面の足元周辺を原寸で切り出しています。</p><main id="review-1"></main>
 <script>
 const groups=[
+ ['人間評価①　操作画面とズーム',[['review-1/before-1366','改善前 · 1366×768'],['review-1/after-1366','改善後 · 1366×768'],['review-1/after-1920','1920×1080'],['review-1/after-390','390×844'],...[50,100,150,200].map(z=>['review-1/field-'+z,'基準地図 · '+z+'%']),...[50,100,150,200].map(z=>['review-1/crowd-'+z,'雪狼16体 · '+z+'%'])]],
  ['宝箱の造形',[['chest-shape','左は第1便、右は原型の比率。上は閉じた状態、下は取得後。盤面から同じ範囲を3倍で表示']]],
  ['同じ盤面と仮想時刻',[['field-A','A　v0.8'],['field-B','B　gw30・8視点'],['field-C','C　gw30・旧4視点'],['field-B-2x','通常倍率 2×']]],
  ['カメラを一周',Array.from({length:8},(_,i)=>['view-'+i,i*45+'°'])],

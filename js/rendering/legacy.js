@@ -8,7 +8,7 @@
     const st=view.st;
     const old=R21; old.rot=cam.k/2;
     const raw=old.rawProj(st,cam.cx,cam.cy,0);
-    old.cam={x:raw[0]+320-cam.tx,y:raw[1]+180-cam.ty};
+    old.cam={x:raw[0],y:raw[1]};
     const key=revision+'/'+cam.k;
     if (key!==oldCache) {old.resetCache(st);oldCache=key;}
     const disp={}, odisp={};
@@ -18,8 +18,12 @@
         disp[e.id]={...e,sd,pose:e.motion==='attack'?'act':e.motion==='walk'?(frame%2?'walk1':'walk2'):'idle',ring:e.id===selected?'#ffe394':null};
       } else odisp[e.id]=e;
     }
-    old.draw(ctx,{st,sec,disp,odisp},view.clock/1000);
-    return [...R21.objRects,...R21.unitRects];
+    backdrop(ctx,view,cam);
+    ctx.save();ctx.translate(cam.tx,cam.ty);ctx.scale(cam.zoom,cam.zoom);ctx.translate(-320,-180);
+    try {old.draw(ctx,{st,sec,disp,odisp,backgroundDrawn:true},view.clock/1000);}
+    finally {ctx.restore();}
+    return [...old.objRects,...old.unitRects].map(r=>({...r,x:cam.tx+(r.x-320)*cam.zoom,
+      y:cam.ty+(r.y-180)*cam.zoom,w:r.w*cam.zoom,h:r.h*cam.zoom}));
   }
   function backdrop(ctx,view,cam) {
     const old=R21.cam;

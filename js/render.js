@@ -1041,7 +1041,7 @@
     R.unitRects = [];
     R.objRects = [];
     const st = view.st;
-    drawBackdrop(ctx, view.sec, t);
+    if (!view.backgroundDrawn) drawBackdrop(ctx, view.sec, t);
     const [Wr, Hr] = dims(st);
     // 物を升に振りわける
     const buckets = new Map();

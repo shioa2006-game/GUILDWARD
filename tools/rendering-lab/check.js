@@ -34,6 +34,18 @@ for(let k=0;k<8;k++) {
     }
   }
 }
+for (const zoom of [.5,.75,1,1.25,1.5,1.75,2]) for (let k=0;k<8;k++) {
+  const cam=R.camera(base,k,301.4,199.7,zoom);
+  for (let y=0;y<base.H;y++) for (let x=0;x<base.W;x++) {
+    const z=S.surface(base,x,y).z || 0;
+    const p=R.project(cam,x,y,z),back=R.inverse(cam,...p,z);
+    near(back[0],x);near(back[1],y);
+    near(R.project(cam,x,y,z+1)[1],p[1]-8*zoom);
+    const here=R.tile(cam,x,y,z), right=R.tile(cam,x+1,y,z), below=R.tile(cam,x,y+1,z);
+    assert.deepEqual([here[1],here[2]],[right[0],right[3]]);
+    assert.deepEqual([here[2],here[3]],[below[1],below[0]]);
+  }
+}
 function execute(key,variant,intent,phase=false) {
   const {st,hero}=GWScenes.create(key,variant), before=S.clone(st);
   let ev;

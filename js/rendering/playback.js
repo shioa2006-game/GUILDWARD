@@ -124,10 +124,11 @@
       case 'attack':
         if (live) {
           e.heading=tr.h; e.motion='attack'; e.ms=ms; delete e.frame;
+          const actorScale=e.team==='h'?scale:1;
           for (const key of ['position_model_xyz','handoff_model_xyz']) if (tr.marker[key])
-            view.markers.push({key,point:R.modelPoint(tr.origin,tr.h,tr.marker[key],scale)});
+            view.markers.push({key,point:R.modelPoint(tr.origin,tr.h,tr.marker[key],actorScale)});
           if (ms>=tr.marker.time_ms && ms<tr.marker.time_ms+65 && !tr.marker.handoff_model_xyz)
-            view.fx.push({type:'spark',pos:R.modelPoint(tr.origin,tr.h,tr.marker.position_model_xyz,scale),p:(ms-tr.marker.time_ms)/65});
+            view.fx.push({type:'spark',pos:R.modelPoint(tr.origin,tr.h,tr.marker.position_model_xyz,actorScale),p:(ms-tr.marker.time_ms)/65});
         } else e.heading=R.faces[seq.after.units.find(u=>u.id===e.id).face];
         break;
       case 'arrow': case 'bomb':

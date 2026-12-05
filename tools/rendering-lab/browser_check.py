@@ -11,12 +11,13 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 PAGE = ROOT / "tools/rendering-lab/index.html"
 OUT = ROOT / "verification/rendering-lab"
+REVIEW = OUT / "review-1"
 
 
 class Quiet(SimpleHTTPRequestHandler):
@@ -27,7 +28,8 @@ class Quiet(SimpleHTTPRequestHandler):
 
 
 def check(browser, url, suite):
-    context = browser.new_context(viewport={"width": 1440, "height": 1000}, device_scale_factor=1,has_touch=suite=="interaction")
+    context = browser.new_context(viewport={"width": 1440, "height": 1000}, device_scale_factor=2 if suite=="zoom-dpr" else 1,
+                                  has_touch=suite in ("interaction","zoom"))
     pg = context.new_page()
     errors = []
     pg.on("pageerror", lambda e: errors.append(str(e)))
@@ -89,6 +91,15 @@ def check(browser, url, suite):
             if q("elapsed")>=t-.001: return
             click("step")
         raise AssertionError(t)
+    def set_zoom(percent):
+        current = int(pg.locator("#zoomLevel").text_content().rstrip("%"))
+        for _ in range(abs(percent-current)//25):
+            click("zoomIn" if percent>current else "zoomOut")
+        assert q("frame.camera.zoom") == percent/100
+    def pan():
+        x,y=point("riko")
+        pg.mouse.move(x,y);pg.mouse.down()
+        pg.mouse.move(x+32,y+16,steps=4);pg.mouse.up()
     scene("shoot",0)
     initial=q("JSON.stringify(st)")
     for _ in range(8): pg.keyboard.press("e")
@@ -152,7 +163,7 @@ def check(browser, url, suite):
                         (i%2*w*zoom,i//2*h*zoom))
         sheet.save(OUT/"chest-shape.png")
     if suite == "gallery":
-        scene("field"); compare(); click("pause")
+        scene("field"); compare(); select("size","1"); click("pause")
         # 原寸は実際に描画済みのCanvas画素。通常倍率はブラウザの画面を別途取得。
         shot("field-B")
         for k in range(8):
@@ -208,14 +219,143 @@ def check(browser, url, suite):
         pg.add_style_tag(content="#board{width:1280px;height:720px}.viewport{width:1280px}main{padding:0}.stage{border:0}.layout{display:block}.stagehead,.heading,header{display:none}")
         pg.locator("#board").screenshot(path=OUT/"field-B-2x.png")
         (OUT/"captures.json").write_text(json.dumps(captures,indent=2),encoding="utf-8")
-    if suite == "input":
+    if suite == "zoom":
+        assert [pg.locator("#"+i).input_value() for i in ("mode","size","speed")]==["B",".85","1"]
+        assert pg.locator("#scene option").count()==9
+        scene("field");compare();click("pause")
+        state=q("[JSON.stringify(st),clock,elapsed,frame.stateRevision]")
+        pg.locator("#comparison summary").click()
+        for width,height in [(1920,1080),(1366,768),(390,844)]:
+            pg.set_viewport_size({"width":width,"height":height})
+            pg.evaluate("scrollTo(0,0)")
+            for id in ["mode","size","speed","left","right","zoomIn","zoomOut","zoomLevel","zoomReset"]:
+                bounds=pg.locator("#"+id).bounding_box()
+                assert bounds and bounds["y"]>=0 and bounds["y"]+bounds["height"]<=height,(width,id)
+            assert pg.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            pg.screenshot(path=REVIEW/f"after-{width}.png")
+            if width==390:
+                pg.locator("#zoomIn").tap();assert q("frame.camera.zoom")==1.25
+                pg.locator("#zoomReset").tap();assert q("frame.camera.zoom")==1
+        pg.set_viewport_size({"width":1366,"height":768});pg.evaluate("scrollTo(0,0)")
+        # 実ホイールを盤面とページに送る。ポインタは選択者の足元以外に置く。
+        x,y=point("rock")
+        pg.mouse.move(x,y)
+        pg.evaluate("""board.addEventListener('wheel',e=>{
+          const b=board.getBoundingClientRect(), p=[(e.clientX-b.left)*board.width/b.width,(e.clientY-b.top)*board.height/b.height];
+          window.wheelSample={point:p,world:GWRender.inverse(labProbe().frame.camera,...p,0),scroll:scrollY};
+        },{once:true,capture:true})""")
+        pg.mouse.wheel(0,-120);pg.wait_for_function("labProbe().frame.camera.zoom===1.25")
+        fixed=q("GWRender.project(frame.camera,...wheelSample.world,0)")
+        sample=pg.evaluate("wheelSample")
+        assert max(abs(a-b) for a,b in zip(fixed,sample["point"]))<.001 and pg.evaluate("scrollY")==sample["scroll"],(fixed,sample)
+        pg.mouse.wheel(0,120);pg.wait_for_function("labProbe().frame.camera.zoom===1")
+        pg.mouse.move(6,300);pg.mouse.wheel(0,320);pg.wait_for_function("scrollY>0")
+        assert q("frame.camera.zoom")==1
+        pg.evaluate("scrollTo(0,0)");click("home")
+        for pct in [50,100,150,200]:
+            set_zoom(pct)
+            pixels().save(REVIEW/f"field-{pct}.png")
+            for k in range(8):
+                def boxes():
+                    return q("""frame.sprites.map(s=>{const {box:[x,y,w,h],clip:{cell,anchor},pos}=s;
+                      return [s.id,w,h,Math.abs(x+w*anchor[0]/cell[0]-pos[0]),Math.abs(y+h*anchor[1]/cell[1]-pos[1])]})""")
+                select("size",".85");small=boxes();select("size","1");large=boxes()
+                for a,b in zip(small,large):
+                    assert max(a[3:]+b[3:])<=.501
+                    if a[0] in ["riko","gard","tobi"]: assert a[1]<b[1] and a[2]<b[2]
+                    else: assert a==b
+                select("size",".85")
+                # 物体のない同高2セルの共有辺に空色が混じらないことを実画素でも調べる。
+                assert q("""(()=>{const p=GWRender.project(frame.camera,9.5,1,0).map(Math.round);
+                  if(p[0]<2||p[0]>637||p[1]<2||p[1]>357)return true;
+                  const [r,g,b]=board.getContext('2d').getImageData(...p,1,1).data;return g>=b})()""")
+                click("right")
+            assert state==q("[JSON.stringify(st),clock,elapsed,frame.stateRevision]")
+        for pct in [75,125,175]:
+            set_zoom(pct)
+            first=pixels().convert("RGB")
+            stamp=q("[clock,frame.camera,shown?.target.id]")
+            pg.wait_for_timeout(90)
+            delta=ImageChops.difference(first,pixels().convert("RGB"))
+            terrain=Image.new("L",first.size)
+            pen=ImageDraw.Draw(terrain)
+            for poly in q("frame.hits.filter(h=>h.poly).map(h=>h.poly)"):
+                pen.polygon([tuple(p) for p in poly],fill=255)
+            board_delta=Image.composite(delta,Image.new("RGB",first.size),terrain)
+            assert board_delta.getbbox() is None and max(v for _,v in delta.getextrema())<=1
+            assert stamp==q("[clock,frame.camera,shown?.target.id]")
+        set_zoom(200);click("right");pan();click("home")
+        assert q("[frame.camera.k,frame.camera.tx,frame.camera.ty,frame.camera.zoom]")==[0,320,192,2]
+        click("right");click("zoomReset")
+        assert q("[frame.camera.k,frame.camera.zoom]")==[1,1]
+        for pct in [50,200]:
+            set_zoom(pct)
+            scene("field");aim("gard");pg.mouse.click(*point("gard"))
+            assert pg.locator("[data-id=gard]").get_attribute("aria-pressed")=="true"
+            for target,z in [("@1,2",0),("@4,1",3),("@2,2",1)]:
+                scene("field");act(target);skip();assert q("st.units[0].z")==z
+            scene("bridge");act("p");skip();pg.locator("[data-verb=move]").click()
+            beam=q("view.st.objs.find(o=>o.k==='beam' && o.x===6 && o.y===5).id")
+            act(beam);skip();assert q("st.units.find(e=>e.id==='gard').z")==1
+            scene("chest");act("ch");skip();assert q("st.coins")==1
+            scene("push");select("dir","")
+            pg.locator("#board").scroll_into_view_if_needed()
+            pg.locator("#board").focus()
+            pg.mouse.move(*point("rock",(.82,.73)))
+            candidates=q("shown.candidates.map(h=>h.id)")
+            assert "rock" in candidates,candidates
+            for _ in range(len(candidates)):
+                if q("shown.target.id")=="rock": break
+                pg.keyboard.press("f")
+            assert q("shown?.target.id==='rock' && shown.intent.dir===0 && shown.plan.ok"),q("[frame.camera,shown?.target.id,shown?.candidates.map(h=>h.id),shown?.point,shown?.intent,shown?.directions]")
+            pg.mouse.down();pg.mouse.up();skip()
+            assert q("diagnostics.log.at(-1).intent.dir")==0
+            for mode in ["A","C"]:
+                scene("shoot",1);select("mode",mode);click("right");click("left")
+                act("e1");assert q("diagnostics.log.at(-1).appliedTarget")=="e1"
+                skip();click("undo")
+            select("mode","B")
+        # 同じゲーム結果のまま双方向にカメラを動かし、移動中・作用中・飛翔中の時刻を照合。
+        for key,variant,target,track,offset in [
+                ("field",0,"@4,1","path",175),("shoot",1,"e1","arrow",0),
+                ("blast",0,"e1","bomb",0),("push",0,"rock","attack",540),
+                ("push",0,"rock","path",50),("bridge",0,"p","topple",150),
+                ("wolf",0,None,"attack",330)]:
+            scene(key,variant);compare();click("pause");set_zoom(100)
+            if target: act(target)
+            else: click("end")
+            t=q(f"seq.tracks.find(t=>t.type==='{track}').start")
+            step_to(t+offset)
+            expr="[clock,elapsed,JSON.stringify(st),view.markers,view.fx,frame.sprites.map(s=>[s.id,s.e.motion,s.frame])]"
+            snapshot=q(expr);set_zoom(150);click("right")
+            assert snapshot==q(expr),(key,track)
+            skip();click("undo")
+        scene("crowd",1);compare();click("pause");click("home")
+        for pct in [50,100,150,200]:
+            set_zoom(pct);pixels().save(REVIEW/f"crowd-{pct}.png")
+        scene("shoot",6);set_zoom(150);aim("e1");pg.mouse.down()
+        before=q("frame.stateRevision")
+        pg.mouse.wheel(0,120);pg.wait_for_function("labProbe().frame.camera.zoom===1.25")
+        pg.mouse.up();assert q("frame.stateRevision")==before
+    if suite=="zoom-dpr":
+        pg.set_viewport_size({"width":390,"height":844})
+        assert pg.evaluate("devicePixelRatio")==2
+        for pct in [50,150,200]:
+            scene("shoot",6);set_zoom(pct);act("e1");skip()
+            assert q("diagnostics.log.at(-1).appliedTarget")=="e1"
+            click("undo")
+    if suite in ("input","zoom-input"):
         records=[]; edge_records=[]
         for timing in ["live","fixed"]:
             if timing=="fixed":
                 pg.clock.install();pg.clock.pause_at(pg.evaluate("Date.now()+1000"))
-            for mode in ["static","follow","shake","rotate","overlap"]:
+            modes=["static","follow","shake","rotate","overlap"]
+            trials=[(m,100) for m in modes] if suite=="input" else [(m,z) for z in [50,150,200] for m in [*modes,"pan"]]
+            for mode,percent in trials:
                 def configure():
                     scene("shoot",6)
+                    set_zoom(percent)
+                    if mode=="pan": pan()
                     if mode in ["follow","shake"]:
                         if not pg.locator("#inspector").evaluate("e=>e.open"):
                             pg.locator("#inspector summary").click()
@@ -231,6 +371,12 @@ def check(browser, url, suite):
                         pg.keyboard.press("f")
                         assert q("shown.target.id")=="e1"
                         pg.mouse.down();pg.mouse.up()
+                    elif suite=="zoom-input" and mode in ["follow","shake"] and trial==5:
+                        aim("e1");pg.mouse.down()
+                        if timing=="fixed": pg.clock.run_for(125)
+                        else: pg.wait_for_timeout(125)
+                        assert q("shown.target.id")=="e1"
+                        pg.mouse.up()
                     else: act("e1")
                     rec=q("diagnostics.log.at(-1)")
                     assert rec["previewTarget"]==rec["appliedTarget"]=="e1"
@@ -241,17 +387,19 @@ def check(browser, url, suite):
                 for i in range(24):
                     if timing=="fixed": pg.clock.run_for(16)
                     # 重なる矩形の最前面を、同じ表示フレームの四辺の内側で独立に求める。
-                    frac=[(.16,.16),(.84,.16),(.84,.84),(.16,.84)][i%4]
+                    t=.06+.88*((i//4+.5)/6)
+                    frac=[(t,.06),(.94,t),(1-t,.94),(.06,1-t)][i%4]
                     p=point("e1",frac);pg.mouse.move(*p)
                     rec=q("""(()=>{const b=board.getBoundingClientRect(),p=shown?.point;
                       if(!p)return {ok:false};const rs=frame.hits.filter(h=>h.rect).filter(h=>{
                        const [x,y,w,v]=h.rect;return x<=p[0]&&p[0]<x+w&&y<=p[1]&&p[1]<y+v});
                       const expected=rs.at(-1)?.id || null,actual=shown.target.rect?shown.target.id:null;
                       return {frameId:frame.frameId,revision:frame.stateRevision,point:p,expected,actual,ok:expected===actual,
-                        camera:[frame.camera.k,frame.camera.tx,frame.camera.ty]}})()""")
+                        camera:[frame.camera.k,frame.camera.tx,frame.camera.ty,frame.camera.zoom]}})()""")
                     assert rec["ok"],(mode,i,rec)
                     edge_records.append(dict(mode=mode,timing=timing,trial=i+1,**rec))
-        (OUT/"input.json").write_text(json.dumps(dict(shots=records,edges=edge_records),ensure_ascii=False,separators=(",",":")),encoding="utf-8")
+        folder=REVIEW if suite=="zoom-input" else OUT
+        (folder/"input.json").write_text(json.dumps(dict(shots=records,edges=edge_records),ensure_ascii=False,separators=(",",":")),encoding="utf-8")
     if suite=="interaction":
         for k in range(8):
             scene("field");pg.keyboard.press("Home")
@@ -287,7 +435,7 @@ def check(browser, url, suite):
         pg.reload();pg.wait_for_function("!!window.labProbe")
         assert "rico/breathe.png" in pg.locator("#errors").text_content()
         scene("field");act("@4,1");skip()
-    if suite == "performance":
+    if suite in ("performance","zoom-performance"):
         load=q("diagnostics.loadMs")
         rows=[]; retained={}
         cdp=context.new_cdp_session(pg)
@@ -317,7 +465,13 @@ def check(browser, url, suite):
                 longest=max(longest,streak)
             rows.append(dict(tag=tag,n=len(samples),draw_ms=stats("draw"),raf_ms=stats("dt"),
                              over_20ms=sum(s["dt"]>20 for s in samples),longest=longest))
-        for mode in ["B","A"]:
+        if suite=="zoom-performance":
+            for key,variant in [("field",0),("crowd",1)]:
+                scene(key,variant)
+                for pct in [50,100,150,200]:
+                    set_zoom(pct);measure(f"{key}-{pct}")
+            retained["B"]=census()
+        for mode in (["B","A"] if suite=="performance" else []):
             scene("field");compare();select("mode",mode);measure(mode+"-idle")
             def rotations():
                 for _ in range(8 if mode=="B" else 4):
@@ -333,7 +487,8 @@ def check(browser, url, suite):
                     viewport=[1440,1000],deviceScaleFactor=1,load_ms=load,ready_ms=q("diagnostics.readyMs"),
                     resources=q("performance.getEntriesByType('resource').filter(r=>r.name.includes('/assets/spritestack/')).map(r=>[r.name.split('/assets/spritestack/')[1],r.decodedBodySize])"),
                     retained=retained,rows=rows)
-        (OUT/"performance.json").write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf-8")
+        folder=REVIEW if suite=="zoom-performance" else OUT
+        (folder/"performance.json").write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf-8")
     assert not errors, errors
     assert q("storageCalls.length")==0
     print(suite,"OK",url,flush=True)
@@ -342,9 +497,9 @@ def check(browser, url, suite):
 
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument("suites",nargs="*",default=["smoke","interaction","chest","gallery","input","performance"])
+    p.add_argument("suites",nargs="*",default=["smoke","interaction","zoom","zoom-dpr","zoom-input","zoom-performance"])
     args=p.parse_args()
-    OUT.mkdir(parents=True,exist_ok=True)
+    REVIEW.mkdir(parents=True,exist_ok=True)
     server=ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=ROOT))
     Thread(target=server.serve_forever,daemon=True).start()
     url=f"http://127.0.0.1:{server.server_port}/tools/rendering-lab/index.html"

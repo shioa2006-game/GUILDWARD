@@ -5,16 +5,16 @@
   const mod = (n, m = 8) => (n % m + m) % m;
   const faces = [2, 0, 6, 4];
   const dirs = ['S','SW','W','NW','N','NE','E','SE'];
-  function camera(st, k, tx = 320, ty = 192) {
+  function camera(st, k, tx = 320, ty = 192, zoom = 1) {
     const theta = -(1 + k) * Math.PI / 4;
-    return {k, tx, ty, c: Math.cos(theta), s: Math.sin(theta), cx:(st.W-1)/2, cy:(st.H-1)/2};
+    return {k, tx, ty, zoom, c: Math.cos(theta), s: Math.sin(theta), cx:(st.W-1)/2, cy:(st.H-1)/2};
   }
   function project(cam, x, y, z = 0) {
     const a = x-cam.cx, b = y-cam.cy;
-    return [cam.tx + L*(a*cam.c+b*cam.s), cam.ty + L/2*(-a*cam.s+b*cam.c)-8*z];
+    return [cam.tx + cam.zoom*L*(a*cam.c+b*cam.s), cam.ty + cam.zoom*(L/2*(-a*cam.s+b*cam.c)-8*z)];
   }
   function inverse(cam, px, py, z) {
-    const r = (px-cam.tx)/L, d = (py-cam.ty+8*z)/(L/2);
+    const r = (px-cam.tx)/(cam.zoom*L), d = ((py-cam.ty)/cam.zoom+8*z)/(L/2);
     return [cam.cx+r*cam.c-d*cam.s, cam.cy+r*cam.s+d*cam.c];
   }
   function direction(dx, dy, fallback = 0) {

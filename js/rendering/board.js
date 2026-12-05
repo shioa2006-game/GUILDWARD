@@ -24,6 +24,7 @@
     let frameId=0;
     function draw(view, cam, options) {
       const {st}=view, {scale,selected,legacy,debug}=options;
+      const zoom=cam.zoom;
       const list=[], hits=[], sprites=[], overlays=[];
       const depth=(x,y)=>Math.round(1e5*(-x*cam.s+y*cam.c));
       const add=(x,y,z,layer,data)=>list.push({d:depth(x,y),z,layer,...data});
@@ -39,7 +40,7 @@
           const nx=x+dx,ny=y+dy, j=S.idx(st,nx,ny);
           const low=S.inside(st,nx,ny)&&st.t[j]!=='v'?st.h[j]:-2;
           if (low>=z) continue;
-          const drop=8*(z-low), poly=[top[a],top[b],[top[b][0],top[b][1]+drop],[top[a][0],top[a][1]+drop]];
+          const bottom=face(x,y,low), poly=[top[a],top[b],bottom[b],bottom[a]];
           planes.push([poly,dx?'#535b59':'#6a7067']); shapes.push(gridHit(x,y,z,poly));
         }
         const palette=['#a6ac92','#a1a88d','#aab198','#9ea68d'];
@@ -48,7 +49,7 @@
         const pos=P(x,y,z);
         add(x,y,z,-2,{id:'floor:'+i,terrain:true,box:bounds(planes.flatMap(p=>p[0])),hits:shapes,paint(c){
           for (const [poly,color] of planes) polygon(c,poly,color,'#636d61');
-          c.fillStyle='#89947e'; c.fillRect(Math.round(pos[0])-4,Math.round(pos[1])+1,3,1);
+          c.fillStyle='#89947e'; c.fillRect(Math.round(pos[0]-4*zoom),Math.round(pos[1]+zoom),Math.max(1,Math.round(3*zoom)),Math.max(1,Math.round(zoom)));
           if (options.reach?.has(i)) polygon(c,top,'rgba(112,202,190,.16)');
         }});
       }
@@ -56,14 +57,15 @@
         if (e.gone || (e.ko && e.team==='e' && e.alpha===undefined)) continue;
         const clip=lib.clip(e.k,e.motion,options.appearances?.[e.k]);
         if (!clip) continue;
-        const factor=e.team?scale:1, pos=P(e.x,e.y,e.z);
+        const factor=(e.team==='h'?scale:1)*zoom, pos=P(e.x,e.y,e.z);
         const row=R.imageRow(cam.k,e.heading), frame=e.frame ?? R.frameAt(clip,e.ms);
         const [w,h]=clip.cell, [ax,ay]=clip.anchor;
-        const box=[Math.round(pos[0]-ax*factor),Math.round(pos[1]-ay*factor),Math.round(w*factor),Math.round(h*factor)];
+        const left=Math.round(pos[0]-ax*factor), top=Math.round(pos[1]-ay*factor);
+        const box=[left,top,Math.round(pos[0]+(w-ax)*factor)-left,Math.round(pos[1]+(h-ay)*factor)-top];
         if (mask.width<box[2]) mask.width=box[2];
         if (mask.height<box[3]) mask.height=box[3];
         const [x0,y0]=pos, wide=(e.team?e.k==='wolf'?8:5.5:8)*factor, high=(clip.pickHeight ?? heights[e.k] ?? 16)*factor;
-        const rect=[x0-wide,y0-high,wide*2,high+2];
+        const rect=[x0-wide,y0-high,wide*2,high+2*factor];
         const itemHits=[], type=e.team?'unit':'object';
         if (e.k==='crate' || e.k==='beam') {
           const z=e.z+(e.rh||1); itemHits.push(gridHit(e.x,e.y,z,face(e.x,e.y,z)));
@@ -87,18 +89,21 @@
       for (const fx of view.fx) {
         if (fx.type==='damage' || fx.type==='reward') {overlays.push(fx);continue;}
         const [x,y,z]=fx.pos, [px,py]=P(x,y,z), p=fx.p;
-        add(x,y,z,3,{id:fx.type,box:[px-26,py-26,52,52],paint(c) {
+        const radius=Math.ceil(26*zoom);
+        add(x,y,z,3,{id:fx.type,box:[Math.round(px)-radius,Math.round(py)-radius,2*radius,2*radius],paint(c) {
+          c.save();c.translate(Math.round(px),Math.round(py));c.scale(zoom,zoom);
           if (fx.type==='arrow') {
             const a=P(...fx.from), b=P(...fx.to), ang=Math.atan2(b[1]-a[1],b[0]-a[0]);
-            c.save();c.translate(Math.round(px),Math.round(py));c.rotate(ang);
+            c.save();c.rotate(ang);
             c.fillStyle='#5c3427';c.fillRect(-10,0,10,2);c.fillStyle='#fff0c1';c.fillRect(-2,-1,3,3);c.restore();
-          } else if (fx.type==='bomb') {c.fillStyle='#22283c';c.fillRect(px-3,py-3,6,6);c.fillStyle='#aaa9da';c.fillRect(px-2,py-2,2,2);}
+          } else if (fx.type==='bomb') {c.fillStyle='#22283c';c.fillRect(-3,-3,6,6);c.fillStyle='#aaa9da';c.fillRect(-2,-2,2,2);}
           else {
             const dust=fx.type==='dust', radius=(dust?10:22)*Math.sin(Math.PI*p);
             c.save();c.globalAlpha=.9*(1-p);c.fillStyle=dust?'#d7d0bc':'#ffbb61';
-            for(let j=0;j<10;j++) {const a=j*Math.PI/5;c.fillRect(Math.round(px+Math.cos(a)*radius)-2,Math.round(py+Math.sin(a)*radius*.66)-2,4,4);}
+            for(let j=0;j<10;j++) {const a=j*Math.PI/5;c.fillRect(Math.round(Math.cos(a)*radius)-2,Math.round(Math.sin(a)*radius*.66)-2,4,4);}
             c.restore();
           }
+          c.restore();
         }});
       }
       list.sort((a,b)=>a.d-b.d || a.z-b.z || a.layer-b.layer || a.id.localeCompare(b.id));
@@ -147,10 +152,12 @@
       for (const s of sprites) {
         const {e,pos}=s;
         if (e.team && (e.id===selected || e.team==='e' || e.ko || e.flash)) {
-          const y=Math.round(pos[1]-(legacy?18:heights[e.k]*scale)-5),x=Math.round(pos[0])-7;
-          ctx.fillStyle='#2b3136';ctx.fillRect(x-1,y-1,16,4);ctx.fillStyle=e.team==='e'?'#e59482':'#a9e5c2';
-          ctx.fillRect(x,y,Math.round(14*e.hp/e.mhp),2);
-          if (e.ko || e.frozen) label(ctx,e.ko?'×':'凍',x+7,y-2,'#f2d8bd');
+          const bodyHeight=legacy?18:heights[e.k]*(e.team==='h'?scale:1);
+          const width=Math.max(8,Math.round(14*Math.min(zoom,1)));
+          const y=Math.round(pos[1]-bodyHeight*zoom)-4,x=Math.round(pos[0]-width/2);
+          ctx.fillStyle='#2b3136';ctx.fillRect(x-1,y-1,width+2,4);ctx.fillStyle=e.team==='e'?'#e59482':'#a9e5c2';
+          ctx.fillRect(x,y,Math.ceil(width*e.hp/e.mhp),2);
+          if (e.ko || e.frozen) label(ctx,e.ko?'×':'凍',pos[0],y-2,'#f2d8bd');
         }
         if (debug) {
           if (!legacy && e.id===selected) {
@@ -170,7 +177,7 @@
       }
       for (const fx of overlays) {
         const e=view.byId[fx.id], p=fx.pos || [e.x,e.y,e.z];
-        const [x,y]=P(...p);label(ctx,fx.type==='reward'?'銀貨 +'+fx.n:'−'+fx.n,x,y-18-fx.p*12,'#fff0a2');
+        const [x,y]=P(...p);label(ctx,fx.type==='reward'?'銀貨 +'+fx.n:'−'+fx.n,x,y-18*zoom-fx.p*12,'#fff0a2');
       }
       if (debug) for (const m of view.markers) {
         const [x,y]=P(...m.point);ctx.fillStyle=m.key.startsWith('handoff')?'#6feaff':'#ff6958';ctx.fillRect(x-2,y-2,4,4);
