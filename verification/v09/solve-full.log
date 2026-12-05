@@ -1,0 +1,127 @@
+OK m1 畑あらしの小鬼 GS 銀貨30
+OK m1 畑あらしの小鬼 GT
+OK m1 畑あらしの小鬼 ST 銀貨30
+OK m1 畑あらしの小鬼 GN
+OK m1 畑あらしの小鬼 SN 銀貨30
+OK m1 畑あらしの小鬼 TN
+OK m2 見張り塔の角笛 GS 銀貨40
+OK m2 見張り塔の角笛 ST
+OK m2 見張り塔の角笛 GT
+OK m2 見張り塔の角笛 GN
+OK m2 見張り塔の角笛 TN
+OK m2 見張り塔の角笛 SN
+OK m2 見張り塔の角笛 TN:fan
+OK m3 石切り場の落盤 GS 銀貨40
+OK m3 石切り場の落盤 GS:early
+OK m3 石切り場の落盤 SN:early
+OK m3 石切り場の落盤 GN
+OK m3 石切り場の落盤 GN:fan
+OK m3 石切り場の落盤 SN
+OK m4 風見の遺跡 GS
+OK m4 風見の遺跡 GT
+OK m4 風見の遺跡 ST
+OK m4 風見の遺跡 GN
+OK m4 風見の遺跡 SN
+OK m4 風見の遺跡 TN
+OK m5 川辺の村の米倉 GS
+OK m5 川辺の村の米倉 GT
+OK m5 川辺の村の米倉 ST
+OK m5 川辺の村の米倉 GN
+OK m5 川辺の村の米倉 SN
+OK m5 川辺の村の米倉 TN
+OK m6 岩喰い大亀 GS
+OK m6 岩喰い大亀 GT
+OK m6 岩喰い大亀 ST
+OK m6 岩喰い大亀 GN
+OK m6 岩喰い大亀 SN
+OK m6 岩喰い大亀 TN
+OK m7 峠の茶屋の荷 GS 銀貨60
+OK m7 峠の茶屋の荷 GT 銀貨60
+OK m7 峠の茶屋の荷 ST 銀貨60
+OK m7 峠の茶屋の荷 GN 銀貨60
+OK m7 峠の茶屋の荷 SN 銀貨60
+OK m7 峠の茶屋の荷 TN 銀貨60
+OK m7 峠の茶屋の荷 GS:alt 銀貨60
+OK m7 峠の茶屋の荷 GT:alt 銀貨60
+OK m7 峠の茶屋の荷 ST:alt 銀貨60
+OK m8 風守りの里 GS 銀貨50
+OK m8 風守りの里 GT 銀貨50
+OK m8 風守りの里 ST 銀貨50
+OK m9 氷の湖の漁師小屋 GS 銀貨60
+OK m9 氷の湖の漁師小屋 GT 銀貨60
+OK m9 氷の湖の漁師小屋 ST 銀貨60
+OK m9 氷の湖の漁師小屋 GN 銀貨60
+OK m9 氷の湖の漁師小屋 SN 銀貨60
+OK m9 氷の湖の漁師小屋 TN 銀貨60
+OK m9 氷の湖の漁師小屋 GT:tobi 銀貨60
+NG m9 氷の湖の漁師小屋 GN:nagi
+NG m9 氷の湖の漁師小屋 TN:nagi
+OK m9 氷の湖の漁師小屋 GN:nagi:fan 銀貨60
+OK m9 氷の湖の漁師小屋 TN:nagi:fan 銀貨60
+OK m10 雪の坂の迎え撃ち GS
+OK m10 雪の坂の迎え撃ち GT
+OK m10 雪の坂の迎え撃ち ST
+OK m10 雪の坂の迎え撃ち GN
+OK m10 雪の坂の迎え撃ち SN
+OK m10 雪の坂の迎え撃ち TN
+OK m10 雪の坂の迎え撃ち GS:none
+OK m10 雪の坂の迎え撃ち GT:none
+OK m10 雪の坂の迎え撃ち ST:none
+NG m10 雪の坂の迎え撃ち GN:none
+OK m10 雪の坂の迎え撃ち SN:none
+OK m10 雪の坂の迎え撃ち TN:none
+OK m11 風穴の氷室 GS 銀貨70
+OK m11 風穴の氷室 GT 銀貨70
+OK m11 風穴の氷室 GN 銀貨70
+OK m11 風穴の氷室 ST 銀貨70
+OK m11 風穴の氷室 SN 銀貨70
+OK m11 風穴の氷室 TN 銀貨70
+OK m11 風穴の氷室 GN:fan 銀貨70
+OK m11 風穴の氷室 SN:fan 銀貨70
+OK m11 風穴の氷室 TN:fan 銀貨70
+OK m12 灰色の狼の足あと GS 銀貨80
+OK m12 灰色の狼の足あと GS:freezepush 銀貨80
+OK m12 灰色の狼の足あと GS:none 銀貨80
+OK m12 灰色の狼の足あと GS:A 銀貨80
+OK m12 灰色の狼の足あと GS:pull 銀貨80
+OK m12 灰色の狼の足あと GT 銀貨80
+OK m12 灰色の狼の足あと GT:blastpush 銀貨80
+OK m12 灰色の狼の足あと GT:none 銀貨80
+OK m12 灰色の狼の足あと GT:A 銀貨80
+OK m12 灰色の狼の足あと GT:pull 銀貨80
+OK m12 灰色の狼の足あと ST 銀貨80
+OK m12 灰色の狼の足あと ST:blastfreeze 銀貨80
+OK m12 灰色の狼の足あと ST:none 銀貨80
+OK m12 灰色の狼の足あと ST:A 銀貨80
+OK m12 灰色の狼の足あと ST:pull 銀貨80
+OK m12 灰色の狼の足あと GN 銀貨80
+OK m12 灰色の狼の足あと GN:waftpush 銀貨80
+NG m12 灰色の狼の足あと GN:none 銀貨80
+OK m12 灰色の狼の足あと GN:A 銀貨80
+OK m12 灰色の狼の足あと GN:pull 銀貨80
+OK m12 灰色の狼の足あと SN 銀貨80
+OK m12 灰色の狼の足あと SN:waftfreeze 銀貨80
+OK m12 灰色の狼の足あと SN:none 銀貨80
+OK m12 灰色の狼の足あと SN:A 銀貨80
+OK m12 灰色の狼の足あと SN:pull 銀貨80
+OK m12 灰色の狼の足あと TN 銀貨80
+OK m12 灰色の狼の足あと TN:waftblast 銀貨80
+OK m12 灰色の狼の足あと TN:none 銀貨80
+OK m12 灰色の狼の足あと TN:A 銀貨80
+OK m12 灰色の狼の足あと TN:pull 銀貨80
+OK m12 灰色の狼の足あと GS:none:mound 銀貨80
+OK m12 灰色の狼の足あと GN:none:mound 銀貨80
+OK m12 灰色の狼の足あと GT:none:mound 銀貨80
+OK m13 氷瀑の上の巣 GS 銀貨80
+OK m13 氷瀑の上の巣 GT 銀貨80
+OK m13 氷瀑の上の巣 ST 銀貨80
+OK m13 氷瀑の上の巣 GN 銀貨80
+OK m13 氷瀑の上の巣 SN 銀貨80
+OK m13 氷瀑の上の巣 TN 銀貨80
+OK m14 雪喰い大猪 GS
+OK m14 雪喰い大猪 GT
+OK m14 雪喰い大猪 ST
+OK m14 雪喰い大猪 GN
+OK m14 雪喰い大猪 SN
+OK m14 雪喰い大猪 TN
+通せないものがある

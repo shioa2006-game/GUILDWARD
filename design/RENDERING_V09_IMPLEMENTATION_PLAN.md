@@ -1,5 +1,7 @@
 # GUILDWARD v0.9　第一章・第二章の正式統合計画
 
+実装結果・実測値・追試の入口は [v0.9技術検証](../VERIFICATION_v0.9.md) に集約した。以下は発注時の計画である。
+
 2026-12-05。人間評価①～⑤で正式統合への着手が承認された。現在の本編はv0.8正式モデルRn、Labの比較基準は `a8ee1d7`。次工程は7便の制作・検収と本編への段階的な接続。既存の旧SHA `33a95bfbedd7ec8883791dbf10622bade3dbfd2b` は移管対応表で追跡できる。[採用判断](RENDERING_V09_DECISIONS.md) ／ [発注書](SPRITESTACK_FULL_EXPORT_REQUEST.md) ／ [旧計画](https://github.com/shioa2006-game/GUILDWARD/blob/a8ee1d7a8ebaa4669df0f4e13484cc65d4cdb0a4/design/RENDERING_V09_IMPLEMENTATION_PLAN.md)
 
 ## 出力・受入から本編へ

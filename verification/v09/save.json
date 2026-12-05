@@ -1,0 +1,29 @@
+{
+  "source": "9aa28bfbe85e1eb8c3e3181b9178b8e95f4576c2",
+  "cases": [
+    {
+      "case": "guild",
+      "mode": "explore",
+      "camera": [
+        1,
+        1.5
+      ]
+    },
+    {
+      "case": "m1",
+      "mode": "explore",
+      "camera": [
+        2,
+        1.25
+      ]
+    },
+    {
+      "case": "m10",
+      "mode": "combat",
+      "camera": [
+        2,
+        1.25
+      ]
+    }
+  ]
+}

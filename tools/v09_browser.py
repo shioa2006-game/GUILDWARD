@@ -33,6 +33,34 @@ def capture(pg, name):
     pg.locator("canvas#cv").screenshot(path=str(OUT / (name + ".jpg")), type="jpeg", quality=76)
 
 
+def check_decode_failure(browser, url):
+    # 一時ページの通信だけを止め、配布PNGには触れない。
+    p=browser.new_page()
+    errors=[]
+    p.on('pageerror',lambda error:errors.append(str(error)))
+    p.route('**/rico/breathe.png',lambda route:route.abort())
+    p.goto(url)
+    p.evaluate("G21.mission('m1')")
+    p.evaluate("GWRender.assets.ready()")
+    p.wait_for_function("GWRender.assets.error()?.includes('rico/breathe')")
+    p.keyboard.press('e')
+    p.wait_for_function("R21.frame.camera.k===1")
+    p.evaluate("G21.save()")
+    assert p.evaluate("JSON.parse(localStorage.getItem('guildward_save')).play.st.sec==='m1'")
+    message=p.evaluate("GWRender.assets.error()")
+    p.unroute('**/rico/breathe.png')
+    p.reload()
+    p.wait_for_function("G21.buttons().some(b=>b.key==='cont')")
+    p.keyboard.press('Enter')
+    p.wait_for_function("G21.scene()==='play'")
+    p.evaluate("GWRender.assets.ready()")
+    assert p.evaluate("!GWRender.assets.error() && !!GWRender.assets.image('rico','breathe')")
+    assert not errors,errors
+    (OUT/'decode-error.json').write_text(json.dumps({'injected':message,'rotate':True,
+        'save':True,'reloadDecoded':True,'pageErrors':errors},ensure_ascii=False,indent=2),encoding='utf8')
+    p.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--smoke", action="store_true")
@@ -89,6 +117,7 @@ def main():
                 assert len(set(views))==8, mid
                 metrics.append(dict(id=mid,views=views,assets=pg.evaluate("GWRender.assets.stats()"),**roster))
             (OUT/"scenes.json").write_text(json.dumps(metrics,ensure_ascii=False,indent=2),encoding="utf8")
+        check_decode_failure(br,url)
         br.close()
         assert not errors,errors[:10]
 

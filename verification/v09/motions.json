@@ -1,0 +1,404 @@
+{
+  "clips": {
+    "archer": [
+      "attack",
+      "breathe",
+      "idle",
+      "walk"
+    ],
+    "archery_target": [
+      "hit",
+      "idle"
+    ],
+    "bat": [
+      "attack",
+      "breathe",
+      "idle",
+      "walk"
+    ],
+    "boar": [
+      "aim",
+      "attack",
+      "brake",
+      "breathe",
+      "collide",
+      "dizzy",
+      "idle",
+      "launch",
+      "recover",
+      "sprint",
+      "walk"
+    ],
+    "boarbare": [
+      "aim",
+      "attack",
+      "brake",
+      "breathe",
+      "collide",
+      "dizzy",
+      "idle",
+      "launch",
+      "recover",
+      "sprint",
+      "walk"
+    ],
+    "boulder": [
+      "idle",
+      "roll"
+    ],
+    "cider_barrel": [
+      "idle"
+    ],
+    "covered_wagon": [
+      "idle"
+    ],
+    "cracked_rock": [
+      "high",
+      "idle"
+    ],
+    "dan": [
+      "breathe",
+      "idle",
+      "walk"
+    ],
+    "display_shelf": [
+      "empty"
+    ],
+    "dora": [
+      "breathe",
+      "idle"
+    ],
+    "drawbridge": [
+      "idle",
+      "lowered",
+      "lowering"
+    ],
+    "elder": [
+      "breathe",
+      "idle"
+    ],
+    "field_fence": [
+      "idle"
+    ],
+    "field_pumpkin": [
+      "idle"
+    ],
+    "fisher": [
+      "breathe",
+      "idle",
+      "walk"
+    ],
+    "frost_crystal": [
+      "idle",
+      "lit"
+    ],
+    "gard": [
+      "attack",
+      "breathe",
+      "idle",
+      "walk"
+    ],
+    "goblin": [
+      "attack",
+      "breathe",
+      "idle",
+      "walk"
+    ],
+    "golem": [
+      "attack",
+      "breathe",
+      "idle",
+      "walk"
+    ],
+    "guild_banner": [
+      "idle"
+    ],
+    "guild_desk": [
+      "idle"
+    ],
+    "guild_hearth": [
+      "idle"
+    ],
+    "guild_table": [
+      "idle"
+    ],
+    "hanging_icicle": [
+      "falling",
+      "idle"
+    ],
+    "hans": [
+      "breathe",
+      "idle"
+    ],
+    "hanzo": [
+      "breathe",
+      "idle"
+    ],
+    "hiba": [
+      "breathe",
+      "idle"
+    ],
+    "hook_lever": [
+      "idle",
+      "pulled"
+    ],
+    "ice_pillar": [
+      "broken",
+      "idle"
+    ],
+    "icegolem": [
+      "attack",
+      "breathe",
+      "idle",
+      "walk"
+    ],
+    "iron_ring": [
+      "freestanding",
+      "idle"
+    ],
+    "kid": [
+      "breathe",
+      "idle"
+    ],
+    "kinu": [
+      "breathe",
+      "idle",
+      "walk"
+    ],
+    "mimoza": [
+      "breathe",
+      "idle"
+    ],
+    "miner": [
+      "breathe",
+      "idle",
+      "walk"
+    ],
+    "mitsu": [
+      "breathe",
+      "idle",
+      "walk"
+    ],
+    "nagi": [
+      "attack",
+      "breathe",
+      "idle",
+      "walk"
+    ],
+    "otane": [
+      "idle"
+    ],
+    "quarry_cart": [
+      "idle"
+    ],
+    "quest_board": [
+      "idle",
+      "notes2",
+      "notes4",
+      "notes5",
+      "notes6"
+    ],
+    "raider": [
+      "attack",
+      "breathe",
+      "idle",
+      "walk"
+    ],
+    "reception_counter": [
+      "idle"
+    ],
+    "rice_granary": [
+      "idle",
+      "sacks0",
+      "sacks1",
+      "sacks2"
+    ],
+    "rico": [
+      "attack",
+      "breathe",
+      "idle",
+      "walk"
+    ],
+    "road_rock": [
+      "idle"
+    ],
+    "roadside_tree": [
+      "idle"
+    ],
+    "rock_rubble": [
+      "high",
+      "idle"
+    ],
+    "rou": [
+      "breathe",
+      "idle",
+      "walk"
+    ],
+    "ruin_gate": [
+      "idle",
+      "idle3",
+      "lifting",
+      "lifting3",
+      "open",
+      "open3"
+    ],
+    "sena": [
+      "attack",
+      "breathe",
+      "idle",
+      "walk"
+    ],
+    "sleeping_windstone": [
+      "idle"
+    ],
+    "slime": [
+      "attack",
+      "breathe",
+      "idle",
+      "walk"
+    ],
+    "smith_anvil": [
+      "idle"
+    ],
+    "snowball": [
+      "idle",
+      "mound",
+      "roll1",
+      "roll2",
+      "roll3",
+      "size2",
+      "size3"
+    ],
+    "snowgob": [
+      "attack",
+      "breathe",
+      "idle",
+      "walk"
+    ],
+    "snowy_conifer": [
+      "idle"
+    ],
+    "stone_block": [
+      "idle"
+    ],
+    "stone_pillar": [
+      "beam",
+      "fallen",
+      "idle",
+      "topple"
+    ],
+    "stone_statue": [
+      "idle"
+    ],
+    "tobi": [
+      "attack",
+      "breathe",
+      "idle",
+      "walk"
+    ],
+    "tonbo": [
+      "breathe",
+      "idle"
+    ],
+    "treasure_chest": [
+      "idle",
+      "open",
+      "opening"
+    ],
+    "turtle": [
+      "attack",
+      "breathe",
+      "flip",
+      "idle",
+      "overturned",
+      "right",
+      "struggle",
+      "walk"
+    ],
+    "turu": [
+      "breathe",
+      "idle"
+    ],
+    "village_house": [
+      "idle"
+    ],
+    "village_windmill": [
+      "full_turn",
+      "idle",
+      "turn"
+    ],
+    "wind_chime": [
+      "idle",
+      "ringing",
+      "rung"
+    ],
+    "wisp": [
+      "attack",
+      "breathe",
+      "idle",
+      "walk"
+    ],
+    "wolf": [
+      "attack",
+      "breathe",
+      "idle",
+      "walk"
+    ],
+    "wooden_crate": [
+      "idle"
+    ]
+  },
+  "sampled": 1624,
+  "errors": [],
+  "walk": {
+    "x": 9,
+    "y": 7,
+    "path": [
+      [
+        10,
+        10,
+        2
+      ],
+      [
+        9,
+        10,
+        2
+      ],
+      [
+        9,
+        9,
+        2
+      ],
+      [
+        9,
+        8,
+        3
+      ],
+      [
+        9,
+        7,
+        2
+      ]
+    ],
+    "grade": 18,
+    "stride": 1.1951,
+    "frames": 26,
+    "errors": 0,
+    "end": [
+      9,
+      7,
+      2
+    ],
+    "drawn": [
+      9,
+      7,
+      2
+    ]
+  },
+  "roll": [
+    "boulder/idle",
+    "boulder/roll",
+    "tobi/attack",
+    "tobi/breathe"
+  ]
+}
