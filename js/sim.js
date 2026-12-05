@@ -1940,7 +1940,7 @@
     const ent = ref.u ? unitById(st, ref.u) : objById(st, ref.o);
     const tz = ref.u ? ent.z + 1 : ent.z + (OBJ_H[ent.k] || 1) * 0.6;
     evs.push({ k: 'act', id: r.id, verb: 'pull', tx: ent.x, ty: ent.y, tz: ent.z });
-    evs.push({ k: 'hook', from: [r.x, r.y, r.z], to: [ent.x, ent.y, tz] });
+    evs.push({ k: 'hook', ref: clone(ref), from: [r.x, r.y, r.z], to: [ent.x, ent.y, tz] });
     st.stats.pulls = (st.stats.pulls || 0) + 1;
     if (ent.k === 'lever') {
       ent.done = true;

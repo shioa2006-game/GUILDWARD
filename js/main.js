@@ -293,6 +293,10 @@
   function shotSocket(st,o) {
     return o && R.socket(st,o,o.k==='icicle'?'mount':'center');
   }
+  function hookTarget(st,ent) {
+    if(ent.k==='lever')return R.socket(st,ent,'handle');
+    return R.socket(st,ent,'center') || [ent.x,ent.y,ent.z+R.spriteScale(ent.k)*(ent.team?1.4:1)];
+  }
   function segs(path, stepT) {
     const out = []; let tot = 0, distance = 0;
     for (let k = 1; k < path.length; k++) {
@@ -646,7 +650,8 @@
       case 'linkShow': A.sfx('chain'); break;
       case 'hook': {
         A.sfx('hook');
-        const next=G.queue[0],tip=next?.k==='lever' && R.socket(G.vs,O(next.o),'handle');
+        const ent=e.ref?.u ? U(e.ref.u) : e.ref?.o && O(e.ref.o);
+        const tip=ent && hookTarget(G.vs,ent);
         G.lines.push({k:'hook',from:ropeHand(e),to:tip || [e.to[0],e.to[1],e.to[2]+.4],t:0,dur:c.dur});
         break;
       }
@@ -786,7 +791,7 @@
           const ob=O(key);
           if(ob){d.motion=ob.k==='snowball'?'roll'+(d.sz||ob.sz||1):'roll';
             const clip=GWRender.assets.clip(GWRender.assets.resolve(ob),d.motion);
-            if(clip){const radius=clip.rotation?.rolling_radius_model || 8.5;
+            if(clip){const radius=(clip.rotation?.rolling_radius_model || clip.placement?.radius_model || 8.5)*R.spriteScale(ob.k);
               d.frame=Math.floor((sg.distance+Math.hypot(d.x-ax,d.y-ay))*14/(2*Math.PI*radius)*clip.durations.length)%clip.durations.length;}}
         }
         // 大岩が橋板の上を転がると、板が鳴る
@@ -1096,7 +1101,7 @@
     if (!marksShown()) return;
     for (const m of boarMarks(G.st)) {
       const o = m.o;
-      const top = (o.z || 0) + (o.k === 'icepillar' ? 3.4 : o.k === 'setbomb' ? 0.8 : 1.4);
+      const top = (o.z || 0) + R.spriteScale(o.k)*(o.k === 'icepillar' ? 3.4 : o.k === 'setbomb' ? 0.8 : 1.4);
       const [sx, sy] = toScreen(o.x, o.y, top);
       if (m.hard) {
         // 白い星の縁どり
@@ -2474,7 +2479,7 @@
         const ent = I.ref.u ? S.unitById(st, I.ref.u) : S.objById(st, I.ref.o);
         if (ent) {
           const [x0, y0] = R.projF(st, p.stand[0], p.stand[1], standZ + 1.5);
-          const [x1, y1] = R.projF(st, ent.x, ent.y, (ent.z || 0) + (I.ref.u ? 1 : 0.8));
+          const [x1, y1] = R.projF(st, ...hookTarget(st,ent));
           dashed(c, x0, y0, x1, y1, col, 2, 2);
           c.fillStyle = col; c.fillRect(Math.round(x1) - 1, Math.round(y1) - 1, 3, 3);
           if (!p.lever) {
@@ -2583,14 +2588,20 @@
     if (I.k === 'rope') {
       const a = S.objById(st, I.o);
       const [x0, y0] = R.projF(st, p.stand[0], p.stand[1], standZ + 1.5);
-      const [x1, y1] = R.projF(st, a.x, a.y, S.surface(st, a.x, a.y).z + 2.4);
+      const [x1, y1] = R.projF(st, ...R.socket(st,a,'hook'));
       c.strokeStyle = col; c.lineWidth = 1; c.setLineDash([3, 2]);
       c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo((x0 + x1) / 2, Math.min(y0, y1) - 14, x1, y1); c.stroke(); c.setLineDash([]);
     }
     if (I.k === 'freeze' && (I.ref || p.make)) {
       let tx, ty, tz;
       if (p.make) { tx = I.x; ty = I.y; tz = standZ; }
-      else { const tgt = I.ref.u ? S.unitById(st, I.ref.u) : null; const o = I.ref.o ? S.objById(st, I.ref.o) : null; tx = tgt ? tgt.x : o.k === 'crystal' ? o.x : o.bx; ty = tgt ? tgt.y : o.k === 'crystal' ? o.y : o.by; tz = tgt ? tgt.z + 1 : o.k === 'crystal' ? o.z + 1.5 : o.bz + 1; }
+      else if (I.ref.u) {
+        const tgt=S.unitById(st,I.ref.u);
+        [tx,ty,tz]=[tgt.x,tgt.y,tgt.z+1];
+      } else {
+        const o=S.objById(st,I.ref.o);
+        [tx,ty,tz]=o.k==='crystal' ? R.socket(st,o,'focus') : [o.bx,o.by,o.bz+1];
+      }
       const [x0, y0] = R.projF(st, p.stand[0], p.stand[1], standZ + 1.8);
       const [x1, y1] = R.projF(st, tx, ty, tz);
       dashed(c, x0, y0, x1, y1, col, 2, 2);
@@ -2778,21 +2789,23 @@
     };
     for (const o of st.objs) {
       if (o.gone) continue;
+      const scale=R.spriteScale(o.k);
       if (o.k === 'torch') {
         const [sx, sy] = R.projF(st, o.x, o.y, o.z + (o.fz || 2));
         const f = 0.85 + Math.sin(t * 11 + o.x) * 0.08 + Math.sin(t * 5.3 + o.y) * 0.07;
-        glow(sx, sy - 3, 46 * f, '255,150,70', 0.22);
-        glow(sx, sy - 3, 12, '255,220,150', 0.35);
+        const flameY=sy-3*R.zoom*scale;
+        glow(sx, flameY, 46 * f * scale, '255,150,70', 0.22);
+        glow(sx, flameY, 12 * scale, '255,220,150', 0.35);
       }
       if (o.k === 'deco' && o.sub === 'hearth') {
         const [sx, sy] = R.projF(st, ...R.socket(st, o, 'fire'));
         const f = 0.9 + Math.sin(t * 9) * 0.08;
-        glow(sx, sy, 90 * f, '255,140,60', 0.3);
-        glow(sx, sy, 20 * f, '255,220,150', 0.4);
+        glow(sx, sy, 90 * f * scale, '255,140,60', 0.3);
+        glow(sx, sy, 20 * f * scale, '255,220,150', 0.4);
       }
-      if (o.k === 'crystal' && o.lit) { const [sx, sy] = R.projF(st, o.x, o.y, o.z + 2); glow(sx, sy - 6, 36, '140,220,255', 0.3 + 0.08 * Math.sin(t * 4)); }
-      if (o.k === 'chest' && !o.open && o.item) { const [sx, sy] = R.projF(st, o.x, o.y, o.z + 1.5); glow(sx, sy, 18, '255,230,160', 0.22); }
-      if (o.k === 'wagon') { const [sx, sy] = R.projF(st, o.x, o.y, o.z + 2); glow(sx, sy - 6, 22, '255,220,160', 0.12); }
+      if (o.k === 'crystal' && o.lit) { const [sx, sy] = R.projF(st, ...R.socket(st,o,'focus')); glow(sx, sy, 36*scale, '140,220,255', 0.3 + 0.08 * Math.sin(t * 4)); }
+      if (o.k === 'chest' && !o.open && o.item) { const [sx, sy] = R.projF(st, o.x, o.y, o.z + 1.5*scale); glow(sx, sy, 18*scale, '255,230,160', 0.22); }
+      if (o.k === 'wagon') { const [sx, sy] = R.projF(st, o.x, o.y, o.z + 2*scale); glow(sx, sy - 6*scale*R.zoom, 22*scale, '255,220,160', 0.12); }
     }
     const s = st.units.find(u => u.k === 'sena' && !u.gone);
     if (s) { const d = (disp && disp[s.id]) || s; const [sx, sy] = R.projF(st, d.x, d.y, d.z + 2.4); glow(sx + 5, sy - 2, 14, '120,220,255', 0.22 + 0.06 * Math.sin(t * 4)); }

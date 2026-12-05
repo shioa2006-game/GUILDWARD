@@ -2,10 +2,12 @@
 (function (R, W, S) {
   'use strict';
   const A=R.assets, textures=new Map();
-  // 人物の85%は制作済み。等倍で納品された通常敵だけ、本編の表示時に縮小する。
+  // kind は現在の盤面の種別。雪玉が雪山になると rubble、折れた氷柱は iceblock に変わる。
+  const smallProps=new Set(['boulder','chest','crack','icicle','anchor','target','door','lever','crystal',
+    'statue','chime','icepillar','snowball','deco','wagon','torch','den','setbomb']);
   W.spriteScale=function(kind) {
     const enemy=S.ENEMY[kind];
-    return enemy && !enemy.big ? 0.85 : 1;
+    return (enemy && !enemy.big) || smallProps.has(kind) ? 0.85 : 1;
   };
   const library={clip:(kind,motion,id)=>A.clip(id,motion), image:A.image};
   const floors={r:'#335c80',f:'#747990',g:'#648255',d:'#9a7756',p:'#996f49',m:'#aca8b4',
@@ -110,18 +112,22 @@
         } else if(e.k==='plate'){
           const poly=R.tile(cam,x,y,z).map(q=>q.map((v,j)=>v*.74+[px,py][j]*.26));
           R.polygon(c,poly,e.done?'#5e7e76':'#696977',e.done?'#a8e9ca':'#b8a67e');
-        } else {c.save();c.translate(px,py);c.scale(cam.zoom,cam.zoom);c.translate(-px,-py);
+        } else {
+          // 壁の松明は炎を取り付けた高さを支点にする。地面の物は底面から縮める。
+          const [ax,ay]=e.k==='torch' ? R.project(cam,x,y,z+(e.fz||2)) : [px,py];
+          const size=cam.zoom*e.spriteScale;
+          c.save();c.translate(ax,ay);c.scale(size,size);c.translate(-ax,-ay);
           W.proceduralObject(c,st,e,t,e,true);c.restore();}
       }});
     },
     decorate(c,e,clip,cam,view) {
-      const zoom=cam.zoom, t=view.clock/1000;
+      const size=cam.zoom*e.spriteScale, t=view.clock/1000;
       const at=name=>{
         const xyz=clip.placement?.points_xyz?.[name];
         return xyz && R.project(cam,...R.modelPoint([e.x,e.y,e.z],e.heading,xyz,e.spriteScale,A.data(e.asset).gain));
       };
       const dot=(key,color,w,h)=>{const p=at(key);if (!p) return;c.fillStyle=color;
-        c.fillRect(Math.round(p[0]-w*zoom/2),Math.round(p[1]-h*zoom/2),Math.max(1,w*zoom),Math.max(1,h*zoom));};
+        c.fillRect(Math.round(p[0]-w*size/2),Math.round(p[1]-h*size/2),Math.max(1,w*size),Math.max(1,h*size));};
       if (e.lamps) e.lamps.forEach((flag,i)=>dot('lamp'+e.lamps.length+'_'+(i+1),
         view.st.flags[flag]?(S.HERO[view.st.runeBy?.[flag]]?.color || '#c3f6ff'):'#292835',3,3));
       if (e.sub==='banner') for(let i=1;i<=W.rankStar;i++) {
@@ -133,7 +139,7 @@
       if (e.sub==='shelf') {
         const ids=W.trophies || [],cols=ids.length<=6?2:ids.length<=9?3:4;
         ids.forEach((id,i)=>{const p=at('slots'+cols+'_'+(i+1));if(!p)return;
-          c.save();c.translate(...p);c.scale(zoom*.58,zoom*.58);W.drawTrophy(c,id,0,-2,t);c.restore();});
+          c.save();c.translate(...p);c.scale(size*.58,size*.58);W.drawTrophy(c,id,0,-2,t);c.restore();});
       }
       if (e.support && view.tint) for(const [x,y,z] of e.support) {
         const tint=view.tint[S.idx(view.st,x,y)];
@@ -171,23 +177,28 @@
     default:return 'idle';
     }
   }
+  // 底面以外で固定する物は、縮小で失う取付点までの距離だけ描画原点を戻す。
+  function pinSocket(e,name) {
+    const xyz=A.clip(e.asset,'idle').placement.points_xyz[name];
+    [e.x,e.y,e.z]=R.modelPoint([e.x,e.y,e.z],e.heading,xyz,1-e.spriteScale,A.data(e.asset).gain);
+  }
   function entity(st,source,d,t) {
     const e={...source,...d};
     e.asset=A.resolve(e);
     e.spriteScale=W.spriteScale(e.k);
     e.heading=e.heading ?? R.faces[e.face ?? e.dir] ?? 0;
     e.ms=e.ms ?? t*1000;
-    if(e.k==='icicle'){
+    if(e.k==='icicle' && e.motion!=='falling'){
       const shelf=D21.map(st.sec)?.iceShelves?.[e.id];
-      // 落下中の表示原点はイベントが補間する。待機時だけ4段の吊り上げを足す。
-      if(shelf && e.motion!=='falling')e.z+=shelf.lift;
+      if(shelf)e.z+=shelf.lift;
+      pinSocket(e,'mount');
     }
-    if(e.sub==='banner' && st.sec==='hub') { e.y-=.48;e.z+=2.5; }
+    if(e.sub==='banner' && st.sec==='hub') { e.y-=.48;e.z+=2.5;pinSocket(e,'rod'); }
     if(e.sub==='hearth' && st.sec==='hub'){
       // 西壁の内面に暖炉の背を合わせ、炉口を広間（東）へ向ける。
       const backY=A.clip(e.asset,'idle').bounds_xyz_by_frame[0][0][1];
       e.heading=R.direction(1,0);
-      e.x=source.x-.5-backY/14;
+      e.x=source.x-.5-backY*e.spriteScale/14;
     }
     if(e.k==='anchor' && !e.motion){
       // 輪の背板を隣接する壁面に合わせる。作用する升は元のsim座標。
@@ -198,6 +209,7 @@
       if(wall){
         const [dx,dy]=wall;
         e.heading=R.direction(-dx,-dy);e.x+=dx/2;e.y+=dy/2;e.motion='idle';
+        pinSocket(e,'mount');
       }
     }
     if(e.k==='bridge'){
@@ -232,7 +244,7 @@
       const [x,y,z]=W.socket(st,o,'mount'), [cx,cy]=shelf.cliff;
       objs.push({id:id+'-shelf',k:'iceShelf',x,y,z:z+.7,root:[cx,cy,st.h[S.idx(st,cx,cy)]+.12]});
     }
-    if(st.setBomb)objs.push({...st.setBomb,id:'setbomb',k:'setbomb'});
+    if(st.setBomb)objs.push(entity(st,{...st.setBomb,id:'setbomb',k:'setbomb'},null,t));
     for(const e of view.beams || [])objs.push(entity(st,e,null,t));
     const drawView={...view,st:{...st,units,objs},fx:view.projectiles || [],clock:t*1000};
     const cam=W.cameraFor(st);
@@ -248,9 +260,13 @@
       (h.type==='unit'?W.unitRects:W.objRects).push({id:h.id,x,y,w,h:height});
     }
     if(W.hubPick) {
-      const counter=st.objs.find(o=>o.id==='counter2');
-      if(counter){const [x,y]=R.project(cam,counter.x,counter.y,counter.z+1);
-        W.objRects.push({id:counter.id,x:x-8*cam.zoom,y:y-6*cam.zoom,w:16*cam.zoom,h:12*cam.zoom});}
+      const counter=W.frame.sprites.find(s=>s.id==='counter1')?.e;
+      if(counter && st.objs.some(o=>o.id==='counter2')){
+        const size=cam.zoom*counter.spriteScale;
+        const point=R.modelPoint([counter.x,counter.y,counter.z],counter.heading,[14,0,8],counter.spriteScale);
+        const [x,y]=R.project(cam,...point);
+        W.objRects.push({id:'counter2',x:x-8*size,y:y-6*size,w:16*size,h:12*size});
+      }
     }
   };
   W.pick=function(st,x,y) {

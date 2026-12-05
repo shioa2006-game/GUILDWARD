@@ -23,20 +23,29 @@ def main():
           const out={},rest={};let sampled=0;
           for(const [asset,def] of Object.entries(GWAssets.assets)){
             const first=Object.values(def.clips)[0],actor=/^(01|02|04|05)/.test(first.png);
-            const expectedScale=first.png.startsWith('02-enemies/') ? .85 : 1;
-            const e={id:'probe',k:asset,x:1,y:1,z:0,heading:0,hp:10,mhp:10};
+            const [kind,sub]=def.ids[0].split('.');
+            const e={id:'probe',k:actor?asset:kind,sub,x:1,y:1,z:0,heading:0,hp:10,mhp:10};
             if(actor)e.team='e';
+            if(kind==='bridge'){e.cells=[[1,1]];e.hinge=[1,1];}
             st.units=actor?[e]:[];st.objs=actor?[]:[e];A.prepare(st,true);await A.ready();
             out[asset]=[];
             for(const [name,c] of Object.entries(def.clips)){
+              if(asset==='stone_pillar')e.k=name==='beam'?'beam':'pillar';
+              if(asset==='ice_pillar')e.k=name==='broken'?'iceblock':'icepillar';
+              if(asset==='snowball'){e.snow=name==='mound';e.k=e.snow?'rubble':'snowball';}
+              const fullSize=actor ? !first.png.startsWith('02-enemies/') :
+                ['wooden_crate','stone_block','rock_rubble','stone_pillar','drawbridge'].includes(asset) ||
+                (asset==='ice_pillar' && name==='broken') || (asset==='snowball' && name==='mound');
+              const expectedScale=fullSize?1:.85;
               e.motion=name;const img=A.image(asset,name);if(!img)throw Error(asset+'/'+name);
               for(let k=0;k<8;k++){
                 W.k=k;W.zoom=1;W.cam={x:0,y:0};
                 e.ms=c.total-c.durations.at(-1)/2;
                 W.draw(ctx,{st,sec:{bg:{}},disp:{},odisp:{},tint:{}},0);
                 const s=W.frame.sprites.find(q=>q.id==='probe');
+                const originZ=asset==='hanging_icicle' && name!=='falling' ? (1-expectedScale)*24/8 : 0;
                 if(!s || s.clip!==c || s.row!==(1+k)%8 || s.frame!==c.durations.length-1 ||
-                 s.pos.some((v,i)=>Math.abs(v-R.project(W.frame.camera,1,1,0)[i])>0.00001))throw Error(JSON.stringify({asset,name,k,frame:s?.frame,row:s?.row,pos:s?.pos,expected:c.durations.length-1}));
+                 s.pos.some((v,i)=>Math.abs(v-R.project(W.frame.camera,1,1,originZ)[i])>0.00001))throw Error(JSON.stringify({asset,name,k,frame:s?.frame,row:s?.row,pos:s?.pos,expected:c.durations.length-1}));
                 const expectedBox=[];
                 for(let axis=0;axis<2;axis++){
                   const edge=Math.round(s.pos[axis]-c.anchor[axis]*expectedScale);
@@ -44,11 +53,11 @@ def main():
                   expectedBox[axis+2]=Math.round(s.pos[axis]+(c.cell[axis]-c.anchor[axis])*expectedScale)-edge;
                 }
                 if(String(s.box)!==String(expectedBox))throw Error('画像の表示倍率 '+asset+'/'+name);
-                if(actor){
-                  let preview;
-                  W.drawUnit({save(){},restore(){},drawImage(...args){preview=args.slice(-4);}},st,e,e,0);
-                  if(String(preview)!==String(expectedBox))throw Error('予告の表示倍率 '+asset+'/'+name);
-                }
+                let preview;
+                const capture={save(){},restore(){},drawImage(...args){preview=args.slice(-4);}};
+                if(actor)W.drawUnit(capture,st,e,e,0);
+                else W.drawObj(capture,st,e,0,e);
+                if(String(preview)!==String(expectedBox))throw Error('予告の表示倍率 '+asset+'/'+name);
                 sampled++;
               }
               out[asset].push(name);

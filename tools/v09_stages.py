@@ -111,13 +111,50 @@ def main():
           }
           return result;
         }""")
+        # 実ミッションの配置にテスト用の敵／術者を置き、足場へ変わるイベントを再生する。
+        platforms=p.evaluate("""async()=>{
+          const {G,S}=G21, results=[];
+          for(const mid of ['m10','m14']){
+            let hero,intent,id;
+            G21.mission(mid,['gard','tobi'],st=>{
+              if(mid==='m10'){
+                const def={...D21.map(mid),waves:[],enemies:[{k:'icegolem',x:7,y:11,wake:99}]};
+                const fresh=S.create(def,{party:['riko','gard','tobi']});
+                S.startCombat(fresh,1,[]);
+                Object.assign(st,fresh);Object.assign(S.unitById(st,'riko'),{x:6,y:4});
+                hero='gard';id='sbC';intent={k:'push',ref:{o:id},dir:1};
+              }else{
+                const o=st.objs.find(o=>o.k==='icepillar');
+                hero='tobi';id=o.id;intent={k:'blast',x:o.x,y:o.y};
+                for(const [dx,dy] of S.DIRS){
+                  const x=o.x+dx,y=o.y+dy,s=S.surface(st,x,y);
+                  if(s.stand && !S.unitAt(st,x,y)){Object.assign(S.unitById(st,hero),{x,y,z:s.z});break;}
+                }
+              }
+            });
+            G21.hold(true);await GWRender.assets.ready();G21.step(1,.016);
+            const before=R21.frame.sprites.find(s=>s.id===id);
+            const plan=S.plan(G.st,hero,intent);
+            if(!plan.ok || before.e.spriteScale!==.85)throw Error(mid+' 開始配置 '+plan.why);
+            const change=S.preview(G.st,plan).evs.find(e=>mid==='m10'?e.k==='mound':e.k==='iceblock');
+            if(!change || !G21.act(hero,intent).ok)throw Error(mid+' 足場生成');
+            for(let i=0;G.busy && i<1800;i++)G21.step(1,.025);
+            const after=R21.frame.sprites.find(s=>s.id===change.o.id),o=change.o;
+            if(G.busy || !after || after.e.spriteScale!==1 || !after.hits.some(h=>h.type==='floor' && h.z===o.z+1) ||
+               S.surface(G.st,o.x,o.y).top?.id!==o.id)throw Error(mid+' 変化後の足場');
+            results.push([before.e.k,after.e.motion,after.e.spriteScale]);
+          }
+          return results;
+        }""")
         # 同じ空棚の取付点へ、実際の収集品描画が取得順に呼ばれることを確認。
         p.evaluate("G21.hold(false);G21.guild()");p.evaluate('GWRender.assets.ready()')
         slots=p.evaluate("""()=>{
           const W=R21,ids=Object.keys(D21.TROPHY),draw=W.drawTrophy,rows=[];
           const visible=[],positions=[];
           W.drawTrophy=function(c,id,...args){
-            visible.push(id);const m=c.getTransform();positions.push([m.e,m.f]);return draw.call(this,c,id,...args);
+            visible.push(id);const m=c.getTransform();positions.push([m.e,m.f]);
+            if(Math.abs(m.a-W.zoom*.85*.58)>1e-6)throw Error('収集品の倍率');
+            return draw.call(this,c,id,...args);
           };
           try{
             for(let n=0;n<=17;n++){
@@ -147,8 +184,8 @@ def main():
         box=p.evaluate("""()=>{const s=R21.frame.sprites.find(s=>s.id==='shelf');return s.box.map(v=>2*v)}""")
         x,y,w,h=box
         p.screenshot(path=str(OUT/'shelf-17.png'),clip={'x':max(0,x-5),'y':max(0,y-5),'width':w+10,'height':h+10})
-        (OUT/'stages.json').write_text(json.dumps({'actions':cases,'lastRunes':last_runes,'shelfCounts':slots,'boardNotes':notes},ensure_ascii=False,indent=2),encoding='utf8')
-        print(cases,slots)
+        (OUT/'stages.json').write_text(json.dumps({'actions':cases,'lastRunes':last_runes,'platforms':platforms,'shelfCounts':slots,'boardNotes':notes},ensure_ascii=False,indent=2),encoding='utf8')
+        print(cases,platforms,slots)
         br.close()
 
 if __name__=='__main__':main()

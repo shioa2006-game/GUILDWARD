@@ -310,7 +310,7 @@
       const ent = u || o;
       if (ent) {
         const label = u ? (u.name + (personRole(u.id) ? '（' + personRole(u.id) + '）' : '')) : objLabel(o);
-        const [sx, sy] = a.toScreen(ent.x, ent.y, (ent.z || 1) + (u ? 3.6 : 4.2));
+        const [sx, sy] = a.toScreen(ent.x, ent.y, (ent.z || 1) + (u ? 3.6 : 4.2*a.R.spriteScale(o.k)));
         const w = label.length * 17 + 24;
         a.panel(sx - w / 2, sy - 34, w, 34, 0.9);
         txt(label, sx, sy - 11, 16, '#ffe9a0', 'center');
@@ -319,7 +319,7 @@
     // 依頼板の「！」
     if (C.freshCount(G.prof) > 0 && !H.panel) {
       const o = S.objById(G.vs, 'board');
-      const [sx, sy] = a.toScreen(o.x, o.y, 6.2);
+      const [sx, sy] = a.toScreen(o.x, o.y, o.z+5.2*a.R.spriteScale(o.k));
       txt('！', sx, sy - 14 + Math.sin(G.t * 6) * 5, 34, '#ffe680', 'center');
       txt('新しい依頼 ' + C.freshCount(G.prof), sx + 76, sy + 10, 15, '#ffe680', 'center');
     }

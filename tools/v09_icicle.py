@@ -31,13 +31,15 @@ def main():
                   G21.step(20,.016);
                   const f=R21.frame, o=S.objById(G.st,'icC'), archer=S.unitAt(G.st,o.x,o.y);
                   const ice=f.sprites.find(s=>s.id===o.id), anchor=R21.socket(G.st,o,'mount');
-                  const aim=GWRender.project(f.camera,...anchor), original=GWRender.project(f.camera,o.x,o.y,o.z);
-                  if(Math.abs(original[1]-ice.pos[1]-zoom*32)>1e-6) throw Error('吊り高さ');
+                  const aim=GWRender.project(f.camera,...anchor), height=ice.clip.placement.points_xyz.mount[2]/8;
+                  if(Math.abs(anchor[2]-o.z-height-4)>1e-6) throw Error('吊り高さ');
+                  if(Math.abs(ice.e.z+.85*height-anchor[2])>1e-6) throw Error('取付点');
                   function picks(pt){return GWRender.candidates(f,pt).some(hit=>hit.id===o.id)}
                   if(!picks(aim) || picks([aim[0],aim[1]+32*zoom])) throw Error('新旧の選択領域');
                   if(f.hits.some(h=>h.id==='icC-shelf')) throw Error('棚に選択判定');
                   for(const id of ['icA','icB']){
-                    if(f.sprites.find(s=>s.id===id).e.z!==S.objById(G.st,id).z)throw Error(id);
+                    const other=S.objById(G.st,id);
+                    if(Math.abs(R21.socket(G.st,other,'mount')[2]-other.z-height)>1e-6)throw Error(id);
                   }
                   window.shotPreview=null;
                   return {aim, archer:archer.id, hp:archer.hp};
