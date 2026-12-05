@@ -1226,12 +1226,14 @@
     }
     if (G.scene === 'guild' && window.HUB21) window.HUB21.hover();
   });
+  let pointerType;
+  cv.addEventListener('pointerdown',ev=>{pointerType=ev.pointerType;});
   cv.addEventListener('mousedown', (ev) => {
     A.init();
     G.mouse = toCanvas(ev);
     if (G.scene === 'guild' && HUB21.loading() && ev.button !== 0) return;
     if (ev.button === 2 || ev.button === 1) { G.drag = { x: G.mouse[0], y: G.mouse[1], ox: G.camOff[0], oy: G.camOff[1], moved: false, btn: ev.button }; return; }
-    click(G.mouse[0], G.mouse[1], ev.sourceCapabilities?.firesTouchEvents);
+    click(G.mouse[0], G.mouse[1], pointerType==='touch' || ev.sourceCapabilities?.firesTouchEvents);
   });
   cv.addEventListener('mouseup', (ev) => {
     if (G.drag && (ev.button === 2 || ev.button === 1)) {
@@ -1583,8 +1585,8 @@
     }
     for (const o of st.objs) {
       if (o.k !== 'fall' || o.gone) continue;
-      const [x0, y0] = R.proj(st, o.x, o.y, st.h[S.idx(st, o.x, o.y)]);
-      const [x1, y1] = R.proj(st, o.bx, o.by, o.bz);
+      const [x0, y0] = GWRender.project(R.frame.camera, o.x, o.y, st.h[S.idx(st, o.x, o.y)]);
+      const [x1, y1] = GWRender.project(R.frame.camera, o.bx, o.by, o.bz);
       const mxx = (x0 + x1) / 2;
       if (Math.abs(lxp - mxx) < 12 && lyp > Math.min(y0, y1) - 4 && lyp < y1 + 6 && !hv.unit) { hv.obj = o; }
     }
@@ -1654,8 +1656,8 @@
     }
     for (const o of st.objs) {
       if (o.k !== 'fall' || o.gone) continue;
-      const [x0, y0] = R.proj(st, o.x, o.y, st.h[S.idx(st, o.x, o.y)]);
-      const [x1, y1] = R.proj(st, o.bx, o.by, o.bz);
+      const [x0, y0] = GWRender.project(R.frame.camera, o.x, o.y, st.h[S.idx(st, o.x, o.y)]);
+      const [x1, y1] = GWRender.project(R.frame.camera, o.bx, o.by, o.bz);
       if (Math.abs(lxp - (x0 + x1) / 2) < 12 && lyp > Math.min(y0, y1) - 4 && lyp < y1 + 6) add({ cell, unit: null, obj: o });
     }
     if (cell) {
@@ -1699,14 +1701,13 @@
     const sig = cands.map(hvKey).join('|');
     if (dock?.cycled && dock.sig === sig && Math.hypot(mx-dock.ax,my-dock.ay)<10) ov=dock;
     if (!ov || ov.sig !== sig) {
-      const keep=ov?.cycled && ov.cands?.[ov.idx] ? cands.findIndex(h=>hvKey(h)===hvKey(ov.cands[ov.idx])):-1;
+      const keep=ov?.cycled && Math.hypot(mx-ov.ax,my-ov.ay)<10 && ov.cands?.[ov.idx] ? cands.findIndex(h=>hvKey(h)===hvKey(ov.cands[ov.idx])):-1;
       // 候補の並びが変わった：いつもの相手に戻る（札も一度消える）
       ov = G.ovl = { sig, idx: Math.max(0,keep), n: cands.length, ax: mx, ay: my, still: G.t, shown: false, cycled: keep>=0, rect: null };
     }
     G.ovl = ov;
     ov.n = cands.length;
     ov.cands = cands;
-    ov.camX = R.cam.x; ov.camY = R.cam.y; ov.tx=R.frame?.camera.tx;ov.ty=R.frame?.camera.ty;
     ov.names = cands.map(candName);
     ov.ax = mx; ov.ay = my;
     if (ov.idx >= cands.length) ov.idx = 0;
@@ -1776,8 +1777,8 @@
     return b.map((n,i)=>n-a[i]);
   }
   function quadDir(st, ent, lxp, lyp) {
-    const [sx, sy] = R.proj(st, ent.x, ent.y, ent.z || 0);
-    const mid = (ent.k === 'pillar' ? 14 : (ent.k === 'turtle' ? 10 : 6))*R.zoom; // 背の高い物は、中ほどを中心に
+    const [sx, sy] = GWRender.project(R.frame.camera, ent.x, ent.y, ent.z || 0);
+    const mid = (ent.k === 'pillar' ? 14 : (ent.k === 'turtle' ? 10 : 6))*R.frame.camera.zoom; // 背の高い物は、中ほどを中心に
     const dx = lxp - sx, dy = lyp - (sy - mid);
     return GWRender.directions(R.frame.camera,[ent.x,ent.y,ent.z||0],[dx,dy],S.DIRS).map(choice=>choice.dir);
   }
@@ -2064,15 +2065,15 @@
     if (G.scene === 'story' && G.story) G.story.t += dt;
     if (G.banner) { G.banner.t += dt; if (G.banner.t > G.banner.life) G.banner = G.bannerQ && G.bannerQ.length ? G.bannerQ.shift() : null; }
     else if (G.bannerQ && G.bannerQ.length) G.banner = G.bannerQ.shift();
-    if (G.bubbles.length && !G.narr.length && !(G.banner && !G.banner.small && G.banner.t < G.banner.life - 0.3)) {
+    if (G.bubbles.length && !G.narr.length && !(G.banner && !G.banner.small)) {
       G.bubbles[0].t += dt;
       if (G.bubbles[0].t >= G.bubbles[0].life) G.bubbles.shift();
     }
-    if (G.narr.length && !(G.banner && !G.banner.small && G.banner.t < G.banner.life - 0.3)) { G.narr[0].t += dt; if (G.narr[0].t >= G.narr[0].life) G.narr.shift(); }
+    if (G.narr.length && !(G.banner && !G.banner.small)) { G.narr[0].t += dt; if (G.narr[0].t >= G.narr[0].life) G.narr.shift(); }
     if (G.flashOn && G.narr.length && G.narr[0].text === G.flashOn.text) { G.flash = { k: G.flashOn.k, t: 0 }; G.flashOn = null; }
     if (G.flash) G.flash.t += dt;
     // 会話のあとに出すもの（出会いの知らせなど。v0.3.2）：吹き出し・語り・大きな見出しが終わってから、一つずつ
-    if (G.talkQ && G.talkQ.length && !G.bubbles.length && !G.narr.length && !(G.banner && !G.banner.small && G.banner.t < G.banner.life - 0.3)) G.talkQ.shift()();
+    if (G.talkQ && G.talkQ.length && !G.bubbles.length && !G.narr.length && !(G.banner && !G.banner.small)) G.talkQ.shift()();
     if (G.caption) G.caption.t += dt;
     // はじめての案内（札・かさなり。v0.6）：字幕の欄があいてから、一度だけ
     if (G.pendingTips && G.pendingTips.length && G.scene === 'play' && !G.busy && (!G.caption || G.caption.t > 2.5)) G.caption = { who: [], text: G.pendingTips.shift(), t: 0 };
@@ -2253,7 +2254,10 @@
     R.draw(lx, view, G.t);
     if (G.scene==='play') {
       const cam=R.frame.camera;
-      const key=[R.revision,cam.k,cam.zoom,Math.round(cam.tx*100),Math.round(cam.ty*100),...G.mouse,G.busy,!!G.camLook?.intro,G.menu,G.help,
+      const [px,py]=G.mouse.map(v=>v/2);
+      const underPointer=r=>px>=r.x && px<r.x+r.w && py>=r.y && py<r.y+r.h;
+      const bodies=[...R.unitRects,...R.objRects].filter(underPointer).map(r=>r.id).join('|');
+      const key=[R.revision,cam.k,cam.zoom,cam.tx,cam.ty,bodies,...G.mouse,G.busy,!!G.camLook?.intro,G.menu,G.help,
         !!G.trans,G.keyShift,G.ovl?.idx,G.bubbles[0]?.text].join('/');
       if(hoverKey!==key){computeHover();hoverKey=key;}
       shown={x:G.mouse[0],y:G.mouse[1],hv:G.hv,frame:R.frame};
@@ -2852,9 +2856,9 @@
 
   function drawBubbles(st, wrapW) {
     G.bubbleRect = null; G.narrRect = null;
+    if (G.banner && !G.banner.small) return;
     for (const b of G.bubbles.slice(0, 1)) {
       if (G.narr.length) break;
-      if (G.banner && !G.banner.small && G.banner.t < G.banner.life - 0.3) break;
       const u = S.unitById(st, b.who);
       if (!u) continue;
       const d = G.disp[u.id] || u;
@@ -2980,7 +2984,7 @@
           ctx.fillStyle = colorOf(id); ctx.beginPath(); ctx.arc(x-width/2+6,y-6,4,0,Math.PI*2); ctx.fill();
           txt(text,x+6,y,18,color,'center'); placed.push({x,y,width});
         }
-        for (const it of G.intents) if (it.steal) { const e = S.unitById(G.st, it.id); if (e) { const [sx, sy] = toScreen(it.to[0], it.to[1], S.surface(G.st, it.to[0], it.to[1]).z + 3); txt('米俵 −1', sx, sy, 18, '#ffd070', 'center'); } }
+        for (const it of G.intents) if (it.steal) { const e = S.unitById(G.st, it.id); if (e) { const [sx, sy] = toScreen(it.to[0], it.to[1], S.surface(G.st, it.to[0], it.to[1]).z + 3); txt('盗難予告　米俵 −1', sx, sy, 18, '#ffd070', 'center'); } }
         // 敵の次の手番：逃げていく（すきの「休む・起きあがる」は、すきの札にまとめて出す）
         for (const it of G.intents) {
           const e = S.unitById(G.st, it.id); if (!e || e.ko || e.flipped > 0) continue;
@@ -3055,7 +3059,8 @@
     if (G.help) drawHelp();
   }
   function drawNotifications() {
-    const occupied=[G.bubbleRect,G.narrRect,G.tipRect].filter(Boolean);
+    const speech=[G.bubbleRect,G.narrRect].filter(Boolean);
+    const occupied=[...speech,...(G.tipRect?[G.tipRect]:[])];
     const place=(text,x,y,size,color,alpha)=>{
       ctx.font='bold '+size+'px '+FONT;
       const w=ctx.measureText(text).width+12, h=size+10;
@@ -3067,6 +3072,11 @@
         const slots=[70,610-h,...occupied.flatMap(r=>[r.y-h-2,r.y+r.h+10])];
         const available=slots.filter(v=>v>=70 && v+h<=612 && fits(v));
         if (available.length) t=available.sort((a,b)=>Math.abs(top-a)-Math.abs(top-b))[0];
+        else if (speech.length) {
+          // 予告が画面を埋める場合にも、発見・報酬の文字は会話の外に残す。
+          const r=speech[0];
+          t=r.y+r.h+h+10<=612 ? r.y+r.h+10 : Math.max(4,r.y-h-4);
+        }
       }
       ctx.globalAlpha=alpha;
       txt(text,left+w/2,t+size,size,color,'center');
@@ -3094,6 +3104,9 @@
     const slide = Math.max(0, 1 - n.t * 6) * 40;
     ctx.globalAlpha = Math.max(0, a);
     const w = Math.max(n.text.length * 18, n.sub.length * 13) + 34, x = 1266 - w + slide, y = 118;
+    if ([G.bubbleRect,G.narrRect].some(r=>r && x<r.x+r.w && x+w>r.x && y<r.y+r.h && y+56>r.y)) {
+      n.t=Math.min(n.t,.01); ctx.globalAlpha=1; return;
+    }
     panel(x, y, w, 56, 0.92, '#e8c860');
     txt(n.text, x + 16, y + 26, 18, '#ffe08a', 'left');
     txt(n.sub, x + 16, y + 46, 13, '#d8d0f0', 'left', 'normal');
@@ -3448,7 +3461,7 @@
       txt('記録中　' + evaluationLabel(sv.prof.evaluation), 188, 539, 17, '#cec7da');
       if (G.confirmNew) txt('もう一度押すと、評価用の記録を上の条件で作り直し、ギルドへ戻ります。', 188, 591, 17, '#ffe09a');
     }
-    txt('v0.9', 1095, 637, 15, '#a8a0bc', 'right');
+    txt('v0.9.1', 1095, 637, 15, '#a8a0bc', 'right');
   }
   function drawTitle() {
     if (evaluating) return drawEvaluation();
@@ -3500,7 +3513,7 @@
     y += sv && sv.revDropped && !(G.confirmNew && G.t - G.confirmNew < 4) ? 148 : 96;
     button('sound', '音：' + (G.opt.on ? 'あり' : 'なし'), bx, y, 180, 44, toggleSound);
     txt('マウスで遊ぶ。キーボードも使える（遊んでいる間に ？ で操作の一覧）', 114, 690, 15, '#a8a0c8', 'left', 'normal');
-    txt('GUILDWARD　v0.9', 1260, 700, 14, '#8a84a8', 'right', 'normal');
+    txt('GUILDWARD　v0.9.1', 1260, 700, 14, '#8a84a8', 'right', 'normal');
   }
   let titleDirty = false;
   function resumeSave(sv) {

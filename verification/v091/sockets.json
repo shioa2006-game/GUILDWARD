@@ -1,0 +1,86 @@
+[
+  {
+    "mid": "m1",
+    "id": "o2",
+    "kind": "anchor",
+    "verb": "rope",
+    "socket": "hook",
+    "clip": "freestanding",
+    "point": [
+      3,
+      3.2125,
+      5.275
+    ],
+    "maxPixelErrorAt200": 0
+  },
+  {
+    "mid": "m11",
+    "id": "an",
+    "kind": "anchor",
+    "verb": "rope",
+    "socket": "hook",
+    "clip": "idle",
+    "point": [
+      13,
+      4.7125,
+      4.528124999999999
+    ],
+    "maxPixelErrorAt200": 0
+  },
+  {
+    "mid": "m2",
+    "id": "o4",
+    "kind": "target",
+    "verb": "shoot",
+    "socket": "center",
+    "clip": "idle",
+    "point": [
+      4,
+      4.242857142857143,
+      6.221875
+    ],
+    "maxPixelErrorAt200": 0
+  },
+  {
+    "mid": "m7",
+    "id": "lv",
+    "kind": "lever",
+    "verb": "pull",
+    "socket": "handle",
+    "clip": "idle",
+    "point": [
+      11.271641785714285,
+      2,
+      5.81145625
+    ],
+    "maxPixelErrorAt200": 0
+  },
+  {
+    "mid": "m11",
+    "id": "cr",
+    "kind": "crystal",
+    "verb": "freeze",
+    "socket": "focus",
+    "clip": "idle",
+    "point": [
+      0,
+      7,
+      4.16875
+    ],
+    "maxPixelErrorAt200": 0
+  },
+  {
+    "mid": "m8",
+    "id": "chA",
+    "kind": "chime",
+    "verb": "waft",
+    "socket": "ring_fx",
+    "clip": "idle",
+    "point": [
+      0,
+      7.075892857142857,
+      4.80625
+    ],
+    "maxPixelErrorAt200": 0
+  }
+]

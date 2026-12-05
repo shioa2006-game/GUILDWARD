@@ -1,0 +1,1038 @@
+[
+  {
+    "id": "m1",
+    "views": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      0
+    ],
+    "assets": {
+      "scene": "m1",
+      "requested": 28,
+      "decoded": 28,
+      "portraits": 3,
+      "rgba": 7469248,
+      "decodeMaxMs": 125.70000004768372,
+      "errors": []
+    },
+    "rings": [
+      [
+        "o2",
+        "freestanding",
+        0,
+        3,
+        3
+      ]
+    ],
+    "characters": [
+      [
+        "riko",
+        "riko",
+        "rico"
+      ],
+      [
+        "gard",
+        "gard",
+        "gard"
+      ],
+      [
+        "sena",
+        "sena",
+        "sena"
+      ],
+      [
+        "e1",
+        "goblin",
+        "goblin"
+      ],
+      [
+        "e2",
+        "goblin",
+        "goblin"
+      ],
+      [
+        "e3",
+        "goblin",
+        "goblin"
+      ]
+    ],
+    "omitted": [],
+    "procedural": []
+  },
+  {
+    "id": "m2",
+    "views": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      0
+    ],
+    "assets": {
+      "scene": "m2",
+      "requested": 39,
+      "decoded": 39,
+      "portraits": 3,
+      "rgba": 9877888,
+      "decodeMaxMs": 125.70000004768372,
+      "errors": []
+    },
+    "rings": [
+      [
+        "o2",
+        "freestanding",
+        0,
+        6,
+        5
+      ],
+      [
+        "anFar",
+        "freestanding",
+        0,
+        12,
+        4
+      ]
+    ],
+    "characters": [
+      [
+        "riko",
+        "riko",
+        "rico"
+      ],
+      [
+        "gard",
+        "gard",
+        "gard"
+      ],
+      [
+        "sena",
+        "sena",
+        "sena"
+      ],
+      [
+        "e1",
+        "archer",
+        "archer"
+      ],
+      [
+        "e2",
+        "archer",
+        "archer"
+      ],
+      [
+        "e3",
+        "goblin",
+        "goblin"
+      ],
+      [
+        "e4",
+        "goblin",
+        "goblin"
+      ],
+      [
+        "e5",
+        "goblin",
+        "goblin"
+      ]
+    ],
+    "omitted": [],
+    "procedural": [
+      "torch"
+    ]
+  },
+  {
+    "id": "m3",
+    "views": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      0
+    ],
+    "assets": {
+      "scene": "m3",
+      "requested": 45,
+      "decoded": 45,
+      "portraits": 3,
+      "rgba": 12950592,
+      "decodeMaxMs": 125.70000004768372,
+      "errors": []
+    },
+    "rings": [
+      [
+        "o2",
+        "freestanding",
+        0,
+        3,
+        2
+      ]
+    ],
+    "characters": [
+      [
+        "riko",
+        "riko",
+        "rico"
+      ],
+      [
+        "gard",
+        "gard",
+        "gard"
+      ],
+      [
+        "sena",
+        "sena",
+        "sena"
+      ],
+      [
+        "tb",
+        "tobi",
+        "tobi"
+      ],
+      [
+        "m1",
+        "miner",
+        "miner"
+      ],
+      [
+        "m2",
+        "miner",
+        "dan"
+      ],
+      [
+        "e1",
+        "bat",
+        "bat"
+      ],
+      [
+        "e2",
+        "bat",
+        "bat"
+      ],
+      [
+        "e3",
+        "bat",
+        "bat"
+      ],
+      [
+        "e4",
+        "golem",
+        "golem"
+      ]
+    ],
+    "omitted": [],
+    "procedural": [
+      "fall",
+      "torch"
+    ]
+  },
+  {
+    "id": "m4",
+    "views": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      0
+    ],
+    "assets": {
+      "scene": "m4",
+      "requested": 46,
+      "decoded": 46,
+      "portraits": 3,
+      "rgba": 10905408,
+      "decodeMaxMs": 125.70000004768372,
+      "errors": []
+    },
+    "rings": [],
+    "characters": [
+      [
+        "riko",
+        "riko",
+        "rico"
+      ],
+      [
+        "gard",
+        "gard",
+        "gard"
+      ],
+      [
+        "sena",
+        "sena",
+        "sena"
+      ],
+      [
+        "e1",
+        "golem",
+        "golem"
+      ],
+      [
+        "e2",
+        "golem",
+        "golem"
+      ],
+      [
+        "e3",
+        "archer",
+        "archer"
+      ],
+      [
+        "e4",
+        "archer",
+        "archer"
+      ]
+    ],
+    "omitted": [],
+    "procedural": [
+      "plate",
+      "torch"
+    ]
+  },
+  {
+    "id": "m5",
+    "views": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      0
+    ],
+    "assets": {
+      "scene": "m5",
+      "requested": 37,
+      "decoded": 37,
+      "portraits": 3,
+      "rgba": 10882176,
+      "decodeMaxMs": 125.70000004768372,
+      "errors": []
+    },
+    "rings": [],
+    "characters": [
+      [
+        "riko",
+        "riko",
+        "rico"
+      ],
+      [
+        "gard",
+        "gard",
+        "gard"
+      ],
+      [
+        "sena",
+        "sena",
+        "sena"
+      ],
+      [
+        "e1",
+        "raider",
+        "raider"
+      ],
+      [
+        "e2",
+        "raider",
+        "raider"
+      ],
+      [
+        "e3",
+        "raider",
+        "raider"
+      ],
+      [
+        "e4",
+        "raider",
+        "raider"
+      ]
+    ],
+    "omitted": [],
+    "procedural": []
+  },
+  {
+    "id": "m6",
+    "views": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      0
+    ],
+    "assets": {
+      "scene": "m6",
+      "requested": 37,
+      "decoded": 37,
+      "portraits": 3,
+      "rgba": 22798656,
+      "decodeMaxMs": 125.70000004768372,
+      "errors": []
+    },
+    "rings": [],
+    "characters": [
+      [
+        "riko",
+        "riko",
+        "rico"
+      ],
+      [
+        "gard",
+        "gard",
+        "gard"
+      ],
+      [
+        "sena",
+        "sena",
+        "sena"
+      ],
+      [
+        "e1",
+        "turtle",
+        "turtle"
+      ],
+      [
+        "e2",
+        "goblin",
+        "goblin"
+      ],
+      [
+        "e3",
+        "goblin",
+        "goblin"
+      ]
+    ],
+    "omitted": [],
+    "procedural": [
+      "torch"
+    ]
+  },
+  {
+    "id": "m7",
+    "views": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      0
+    ],
+    "assets": {
+      "scene": "m7",
+      "requested": 42,
+      "decoded": 42,
+      "portraits": 3,
+      "rgba": 9747584,
+      "decodeMaxMs": 125.70000004768372,
+      "errors": []
+    },
+    "rings": [
+      [
+        "an",
+        "freestanding",
+        0,
+        0,
+        3
+      ]
+    ],
+    "characters": [
+      [
+        "riko",
+        "riko",
+        "rico"
+      ],
+      [
+        "gard",
+        "gard",
+        "gard"
+      ],
+      [
+        "sena",
+        "sena",
+        "sena"
+      ],
+      [
+        "e1",
+        "snowgob",
+        "snowgob"
+      ],
+      [
+        "e2",
+        "snowgob",
+        "snowgob"
+      ],
+      [
+        "e3",
+        "snowgob",
+        "snowgob"
+      ],
+      [
+        "e4",
+        "archer",
+        "archer"
+      ],
+      [
+        "e5",
+        "snowgob",
+        "snowgob"
+      ],
+      [
+        "e6",
+        "snowgob",
+        "snowgob"
+      ],
+      [
+        "e7",
+        "archer",
+        "archer"
+      ]
+    ],
+    "omitted": [],
+    "procedural": []
+  },
+  {
+    "id": "m8",
+    "views": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      0
+    ],
+    "assets": {
+      "scene": "m8",
+      "requested": 43,
+      "decoded": 43,
+      "portraits": 3,
+      "rgba": 16138752,
+      "decodeMaxMs": 125.70000004768372,
+      "errors": []
+    },
+    "rings": [
+      [
+        "an",
+        "freestanding",
+        0,
+        3,
+        5
+      ]
+    ],
+    "characters": [
+      [
+        "riko",
+        "riko",
+        "rico"
+      ],
+      [
+        "gard",
+        "gard",
+        "gard"
+      ],
+      [
+        "sena",
+        "sena",
+        "sena"
+      ],
+      [
+        "nagi",
+        "nagi",
+        "nagi"
+      ],
+      [
+        "e1",
+        "wolf",
+        "wolf"
+      ],
+      [
+        "e2",
+        "wolf",
+        "wolf"
+      ],
+      [
+        "e3",
+        "wolf",
+        "wolf"
+      ],
+      [
+        "e4",
+        "snowgob",
+        "snowgob"
+      ],
+      [
+        "e5",
+        "snowgob",
+        "snowgob"
+      ]
+    ],
+    "omitted": [],
+    "procedural": [
+      "plate"
+    ]
+  },
+  {
+    "id": "m9",
+    "views": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      0
+    ],
+    "assets": {
+      "scene": "m9",
+      "requested": 42,
+      "decoded": 42,
+      "portraits": 3,
+      "rgba": 8822400,
+      "decodeMaxMs": 125.70000004768372,
+      "errors": []
+    },
+    "rings": [],
+    "characters": [
+      [
+        "riko",
+        "riko",
+        "rico"
+      ],
+      [
+        "gard",
+        "gard",
+        "gard"
+      ],
+      [
+        "sena",
+        "sena",
+        "sena"
+      ],
+      [
+        "fa",
+        "fisher",
+        "fisher"
+      ],
+      [
+        "fb",
+        "mitsu",
+        "mitsu"
+      ],
+      [
+        "e1",
+        "wisp",
+        "wisp"
+      ],
+      [
+        "e2",
+        "wisp",
+        "wisp"
+      ],
+      [
+        "e3",
+        "wisp",
+        "wisp"
+      ],
+      [
+        "e4",
+        "slime",
+        "slime"
+      ],
+      [
+        "e5",
+        "slime",
+        "slime"
+      ]
+    ],
+    "omitted": [],
+    "procedural": []
+  },
+  {
+    "id": "m10",
+    "views": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      0
+    ],
+    "assets": {
+      "scene": "m10",
+      "requested": 41,
+      "decoded": 41,
+      "portraits": 3,
+      "rgba": 13390784,
+      "decodeMaxMs": 125.70000004768372,
+      "errors": []
+    },
+    "rings": [],
+    "characters": [
+      [
+        "riko",
+        "riko",
+        "rico"
+      ],
+      [
+        "gard",
+        "gard",
+        "gard"
+      ],
+      [
+        "sena",
+        "sena",
+        "sena"
+      ],
+      [
+        "e1",
+        "snowgob",
+        "snowgob"
+      ],
+      [
+        "e2",
+        "snowgob",
+        "snowgob"
+      ],
+      [
+        "e3",
+        "snowgob",
+        "snowgob"
+      ],
+      [
+        "e4",
+        "snowgob",
+        "snowgob"
+      ]
+    ],
+    "omitted": [],
+    "procedural": []
+  },
+  {
+    "id": "m11",
+    "views": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      0
+    ],
+    "assets": {
+      "scene": "m11",
+      "requested": 55,
+      "decoded": 55,
+      "portraits": 3,
+      "rgba": 13584896,
+      "decodeMaxMs": 125.70000004768372,
+      "errors": []
+    },
+    "rings": [
+      [
+        "an",
+        "idle",
+        0,
+        13,
+        4.5
+      ]
+    ],
+    "characters": [
+      [
+        "riko",
+        "riko",
+        "rico"
+      ],
+      [
+        "gard",
+        "gard",
+        "gard"
+      ],
+      [
+        "sena",
+        "sena",
+        "sena"
+      ],
+      [
+        "e1",
+        "icegolem",
+        "icegolem"
+      ],
+      [
+        "e2",
+        "icegolem",
+        "icegolem"
+      ],
+      [
+        "e3",
+        "bat",
+        "bat"
+      ],
+      [
+        "e4",
+        "bat",
+        "bat"
+      ],
+      [
+        "e5",
+        "bat",
+        "bat"
+      ],
+      [
+        "e6",
+        "archer",
+        "archer"
+      ]
+    ],
+    "omitted": [],
+    "procedural": [
+      "plate",
+      "torch"
+    ]
+  },
+  {
+    "id": "m12",
+    "views": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      0
+    ],
+    "assets": {
+      "scene": "m12",
+      "requested": 46,
+      "decoded": 46,
+      "portraits": 3,
+      "rgba": 11678528,
+      "decodeMaxMs": 125.70000004768372,
+      "errors": []
+    },
+    "rings": [],
+    "characters": [
+      [
+        "riko",
+        "riko",
+        "rico"
+      ],
+      [
+        "gard",
+        "gard",
+        "gard"
+      ],
+      [
+        "sena",
+        "sena",
+        "sena"
+      ],
+      [
+        "rou",
+        "rou",
+        "rou"
+      ],
+      [
+        "kinu",
+        "kinu",
+        "kinu"
+      ],
+      [
+        "e1",
+        "wolf",
+        "wolf"
+      ],
+      [
+        "e2",
+        "wolf",
+        "wolf"
+      ]
+    ],
+    "omitted": [],
+    "procedural": [
+      "fall",
+      "den"
+    ]
+  },
+  {
+    "id": "m13",
+    "views": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      0
+    ],
+    "assets": {
+      "scene": "m13",
+      "requested": 35,
+      "decoded": 35,
+      "portraits": 3,
+      "rgba": 11942784,
+      "decodeMaxMs": 125.70000004768372,
+      "errors": []
+    },
+    "rings": [],
+    "characters": [
+      [
+        "riko",
+        "riko",
+        "rico"
+      ],
+      [
+        "gard",
+        "gard",
+        "gard"
+      ],
+      [
+        "sena",
+        "sena",
+        "sena"
+      ],
+      [
+        "e1",
+        "wolf",
+        "wolf"
+      ],
+      [
+        "e2",
+        "wolf",
+        "wolf"
+      ],
+      [
+        "e3",
+        "wolf",
+        "wolf"
+      ],
+      [
+        "e4",
+        "icegolem",
+        "icegolem"
+      ],
+      [
+        "e5",
+        "archer",
+        "archer"
+      ],
+      [
+        "e6",
+        "icegolem",
+        "icegolem"
+      ],
+      [
+        "e7",
+        "icegolem",
+        "icegolem"
+      ],
+      [
+        "e8",
+        "wolf",
+        "wolf"
+      ],
+      [
+        "e9",
+        "wolf",
+        "wolf"
+      ],
+      [
+        "e10",
+        "archer",
+        "archer"
+      ],
+      [
+        "e11",
+        "icegolem",
+        "icegolem"
+      ],
+      [
+        "e12",
+        "archer",
+        "archer"
+      ],
+      [
+        "e13",
+        "wolf",
+        "wolf"
+      ],
+      [
+        "e14",
+        "wolf",
+        "wolf"
+      ]
+    ],
+    "omitted": [],
+    "procedural": []
+  },
+  {
+    "id": "m14",
+    "views": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      0
+    ],
+    "assets": {
+      "scene": "m14",
+      "requested": 58,
+      "decoded": 58,
+      "portraits": 3,
+      "rgba": 24012992,
+      "decodeMaxMs": 125.70000004768372,
+      "errors": []
+    },
+    "rings": [],
+    "characters": [
+      [
+        "riko",
+        "riko",
+        "rico"
+      ],
+      [
+        "gard",
+        "gard",
+        "gard"
+      ],
+      [
+        "sena",
+        "sena",
+        "sena"
+      ],
+      [
+        "e1",
+        "boar",
+        "boar"
+      ]
+    ],
+    "omitted": [],
+    "procedural": []
+  }
+]

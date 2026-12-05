@@ -1,0 +1,357 @@
+{
+ "rings": [
+  [
+   0,
+   "o2",
+   [
+    "物",
+    "床（5,5・5段）"
+   ]
+  ],
+  [
+   0,
+   "anFar",
+   [
+    "物",
+    "床（11,4・3段）"
+   ]
+  ],
+  [
+   1,
+   "o2",
+   [
+    "骨の射手",
+    "物",
+    "床（5,5・5段）"
+   ]
+  ],
+  [
+   1,
+   "anFar",
+   [
+    "物",
+    "床（11,4・3段）"
+   ]
+  ],
+  [
+   2,
+   "o2",
+   [
+    "物",
+    "床（6,7・3段）"
+   ]
+  ],
+  [
+   2,
+   "anFar",
+   [
+    "物",
+    "床（12,5・3段）"
+   ]
+  ],
+  [
+   3,
+   "o2",
+   [
+    "物",
+    "床（7,7・3段）"
+   ]
+  ],
+  [
+   3,
+   "anFar",
+   [
+    "物",
+    "床（12,5・3段）"
+   ]
+  ],
+  [
+   4,
+   "o2",
+   [
+    "物",
+    "床（7,5・5段）"
+   ]
+  ],
+  [
+   4,
+   "anFar",
+   [
+    "物",
+    "床（13,4・3段）"
+   ]
+  ],
+  [
+   5,
+   "o2",
+   [
+    "物",
+    "床（7,5・5段）"
+   ]
+  ],
+  [
+   5,
+   "anFar",
+   [
+    "物",
+    "床（13,4・3段）"
+   ]
+  ],
+  [
+   6,
+   "o2",
+   [
+    "物",
+    "床（6,4・5段）"
+   ]
+  ],
+  [
+   6,
+   "anFar",
+   [
+    "物",
+    "床（12,3・3段）"
+   ]
+  ],
+  [
+   7,
+   "o2",
+   [
+    "物",
+    "床（6,4・5段）"
+   ]
+  ],
+  [
+   7,
+   "anFar",
+   [
+    "物",
+    "床（12,3・3段）"
+   ]
+  ]
+ ],
+ "ringClick": {
+  "k": "rope",
+  "o": "anFar"
+ },
+ "npc": {
+  "why": "漁師ゴヘイ：まだ声をかけていない（となりへ行く）",
+  "target": "fisher",
+  "pushValid": null,
+  "plan": null,
+  "cap": null,
+  "bloom": null
+ },
+ "chest": {
+  "commit": {
+   "k": "move",
+   "x": 2,
+   "y": 4
+  },
+  "found": true,
+  "coins": 60,
+  "preview": {
+   "plan": {
+    "k": "move",
+    "x": 2,
+    "y": 4
+   },
+   "events": [
+    [
+     "walk",
+     "riko"
+    ],
+    [
+     "collect",
+     "chCoin"
+    ],
+    [
+     "found",
+     "fa"
+    ],
+    [
+     "say",
+     null
+    ]
+   ]
+  }
+ },
+ "lamps": [
+  {
+   "intent": {
+    "k": "move",
+    "x": 7,
+    "y": 9
+   },
+   "open": null,
+   "colors": {},
+   "n": 0,
+   "marker": 0
+  },
+  {
+   "intent": {
+    "k": "shoot",
+    "ref": {
+     "o": "tg"
+    }
+   },
+   "open": null,
+   "colors": {
+    "r1": "riko"
+   },
+   "n": 1,
+   "marker": 0
+  },
+  {
+   "intent": {
+    "k": "pull",
+    "ref": {
+     "o": "lv"
+    }
+   },
+   "open": null,
+   "colors": {
+    "r1": "riko",
+    "r2": "riko"
+   },
+   "n": 2,
+   "marker": 0
+  },
+  {
+   "intent": {
+    "k": "freeze",
+    "ref": {
+     "o": "cr"
+    }
+   },
+   "open": null,
+   "colors": {
+    "r1": "riko",
+    "r2": "riko",
+    "r3": "sena"
+   },
+   "n": 3,
+   "marker": 0
+  },
+  {
+   "intent": {
+    "k": "blast",
+    "x": 2,
+    "y": 12
+   },
+   "open": true,
+   "colors": {
+    "r1": "riko",
+    "r2": "riko",
+    "r3": "sena",
+    "r4": "tobi"
+   },
+   "n": 4,
+   "marker": 2
+  },
+  {
+   "intent": {
+    "k": "blast",
+    "x": 10,
+    "y": 12
+   },
+   "open": true,
+   "colors": {
+    "r1": "riko",
+    "r2": "riko",
+    "r3": "sena",
+    "r4": "tobi",
+    "r6": "tobi"
+   },
+   "n": 5,
+   "marker": 2
+  }
+ ],
+ "sixSocketFixture": {
+  "n": 6,
+  "open": true,
+  "colors": [
+   {
+    "flag": "r1",
+    "owner": "riko",
+    "color": "#8fd45e",
+    "x": 326,
+    "y": 144
+   },
+   {
+    "flag": "r2",
+    "owner": "riko",
+    "color": "#8fd45e",
+    "x": 328,
+    "y": 146
+   },
+   {
+    "flag": "r3",
+    "owner": "sena",
+    "color": "#72cdff",
+    "x": 331,
+    "y": 147
+   },
+   {
+    "flag": "r4",
+    "owner": "tobi",
+    "color": "#c792ff",
+    "x": 333,
+    "y": 148
+   },
+   {
+    "flag": "r5",
+    "owner": "nagi",
+    "color": "#f2c14e",
+    "x": 336,
+    "y": 149
+   },
+   {
+    "flag": "r6",
+    "owner": "tobi",
+    "color": "#c792ff",
+    "x": 338,
+    "y": 150
+   }
+  ]
+ },
+ "slatePickup": {
+  "open": true,
+  "marker": 0
+ },
+ "fur": {
+  "prior": {
+   "asset": "boar",
+   "pose": "breathe",
+   "frame": 2,
+   "ms": 22070.400000047608,
+   "anchor": [
+    35,
+    35
+   ],
+   "xyz": [
+    7,
+    3,
+    3
+   ],
+   "flipped": 0
+  },
+  "cur": {
+   "asset": "boarbare",
+   "pose": "breathe",
+   "frame": 2,
+   "ms": 22086.400000047608,
+   "anchor": [
+    35,
+    35
+   ],
+   "xyz": [
+    7,
+    3,
+    3
+   ],
+   "flipped": 0
+  },
+  "furOff": true
+ }
+}

@@ -2,7 +2,7 @@
  {
   "delay": 0,
   "old": {
-   "frame": 39,
+   "frame": 40,
    "revision": 3,
    "camera": {
     "k": 1,
@@ -61,14 +61,14 @@
    }
   },
   "click": {
-   "delta": 20.700000047683716,
-   "time": 1543.2000000476837,
+   "delta": 18.59999990463257,
+   "time": 1792.7000000476837,
    "css": [
     755,
     399
    ],
    "shown": {
-    "frame": 50,
+    "frame": 63,
     "revision": 3,
     "camera": {
      "k": 1,
@@ -123,12 +123,12 @@
    }
   },
   "after": {
-   "frame": 54,
+   "frame": 72,
    "revision": 3,
    "camera": {
     "k": 1,
-    "tx": 271,
-    "ty": 241,
+    "tx": 281,
+    "ty": 231,
     "zoom": 0.75,
     "c": 6.123233995736766e-17,
     "s": -1,
@@ -145,7 +145,7 @@
    "index": null,
    "damage": null,
    "commit": {
-    "frameId": 50,
+    "frameId": 63,
     "stateRevision": 3,
     "camera": {
      "k": 1,
@@ -203,7 +203,7 @@
  {
   "delay": 8,
   "old": {
-   "frame": 93,
+   "frame": 112,
    "revision": 6,
    "camera": {
     "k": 1,
@@ -262,14 +262,14 @@
    }
   },
   "click": {
-   "delta": 25.90000009536743,
-   "time": 2424.2999999523163,
+   "delta": 35.59999990463257,
+   "time": 2842.2000000476837,
    "css": [
     755,
     399
    ],
    "shown": {
-    "frame": 95,
+    "frame": 115,
     "revision": 6,
     "camera": {
      "k": 1,
@@ -324,12 +324,12 @@
    }
   },
   "after": {
-   "frame": 95,
+   "frame": 116,
    "revision": 6,
    "camera": {
     "k": 1,
-    "tx": 252,
-    "ty": 258,
+    "tx": 256,
+    "ty": 255,
     "zoom": 0.75,
     "c": 6.123233995736766e-17,
     "s": -1,
@@ -342,13 +342,11 @@
    ],
    "target": null,
    "preview": null,
-   "candidates": [
-    "床（2,1・6段）"
-   ],
-   "index": 0,
+   "candidates": null,
+   "index": null,
    "damage": null,
    "commit": {
-    "frameId": 95,
+    "frameId": 115,
     "stateRevision": 6,
     "camera": {
      "k": 1,
@@ -406,7 +404,7 @@
  {
   "delay": 16,
   "old": {
-   "frame": 133,
+   "frame": 154,
    "revision": 9,
    "camera": {
     "k": 1,
@@ -465,14 +463,14 @@
    }
   },
   "click": {
-   "delta": 42.89999985694885,
-   "time": 3092.0999999046326,
+   "delta": 40.5,
+   "time": 3545.9000000953674,
    "css": [
     755,
     399
    ],
    "shown": {
-    "frame": 136,
+    "frame": 157,
     "revision": 9,
     "camera": {
      "k": 1,
@@ -527,7 +525,7 @@
    }
   },
   "after": {
-   "frame": 136,
+   "frame": 157,
    "revision": 9,
    "camera": {
     "k": 1,
@@ -551,7 +549,7 @@
    "index": 0,
    "damage": null,
    "commit": {
-    "frameId": 136,
+    "frameId": 157,
     "stateRevision": 9,
     "camera": {
      "k": 1,
@@ -609,7 +607,7 @@
  {
   "delay": 33,
   "old": {
-   "frame": 174,
+   "frame": 196,
    "revision": 12,
    "camera": {
     "k": 1,
@@ -668,14 +666,14 @@
    }
   },
   "click": {
-   "delta": 59.5,
-   "time": 3775.2999999523163,
+   "delta": 52.299999952316284,
+   "time": 4231.700000047684,
    "css": [
     755,
     399
    ],
    "shown": {
-    "frame": 178,
+    "frame": 199,
     "revision": 12,
     "camera": {
      "k": 1,
@@ -730,12 +728,12 @@
    }
   },
   "after": {
-   "frame": 178,
+   "frame": 200,
    "revision": 12,
    "camera": {
     "k": 1,
-    "tx": 252,
-    "ty": 258,
+    "tx": 256,
+    "ty": 255,
     "zoom": 0.75,
     "c": 6.123233995736766e-17,
     "s": -1,
@@ -748,13 +746,11 @@
    ],
    "target": null,
    "preview": null,
-   "candidates": [
-    "床（2,1・6段）"
-   ],
-   "index": 0,
+   "candidates": null,
+   "index": null,
    "damage": null,
    "commit": {
-    "frameId": 178,
+    "frameId": 199,
     "stateRevision": 12,
     "camera": {
      "k": 1,
@@ -812,7 +808,7 @@
  {
   "delay": 100,
   "old": {
-   "frame": 216,
+   "frame": 238,
    "revision": 15,
    "camera": {
     "k": 1,
@@ -871,14 +867,14 @@
    }
   },
   "click": {
-   "delta": 128.70000004768372,
-   "time": 4535.799999952316,
+   "delta": 122.5,
+   "time": 4985,
    "css": [
     755,
     399
    ],
    "shown": {
-    "frame": 224,
+    "frame": 245,
     "revision": 15,
     "camera": {
      "k": 1,
@@ -933,7 +929,7 @@
    }
   },
   "after": {
-   "frame": 225,
+   "frame": 246,
    "revision": 15,
    "camera": {
     "k": 1,
@@ -955,7 +951,7 @@
    "index": null,
    "damage": null,
    "commit": {
-    "frameId": 224,
+    "frameId": 245,
     "stateRevision": 15,
     "camera": {
      "k": 1,
@@ -1013,7 +1009,7 @@
  {
   "delay": "painted",
   "old": {
-   "frame": 262,
+   "frame": 283,
    "revision": 18,
    "camera": {
     "k": 1,
@@ -1072,14 +1068,14 @@
    }
   },
   "click": {
-   "delta": 15.700000047683716,
-   "time": 5164.200000047684,
+   "delta": 14.600000143051147,
+   "time": 5610.900000095367,
    "css": [
     755,
     399
    ],
    "shown": {
-    "frame": 263,
+    "frame": 284,
     "revision": 18,
     "camera": {
      "k": 1,
@@ -1134,12 +1130,12 @@
    }
   },
   "after": {
-   "frame": 264,
+   "frame": 284,
    "revision": 18,
    "camera": {
     "k": 1,
-    "tx": 256,
-    "ty": 255,
+    "tx": 252,
+    "ty": 258,
     "zoom": 0.75,
     "c": 6.123233995736766e-17,
     "s": -1,
@@ -1152,11 +1148,13 @@
    ],
    "target": null,
    "preview": null,
-   "candidates": null,
-   "index": null,
+   "candidates": [
+    "床（2,1・6段）"
+   ],
+   "index": 0,
    "damage": null,
    "commit": {
-    "frameId": 263,
+    "frameId": 284,
     "stateRevision": 18,
     "camera": {
      "k": 1,

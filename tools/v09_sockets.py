@@ -42,7 +42,7 @@ def main():
             await R.assets.ready();G21.step(1,.016);
             const placement=R21.frame.sprites.find(s=>s.id===id),o=S.objById(G.vs,id);
             const point=R.modelPoint([placement.e.x,placement.e.y,placement.e.z],placement.e.heading,
-              placement.clip.placement.points_xyz[socket],1,R.assets.data(placement.e.asset).gain);
+              placement.clip.placement.points_xyz[socket],placement.e.spriteScale,R.assets.data(placement.e.asset).gain);
             if(!G21.act(hero,intent).ok)throw Error(verb);
             let found=false,maxError=0;
             for(let i=0;G.busy && i<1800;i++){

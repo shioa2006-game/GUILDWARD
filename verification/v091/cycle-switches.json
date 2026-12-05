@@ -1,0 +1,80 @@
+[
+ {
+  "key": "f",
+  "selected": {
+   "names": [
+    "雪玉",
+    "ガルド"
+   ],
+   "index": 1,
+   "cycled": true
+  },
+  "pressed": {
+   "time": 7397.700000047684,
+   "delta": 16.700000047683716,
+   "point": [
+    98,
+    170
+   ],
+   "frame": 270,
+   "revision": 147,
+   "camera": {
+    "k": 1,
+    "tx": 252,
+    "ty": 258,
+    "zoom": 0.75,
+    "c": 6.123233995736766e-17,
+    "s": -1,
+    "cx": 7,
+    "cy": 7
+   },
+   "candidates": [
+    "雪玉",
+    "ガルド"
+   ],
+   "index": 1,
+   "preview": null,
+   "damage": null
+  },
+  "actual": null
+ },
+ {
+  "key": "Shift+f",
+  "selected": {
+   "names": [
+    "雪玉",
+    "ガルド"
+   ],
+   "index": 1,
+   "cycled": true
+  },
+  "pressed": {
+   "time": 7448.200000047684,
+   "delta": 2.9000000953674316,
+   "point": [
+    98,
+    170
+   ],
+   "frame": 273,
+   "revision": 150,
+   "camera": {
+    "k": 1,
+    "tx": 252,
+    "ty": 258,
+    "zoom": 0.75,
+    "c": 6.123233995736766e-17,
+    "s": -1,
+    "cx": 7,
+    "cy": 7
+   },
+   "candidates": [
+    "雪玉",
+    "ガルド"
+   ],
+   "index": 1,
+   "preview": null,
+   "damage": null
+  },
+  "actual": null
+ }
+]

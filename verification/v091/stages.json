@@ -1,0 +1,152 @@
+{
+  "actions": [
+    {
+      "beams": 0,
+      "visibleToppleFrames": 5,
+      "surfaces": []
+    },
+    {
+      "beams": 1,
+      "visibleToppleFrames": 16,
+      "surfaces": [
+        1
+      ]
+    },
+    {
+      "beams": 2,
+      "visibleToppleFrames": 23,
+      "surfaces": [
+        1,
+        1
+      ]
+    },
+    {
+      "beams": 3,
+      "visibleToppleFrames": 31,
+      "surfaces": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "shotVariant": 0,
+      "gameProjectile": false,
+      "afterHP": 2
+    },
+    {
+      "shotVariant": 1,
+      "gameProjectile": true,
+      "afterHP": 2
+    },
+    {
+      "shotVariant": 4,
+      "gameProjectile": true,
+      "afterHP": 2
+    },
+    {
+      "shotVariant": 7,
+      "gameProjectile": true,
+      "afterHP": 2
+    }
+  ],
+  "lastRunes": [
+    {
+      "mid": "m11",
+      "poses": [
+        "ruin_gate/idle",
+        "wind_chime/idle",
+        "nagi/attack",
+        "wind_chime/ringing",
+        "nagi/breathe",
+        "wind_chime/rung",
+        "ruin_gate/lifting",
+        "ruin_gate/open"
+      ],
+      "events": [
+        "act",
+        "gust",
+        "chime",
+        "rune",
+        "open",
+        "runesDone",
+        "combat",
+        "caption"
+      ],
+      "furSwitch": false
+    },
+    {
+      "mid": "m14",
+      "poses": [
+        "wind_chime/idle",
+        "nagi/attack",
+        "wind_chime/ringing",
+        "nagi/breathe",
+        "wind_chime/rung"
+      ],
+      "events": [
+        "act",
+        "gust",
+        "chime",
+        "rune",
+        "furOff",
+        "caption"
+      ],
+      "furSwitch": true
+    }
+  ],
+  "platforms": [
+    [
+      "snowball",
+      "mound",
+      1
+    ],
+    [
+      "icepillar",
+      "broken",
+      1
+    ]
+  ],
+  "shelfCounts": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+  ],
+  "boardNotes": [
+    [
+      2,
+      "notes2"
+    ],
+    [
+      3,
+      "idle"
+    ],
+    [
+      4,
+      "notes4"
+    ],
+    [
+      5,
+      "notes5"
+    ],
+    [
+      6,
+      "notes6"
+    ]
+  ]
+}

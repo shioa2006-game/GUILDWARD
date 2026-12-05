@@ -833,6 +833,8 @@
     else if (it.needFirst) txt('先に「' + ((D.SHOP.find(q => q.id === it.needFirst) || {}).name || it.needFirst) + '」を鍛える', DX + DW / 2, by + 36, 18, '#ffb0a0', 'center');
     else {
       button('buy_' + s.id, '銀貨 ' + s.cost + (charm ? ' で買う' : ' で鍛える'), DX + 24, by, DW - 48, 54, () => {
+        // 商品やタブの変更と次の描画が同じフレームに入った場合。
+        if (H.panel!=='shop' || H.shopSel!==s.id || H.shopTab!==(charm?'charm':'tool')) return;
         const r = C.buy(G.prof, s.id);
         if (r.ok) { A.sfx('rank'); H.shopMsg = { text: charm ? 'トンボ「' + s.name + '、仕上がったぜ！ だれに持たせるかは、出発のときに決めな」' : 'トンボ「' + s.name + '、仕上がったぜ！ ' + S.HERO[s.who].name + 'に渡しておく」', t: G.t }; a.save(); }
         else { A.sfx('deny'); H.shopMsg = { text: r.why, t: G.t }; }

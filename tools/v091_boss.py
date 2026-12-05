@@ -42,8 +42,38 @@ def main():
           } finally {ctx.fillText=fill;}
           return rows;
         }""")
-        page.evaluate("R21.zoom=1;G21.step(1,.016)")
+        page.evaluate("""async()=>{
+          const {G}=G21;
+          G21.mission('m14',['tobi','sena'],st=>{st.units.find(e=>e.k==='boar').flipped=1;});
+          await GWRender.assets.ready();
+          G.camLooks=[];G.camLook=null;G.narr=[];G.bubbles=[];G.banner=null;G.mouse=[2,2];
+          const b=G.st.units.find(e=>e.k==='boar');
+          R21.zoom=1;G21.lookAt(b.x,b.y);G21.step(1,.016);
+        }""")
         page.screenshot(path=str(OUT/'boar-hud.jpg'),type='jpeg',quality=70)
+        # 大型画像の奥の候補に、実キーで往復する。
+        bounds=page.locator('#cv').bounding_box()
+        overlaps=[]
+        for k in range(8):
+            points=page.evaluate("""k=>{
+              const b=G21.G.st.units.find(e=>e.k==='boar');R21.k=k;
+              G21.lookAt(b.x,b.y);G21.step(1,.016);
+              const r=R21.unitRects.find(q=>q.id===b.id);
+              return [.5,.2,.8].flatMap(x=>[.25,.5,.1,.75,.9].map(y=>[
+                2*(r.x+r.w*x),2*(r.y+r.h*y)]));
+            }""",k)
+            for x,y in points:
+                page.mouse.move(bounds['x']+x*bounds['width']/1280,bounds['y']+y*bounds['height']/720)
+                page.evaluate('G21.step(1,.016)')
+                names=page.evaluate('G21.G.ovl?.names || []')
+                if '雪喰い大猪' in names and len(names)>1:break
+            assert '雪喰い大猪' in names and len(names)>1,[k,names]
+            def chosen():return page.evaluate('G21.G.ovl.names[G21.G.ovl.idx]')
+            before=chosen();page.keyboard.press('f');page.evaluate('G21.step(1,.016)');after=chosen()
+            page.keyboard.press('Shift+f');page.evaluate('G21.step(1,.016)')
+            assert after!=before and before==chosen(),[k,names,before,after]
+            overlaps.append(dict(k=k,point=[x,y],candidates=names,first=before,next=after))
+        (OUT/'boar-selection.json').write_text(json.dumps(overlaps,ensure_ascii=False,indent=1),encoding='utf8')
         (OUT/'boar-hud.json').write_text(json.dumps(result,ensure_ascii=False,separators=(',',':')),encoding='utf8')
         print(len(result),'件')
         browser.close()

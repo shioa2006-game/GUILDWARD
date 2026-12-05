@@ -1,0 +1,29 @@
+{
+  "intent": {
+    "k": "blast",
+    "x": 8,
+    "y": 3,
+    "set": true
+  },
+  "id": "e1",
+  "before": 30,
+  "after": 27,
+  "actual": 27,
+  "flipped": 1,
+  "bombDraws": 84,
+  "zooms": [
+    0.5,
+    1,
+    2
+  ],
+  "touchMove": {
+    "tile": [
+      11,
+      10
+    ],
+    "css": [
+      199.875,
+      447.55
+    ]
+  }
+}

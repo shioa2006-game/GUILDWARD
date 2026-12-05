@@ -1,0 +1,27 @@
+{
+ "shop": {
+  "before": 600,
+  "staleClick": 600,
+  "afterBow": 480,
+  "fanBought": false
+ },
+ "touch": {
+  "candidates": [
+   "雪玉",
+   "ガルド"
+  ],
+  "alternate": {
+   "k": "select",
+   "id": "gard"
+  },
+  "confirmed": {
+   "k": "push",
+   "ref": {
+    "o": "sbL"
+   },
+   "dir": 3
+  },
+  "undo": true
+ },
+ "browser": "158.0.4370.61"
+}
