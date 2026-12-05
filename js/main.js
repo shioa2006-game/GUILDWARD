@@ -2334,8 +2334,8 @@
         if (!e || e.ko) continue;
         if (it.charge) drawChargeBand(c, st, it.charge, false);
         else if (it.line) drawChargeBand(c, st, it.line, true);
-        else if (it.frozen && e.aim !== undefined && e.aim !== null) { const c2 = chargeNow(e); if (c2) drawChargeBand(c, st, c2, true, '凍っていて休む（ねらいは残る）'); }
-        else if (it.flipped && it.rest && e.aim !== undefined && e.aim !== null) { const c2 = chargeNow(e); if (c2) drawChargeBand(c, st, c2, true, '目を回して休む（ねらいは残る）'); }
+        else if (it.frozen && e.aim !== undefined && e.aim !== null) { const c2 = chargeNow(e); if (c2) drawChargeBand(c, st, c2, true); }
+        else if (it.flipped && it.rest && e.aim !== undefined && e.aim !== null) { const c2 = chargeNow(e); if (c2) drawChargeBand(c, st, c2, true); }
       }
       for (const it of G.intents) {
         const e = S.unitById(G.st, it.id);
@@ -2574,7 +2574,7 @@
     }
   }
   // 大猪の帯（v0.5。05 4.6 の予告）。ch = 突進の結果（path・kind・text）。thin なら「次にねらう列」のうすい帯
-  function drawChargeBand(c, st, ch, thin, note) {
+  function drawChargeBand(c, st, ch, thin) {
     const P = ch.path || [];
     const t = G.t, pulse = 0.55 + 0.25 * Math.sin(t * 5);
     for (let k = 1; k < P.length; k++) {
@@ -2596,12 +2596,17 @@
       const [bx, by] = R.projF(st, L[0], L[1], L[2] + 0.6);
       c.globalAlpha = thin ? 0.5 : 0.9; arrow(c, bx, by, ax, ay, thin ? '#ffb0a0' : '#ff5a40', !thin); c.globalAlpha = 1;
     }
-    // 止まる理由の文（大きく）。うすい帯は「次の手番、この列をねらう」
-    const [tx, ty] = toScreen(L[0], L[1], L[2] + 3.6);
-    const lab = note || (thin ? '次の手番、この列をねらう（' + ch.text + '）' : ch.text);
-    ctx2Queue.push({ x: tx, y: ty, text: lab, thin: !!thin && !note, good: ch.flip, note: !!note });
   }
-  const ctx2Queue = [];
+  function boarNext(e, it) {
+    if (!it) return '';
+    if (it.frozen) return '凍結で休む';
+    if (it.rest) return '目を回して休む';
+    const rise = e.flipped === 1 ? '目を覚まして' : '';
+    const tusk = it.target && !it.charge ? '牙で攻撃し、' : '';
+    if (it.charge) return rise+'赤い列を突進';
+    if (it.aimNext != null) return rise+tusk+'薄い列に狙いを定める';
+    return rise+(tusk ? '牙で攻撃' : '相手に近づく');
+  }
   // いまのねらいのまま突進したら（凍って休む番の予告。写しで試す）
   function chargeNow(e) {
     try { const c = S.clone(G.st); const ce = S.unitById(c, e.id); c.phase = 'enemy'; return S.boarCharge(c, ce, []); } catch (err) { return null; }
@@ -2877,14 +2882,6 @@
   }
 
   function drawUI(st) {
-    // 大猪の帯の文（v0.5）
-    for (const q of ctx2Queue.splice(0)) {
-      ctx.font = 'bold 16px ' + FONT;
-      const w = ctx.measureText(q.text).width + 18;
-      ctx.fillStyle = q.thin || q.note ? 'rgba(30,16,20,0.62)' : 'rgba(60,10,8,0.82)';
-      ctx.fillRect(q.x - w / 2, q.y - 20, w, 26);
-      txt(q.text, q.x, q.y - 1, 16, q.good ? '#ffe680' : q.thin || q.note ? '#ffc8b8' : '#ffffff', 'center');
-    }
     drawPushDirs(st);
     drawRollBadges(st);
     drawChainMarks(st);
@@ -2943,7 +2940,7 @@
         ctx.fillStyle=u.boss?'#ffc26a':'#ef947d';ctx.fillRect(sx-width/2,sy-1,width*u.hp/u.mhp,4);
         if (u.frozen > 0) txt('凍', sx + u.mhp * 3 + 6, sy + 6, 13, '#bfefff', 'left');
         // すき（05 1.1）：いつまでお腹が出ているか（敵の手番に休むか・起きあがるかも、同じ札に）
-        if (u.flipped > 0) {
+        if (u.flipped > 0 && u.k !== 'boar') {
           const lab = u.flipped >= 2 ? 'すき：次の手番の終わりまで' : u.k === 'boar' ? 'すき：この手番の終わりまで（敵の手番で目がもとに戻る）' : 'すき：この手番の終わりまで（敵の手番で起きあがる）';
           ctx.font = 'bold 15px ' + FONT;
           const w = ctx.measureText(lab).width + 16;
@@ -2995,6 +2992,13 @@
     const O = S.objective(G.st);
     const gt = G.sec.goalText ? G.sec.goalText(G.st, O) : r.goal;
     txt('目的：' + gt, 24, 62, 16, O.done ? '#ffe08a' : '#c8c0e0', 'left', 'normal');
+    const boar=st.units.find(u=>u.k==='boar' && u.active && !u.ko);
+    if (boar && !G.busy && !G.loseMenu) {
+      const it=G.intents.find(i=>i.id===boar.id);
+      const state=(boar.furOff?'霜なし':'霜の鎧')+(boar.flipped?'　すきあり':'')+(boar.frozen?'　凍結':'');
+      txt('現在　'+state,24,86,16,'#ffe680');
+      if (it) txt('次の敵手番　'+boarNext(boar,it),24,108,16,'#ffc8b8');
+    }
     const bx = 1280 - 16;
     let x = bx;
     const top = (key, label, w, fn, o) => { x -= w + 8; button(key, label, x, 12, w, 40, fn, o); };
@@ -3172,7 +3176,15 @@
         if (hit) lines.push(['◎ ヒントの光る升に入る！', '#a8ffb0']);
         else if (Object.keys(hv.pv.moves).length) lines.push(['（ヒントの光る升には入らない）', '#c8c0e0']);
       }
-      if (I.k === 'blast' && I.set) lines.push(['いまは何も起きない。この手番を終えたあと、敵がみな動き終えてから爆発する（置けるのは一度に一つ）', '#ffd0a0']);
+      if (I.k === 'blast' && I.set) {
+        lines.push(['次の敵手番の終わりに爆発（置けるのは一つ）', '#ffd0a0']);
+        const boar=st.units.find(u=>u.k==='boar' && u.active && !u.ko);
+        if (boar) {
+          const it=hv.after?.find(i=>i.id===boar.id);
+          if (it) lines.push(['設置後の敵手番：'+boarNext(boar,it), '#ffc8b8']);
+          lines.push(['大猪が突進で踏んだ場合：傷'+(st.up.bigbomb?4:3)+'・目回し', '#ffe680']);
+        }
+      }
       else if (I.k === 'blast') lines.push(['爆心と上下左右の4マス。となりの物・敵は外へ' + (st.up.bigbomb ? S.balance(st).bigDist : S.balance(st).blastDist) + 'マス吹き飛ぶ（仲間には効かない）', '#ffd0a0']);
       if (I.k === 'freeze' && I.floor) lines.push(['水色の升が氷の床になる（歩くのはふつう。物・敵がのっていても凍らない）', '#bfefff']);
       if (hv.pv) {
@@ -3235,7 +3247,10 @@
       const E = S.ENEMY[e.k];
       if (E.armor && e.flipped > 0) lines.unshift(['すき：' + (e.flipped >= 2 ? '次の手番の終わりまで' : 'この手番の終わりまで') + (e.k === 'boar' ? '、毛皮がゆるんでいる（どの攻撃も +1）' : '、お腹が出ている（どの攻撃も +1）'), '#ffe680']);
       // 大猪（v0.5）：ねらい（次の手番に突進）／ねらわれる相手の決まり
-      if (E.charge) lines.unshift([e.aim !== undefined && e.aim !== null ? 'ねらいを定めている：次の手番、赤い帯の列を突進する（ぶつかると目を回す）' : 'ねらう相手は、体力のいちばん低い仲間。その仲間と同じ列か行へ動く', '#ffc8b8']);
+      if (E.charge) {
+        const it=G.intents.find(i=>i.id===e.id);
+        if (it) lines.unshift(['次の敵手番：'+boarNext(e,it)+(it.charge?'（'+it.charge.text+'）':''), '#ffc8b8']);
+      }
       lines.unshift([E.name + '　体力 ' + e.hp + '/' + e.mhp + (E.fly ? '　飛ぶ' : '') + (E.iceBody ? '　凍らない' : '') + (E.heavy ? '　重い' : '') + (E.ranged ? '　弓 ' + E.range : '') + (E.raid ? '　米倉へ一直線' : '') + (E.armor ? (e.k === 'boar' ? (e.furOff ? '　毛皮の霜がはがれた（攻撃が通る）' : '　凍った毛皮（目を回させると攻撃が通る）') : '　甲羅（ひっくり返すと攻撃が通る）') : '') + (E.climb ? '　段を2段のぼる・群れ' : E.snow ? '　雪でも遅くならない' : ''), '#ffb8a0']);
     }
     if (hv.target && hv.target.team === 'e' && G.intents.some(it => it.id === hv.target.id && it.staying)) lines.push(['行き場がない。待っている', '#f2d59d']);
@@ -3320,7 +3335,7 @@
       ['お守り', '「だれと行く？」で一人に一つ持たせる。地図の中や、依頼の報酬で手に入るものもある'],
       // v0.5：画面の新しい予告
       ['白い点線', 'だれかを守りながら進む依頼では、守る人の次の歩み（2升）が白い点線で見える。赤い線と見くらべて、間に立つ'],
-      ['赤い帯', 'まっすぐ突進してくる相手の次の列は、赤い帯で見える（うすい帯は、その次にねらう列）。帯の先に、止まる理由が出る'],
+      ['赤い帯', 'まっすぐ突進してくる相手の次の列は、赤い帯で見える（うすい帯は、その次にねらう列）。大猪を指すと、突進で止まる理由がわかる'],
       // v0.6
       ['F：かさなり', '重なった相手を切りかえる（札を押しても、中ボタンでも同じ。Shift+F で前へ）。切りかえるだけで、行動はしない'],
     ];
