@@ -178,3 +178,18 @@ python -X utf8 tools/v07_save_check.py
 ```
 
 引数を省略すると今回のブラウザ試験一式を実行する。新しい画面・入力・負荷の出力先は `verification/rendering-lab/review-1/`。改善前の画面は `feff876` を1366×768、DPR 1で起動し、初期の「冒険者と地形」を撮影した。
+
+## 追記　大岩の原型比率
+
+比較元は `2369653` とSpriteStack納品版 `aa5ba4294e48360092df8afe242fb8ef4e313beb`。第1便の大岩には旧Z換算（8/14）が入っていた。新描画B・Cの初期表示は、同じ版の `objects/boulder/model.npz` と `object.json` から、原型の幅17・奥行16.5・高さ16を保って撮影した画像を使う。撮影は既存の仰角30°、横方向の縮尺、光源、パレット、底面原点を使い、各回転角でモデルの接地補正を行う。選択用の胴体範囲は原型高の投影から22論理pxとした。
+
+静止8セル・転動96セルのすべてで不透明画素と外周の余白を確認した。静止正面の不透明領域は第1便30×18px、原型30×28px。原型の転動中は全方向・全位相で幅27～30px、高さ27～30px。8方向・12位相・半径8.5を共有し、移動距離から従来と同じコマを引く。追加画像はPNG 2枚計50,959 B。[静止・転動中の実画面比較](verification/rendering-lab/boulder-shape.png)
+
+原型画像の再生成はバイト単位で一致し、静止と転動の0位相は全8方向で底面原点からの画素位置も一致した。Edgeで通常操作から大岩を押し、静止中・転動中に各8視点で造形を切り替えた。盤面、時刻、設置点、方向、位相が一致。狼への命中・撃破、50%で壁の手前（5,4）に停止、200%で谷へ落下、Undoによる復元を確認した。
+
+```powershell
+..\SpriteStack_Character_Lab\.venv\Scripts\python.exe -B tools/rendering-lab/object_art.py ../SpriteStack_Character_Lab boulder
+python -X utf8 tools/rendering-lab/browser_check.py boulder smoke interaction
+node tools/rendering-lab/check.js
+python -X utf8 tools/rendering-lab/assets.py --check
+```

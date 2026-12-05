@@ -1,2 +1,2 @@
-// chest_art.py が原型の object.json と姿勢から生成
+// object_art.py が原型の object.json と姿勢から生成
 window.GWChestOriginal = {"idle":{"cell":[34,32],"anchor":[17,23],"png":"../chest-original/idle.png","static":true,"durations":[1000],"total":1000,"loop":false,"pickHeight":15},"opening":{"cell":[48,43],"anchor":[24,34],"png":"../chest-original/opening.png","static":false,"durations":[70,60,60,60,60,60,60,70],"total":500,"loop":false,"pickHeight":15,"next":"open"},"open":{"cell":[48,43],"anchor":[24,34],"png":"../chest-original/open.png","static":true,"durations":[1000],"total":1000,"loop":false,"pickHeight":15}};

@@ -2,7 +2,7 @@
   'use strict';
   const started=performance.now(), $=id=>document.getElementById(id), S=S21, R=GWRender;
   const board=$('board');
-  const lib=R.library({...GW30,clips:{...GW30.clips,chest_original:GWChestOriginal}});
+  const lib=R.library({...GW30,clips:{...GW30.clips,chest_original:GWChestOriginal,boulder_original:GWBoulderOriginal}});
   const render=R.renderer(board,lib,R.legacy), input=R.planner(S);
   const party=['riko','gard','tobi'], verbs={riko:'shoot',gard:'push',tobi:'blast'};
   const names={move:'移動',shoot:'射る',push:'押す',blast:'発破'};
@@ -156,7 +156,7 @@
     const start=performance.now();
     view=R.sample(st,seq,elapsed,clock,size(),lib);
     frame=render.draw(view,currentCam(now),{scale:size(),selected:hero,legacy:$('mode').value==='A',
-      appearances:$('mode').value==='A'?undefined:{chest:$('chestShape').value},
+      appearances:$('mode').value==='A'?undefined:{chest:$('chestShape').value,boulder:$('boulderShape').value},
       debug:$('debug').checked,revision:rev,reach:verb==='move' && st.mode==='combat' && !busy()?reach:null});
     shown=null;
     if (!busy() && !st.lost) {
@@ -270,11 +270,11 @@
   $('zoomReset').onclick=()=>setZoom(1);$('zoomReset').disabled=true;
   $('home').onclick=()=>{k=0;tx=320;ty=192;travel=orbit=drag=null;shakeAt=-1e9;clearTarget();draw();};
   $('mode').onchange=()=>{
-    $('size').disabled=$('chestShape').disabled=$('mode').value==='A';
+    for (const id of ['size','chestShape','boulderShape']) $(id).disabled=$('mode').value==='A';
     if ($('mode').value!=='B' && k%2) turnTo(k-1);
     else {orbit=null;clearTarget();draw();}
   };
-  $('chestShape').onchange=$('size').onchange=()=>{clearTarget();draw();};
+  for (const id of ['size','chestShape','boulderShape']) $(id).onchange=()=>{clearTarget();draw();};
   $('pause').onclick=()=>{paused=!paused;draw();};
   $('step').onclick=()=>{paused=true;
     let delta=1000/60;

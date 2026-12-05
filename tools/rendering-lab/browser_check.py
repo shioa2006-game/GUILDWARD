@@ -116,6 +116,50 @@ def check(browser, url, suite):
         print("ブラウザ起動・一周・移動・射撃・Undo・Storage OK",url)
         context.close()
         return
+    if suite == "boulder":
+        scene("push");compare();click("pause")
+        first=q("JSON.stringify(st)")
+        assert pg.locator("#boulderShape").input_value()=="boulder_original"
+        delivered=q("GW30.clips.boulder.roll")
+        original=q("GWBoulderOriginal.roll")
+        assert original["durations"]==delivered["durations"]==[70]*12
+        assert original["radius"]==delivered["radius"]==8.5
+        rock="frame.sprites.find(s=>s.id==='rock')"
+        select("mode","A");assert pg.locator("#boulderShape").is_disabled()
+        select("mode","C");assert q(f"{rock}.clip.png")=="../boulder-original/idle.png"
+        select("mode","B")
+        rock_crops=[]
+        def compare_rock(motion):
+            signature=q("[JSON.stringify(st),clock,elapsed,frame.stateRevision]")
+            for k in range(8):
+                pair=[]
+                for shape,folder in (("boulder","boulder"),("boulder_original","../boulder-original")):
+                    select("boulderShape",shape)
+                    motion_name,png,pos,row,f=q(f"((s)=>[s.e.motion,s.clip.png,s.pos,s.row,s.frame])({rock})")
+                    assert (motion_name,png)==(motion,f"{folder}/{motion}.png")
+                    pair.append((pos,row,f))
+                    if k==2:
+                        x,y=map(round,pos)
+                        rock_crops.append(pixels().crop((x-25,y-32,x+25,y+10)))
+                assert pair[0]==pair[1] and q("[JSON.stringify(st),clock,elapsed,frame.stateRevision]")==signature
+                click("right")
+        compare_rock("idle")
+        act("rock")
+        path=q("seq.tracks.find(t=>t.type==='path' && t.id==='rock' && t.roll)")
+        step_to(path["start"]+195)
+        assert q(f"{rock}.frame")!=0
+        compare_rock("roll")
+        skip();assert q("st.units.find(u=>u.id==='e1').hp")==0
+        click("undo");assert q("JSON.stringify(st)")==first
+        for variant,pct in [(4,50),(5,200)]:
+            scene("push",variant);set_zoom(pct);act("rock");skip()
+            if variant==4: assert q(f"[{rock}.e.x,{rock}.e.y,{rock}.clip.png]")==[5,4,"../boulder-original/idle.png"]
+            else: assert q("st.objs.find(o=>o.id==='rock').gone")
+        w,h=rock_crops[0].size
+        sheet=Image.new("RGB",(2*w+2,2*h+2),"#202a32")
+        for i,crop in enumerate(rock_crops):
+            sheet.paste(crop,(i%2*(w+2),i//2*(h+2)))
+        sheet.resize((sheet.width*3,sheet.height*3),Image.Resampling.NEAREST).save(OUT/"boulder-shape.png")
     if suite == "chest":
         scene("chest"); compare(); click("pause")
         chest = "frame.sprites.find(s=>s.id==='ch')"

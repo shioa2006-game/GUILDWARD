@@ -1,0 +1,2 @@
+// object_art.py が原型の object.json と姿勢から生成
+window.GWBoulderOriginal = {"idle":{"cell":[32,32],"anchor":[16,27],"png":"../boulder-original/idle.png","static":true,"durations":[1000],"total":1000,"loop":false,"pickHeight":22},"roll":{"cell":[32,33],"anchor":[16,28],"png":"../boulder-original/roll.png","static":false,"durations":[70,70,70,70,70,70,70,70,70,70,70,70],"total":840,"loop":true,"pickHeight":22,"radius":8.5}};
