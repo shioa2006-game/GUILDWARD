@@ -1,132 +1,208 @@
-# 第一章・第二章のアセット対応表
+# 第一章・第二章の正式素材台帳
 
-調査当時のゲームSHAは旧リポジトリのもの。独立後の同一ツリーは [旧新コミット対応表](../migration/commit-map.tsv) で参照できます。
+**対象は14依頼の配置・増援・動的生成物と、進行で変わるギルド広間。** 2026-12-05にGUILDWARD `a8ee1d7` のD21.MAPS/HUB/PEOPLE/TROPHY、S21のHERO/ENEMY・surface・動的生成、hub.jsの進行処理を、SpriteStack `aa5ba42` のcatalog・原型・モーション・実画像に照合した。開始時は両ツリーともクリーンで、各mainの先端はGitHubと一致した。各シートの条件は[正式発注書](SPRITESTACK_FULL_EXPORT_REQUEST.md)、集計の正本は[機械明細](SPRITESTACK_FULL_EXPORT_ORDER.json)。
 
-調査時点はゲーム `33a95bfbedd7ec8883791dbf10622bade3dbfd2b`、SpriteStack `61a7f40fd3bdbf47cf5d1c1ff6537ad24bc1a983`。ゲームの `D21.MAPS.m1…m14/HUB/PEOPLE` の実配置、`S21.HERO/ENEMY/surface`、動的に生じる物体、`drawObj/drawDeco/drawTrophy` を、台帳とディスク上のPNG・JSONに照合した。今回の数え方ではGUILDWARD所属または候補は60 ID、基本176シートと猪の11差分。一般作例や研究だけの画像は素材IDを水増ししない。[配置](../js/data.js) ／ [動的状態](../js/sim.js) ／ [固定版台帳](https://github.com/shioa2006-game/SpriteStack_Character_Lab/blob/61a7f40fd3bdbf47cf5d1c1ff6537ad24bc1a983/docs/catalog.js)
+研究時のゲームSHAは `33a95bfbedd7ec8883791dbf10622bade3dbfd2b`、独立版の対応は `f98a63dde4ae9669e8757455c0ad049c77f05b69`、制作側は `61a7f40fd3bdbf47cf5d1c1ff6537ad24bc1a983`。その時点の判断と仕様は[旧台帳](https://github.com/shioa2006-game/GUILDWARD/blob/a8ee1d7a8ebaa4669df0f4e13484cc65d4cdb0a4/design/ASSET_INVENTORY.md)・[旧新対応表](../migration/commit-map.tsv)に保存されている。
 
-**表の読み方**　「既存」は列挙した標準ビューの実ファイルあり。「一部」は不足する状態・接続点等あり。「未制作」は今回の台帳・公開先・object原型に対応専用品なし。「未確認」は候補の転用可否を実機で判定するもの。いずれもv0.9採用済みを意味しない。「再投影」は元モデル・動作を使い `gw30` で専用出力、「アトラス照合」は研究用の30°出力を先に照合し、一致なら再パック、外れた状態だけ再生成。「制作」は後工程の候補。依頼が同じでもインスタンスIDと描画種別 `k` を別に保持し、名前や登場順に依存しない。
+## 出力単位と数量
 
-## 冒険者
+| 便 | 出力ID | 静止・状態 | モーション | PNG＋JSONの組 |
+|---|---:|---:|---:|---:|
+| 1 冒険者 | 5 | 5 | 15 | 20 |
+| 2 通常敵 | 10 | 10 | 30 | 40 |
+| 3 物体・仕掛け | 19 | 38 | 10 | 48 |
+| 4 NPC・護衛 | 16 | 16 | 21 | 37 |
+| 5 ボス | 3 | 4 | 26 | 30 |
+| 6 建物・屋外 | 10 | 13 | 2 | 15 |
+| 7 広間 | 9 | 13 | 0 | 13 |
+| **計** | **72** | **99** | **104** | **203** |
 
-全員の基本4種は `idle/breathe/walk/attack`。戦闘不能・被弾等の共通状態は後表。広間、編成・会話・店・加入の画像は同じIDの静止切出しを別枠に配置する。
+公開台帳のGUILDWARD所属／候補は60 ID・標準176シート、猪の霜なし11差分を合わせて187組。今回の既存原型はこの60種、猪の別外観を独立した納品IDにするため61出力ID。新規11種を加えて72。既存187組から `display_shelf/idle`、`guild_hearth/lit`、`otane/breathe` の3組を除いた184組に、新規原型分13組、既存原型に足す6組（輪1・門4・橋1）を加えると203組となる。既存の座標・状態を拡張するだけのものは二重計上しない。17収集品はゲーム側の小絵。
 
-| ゲーム内ID（別の登場ID） | SpriteStack ID | 必要動作・状態 | 公開状況・不足 | 再生成・注意 |
-|---|---|---|---|---|
-| `riko` | `rico` | 待機・歩行・射撃・縄/引き鉤 | 基本4既存。縄専用は一部不足 | 再投影。左手に弓、右手は弦。縄の線・フック先を矢と区別 |
-| `gard`（`p_gard`） | `gard` | 待機・歩行・押す・柱を倒す | 基本4既存。槌の重打撃、押し専用クリップなし | 再投影。左盾/右槌。実証では押しの接触に既存打撃を当て、押す表現の採否を記録 |
-| `sena`（`p_sena/p_sena2`） | `sena` | 待機・歩行・氷術、床/滝/敵を凍結 | 基本4既存。`ice_release` | 再投影。杖先の発光、ゲーム側の凍結範囲・到達先を別表示 |
-| `tobi`（m3 `tb`、`p_tobi`） | `tobi` | 待機・歩行・投擲、負傷中の発破、設置 | 基本4既存。専用負傷・設置姿勢は一部不足 | 再投影。`bomb_release` と持ち直す次弾を分離。置いた玉は世界物体 |
-| `nagi`（出会い前・`p_nagi`） | `nagi` | 待機・歩行・あおぐ、味方/敵/物・風鳴り石 | 基本4既存。専用扇動作 | 再投影。扇は本人の左、風の到達距離はsimの値 |
+| 作業分類 | 組数 | 境界 |
+|---|---:|---|
+| A 再利用 | 53 | 狼・木箱・柱の第1便9組＋ゲームカメラの研究アトラス44組。詰め直し時も元のRGBAと原点を照合。 |
+| B 立体から再出力 | 123 | 等身・投影・別外観・原型比率を合わせる既存の姿勢。大岩2組・宝箱3組を含む。 |
+| C 拡張 | 14 | 5体の既存近接attackに実打点を追加、輪の自立型1、門6、橋の下降1、棚の展示座標1。 |
+| D 新規 | 13 | 新規11種。ひび岩・がれきは高さ別に2組ずつ。 |
+| E ゲーム描画 ／ F 対象外 | 0 | 依頼固有の長さ・色・取得数・HUDなどは下表。既存の類似画像や未使用状態を発注数に加えない。 |
 
-## NPCと護衛
+## ゲームID・配置と発注分類
 
-「待」は静止 `idle` と待機 `breathe`、「歩」は `walk`。広間で止まる人に歩行を一律要求しない。会話のキー、マップ内の実体、外見の解決は別。原則は全行再投影、顔枠は一貫した角度・上半身領域で確認する。
+各行は納品で一意なID。表内のA/B/C/Dはシート名に掛かる。ゲーム上は安定IDを保存し、外観は `(map,instance)` の例外、`k/sub`、状態の順で解決する。増援・潜伏の敵も数に含めた。
 
-| ゲーム内の実体／k | SpriteStack ID | 必要動作・状態 | 公開状況 | 再生成・固有注意 |
-|---|---|---|---|---|
-| `mimoza` | `mimoza` | 待・受付・会話 | 既存 | 再投影。受付の後ろでも頭と選択を残す |
-| `dora` | `dora` | 待・報告 | 既存 | 再投影。机の奥・依頼帳 |
-| `tonbo` | `tonbo` | 待・店 | 既存 | 再投影。金床と手の槌を区別 |
-| `hans` | `hans` | 待・会話 | 既存 | 再投影。帽子を顔枠に収める |
-| `kid` | `kid` | 待・会話 | 既存 | 再投影。表示名ペック |
-| m3 `m1:miner`／広間 `bolo:miner` | `miner` | 待・救助歩行・退避 | 既存（待/歩） | 再投影。ボロ。依頼ID `m1` との混同に注意 |
-| m3 `m2:miner`／広間 `dan:miner` | `dan` | 待・救助歩行・退避 | 既存（待/歩） | 再投影。`(map,id)` 優先でダンに解決する |
-| `elder` | `elder` | 待・会話 | 既存 | 再投影。ヨシノの杖 |
-| `turu` | `turu` | 待・会話 | 既存 | 再投影。表記ツル |
-| `hiba` | `hiba` | 待・会話 | 既存 | 再投影。里長、杖 |
-| m9 `fa:fisher`／広間 `gohei:fisher` | `fisher` | 待・救助歩行 | 既存（待/歩） | 再投影。父のゴヘイ |
-| m9 `fb:mitsu`／広間 `mitsu` | `mitsu` | 待・救助歩行 | 既存（待/歩） | 再投影。ミツ。父と別の高さ |
-| `otane` | `otane` | 会話顔 | 既存（待） | 顔枠用を検収。広間の登場条件は常にfalse |
-| `hanzo` | `hanzo` | 待・会話 | 既存 | 再投影。関所の番頭 |
-| `rou` | `rou` | 待・護衛歩行・被害/到着 | 待/歩既存、被害は合成候補 | 再投影。護衛HP・次の移動先を優先表示 |
-| `kinu` | `kinu` | 待・護衛歩行・被害/到着 | 待/歩既存、被害は合成候補 | 再投影。救助人数と到着順を旧表示で照合 |
+### 冒険者
 
-m3のトビと広間の冒険者は前表を参照。ボロとダンは制作記録で公開歩行画像が一致するが、別IDを保持する。物語の手紙や台詞だけの人物に盤面スプライトを割り当てる必要はない。[救助歩行の制作記録](https://github.com/shioa2006-game/SpriteStack_Character_Lab/blob/61a7f40fd3bdbf47cf5d1c1ff6537ad24bc1a983/research/guildhall/rescue_walk/README.md)
+| ゲーム種別・別名 → 出力ID | 登場場所 | 状態ごとの作業 |
+|---|---|---|
+| `riko` → `rico` | 全依頼・広間。射る／縄／引き鉤 | B idle, breathe, walk, attack |
+| `gard` → `gard` | 初期編成・広間 p_gard | B idle, breathe, walk, attack |
+| `sena` → `sena` | 初期編成・広間 p_sena/p_sena2（m11前後） | B idle, breathe, walk, attack |
+| `tobi` → `tobi` | m3 tb（負傷ゲスト）、加入後の編成・広間 p_tobi | B idle, breathe, walk, attack |
+| `nagi` → `nagi` | m8 出会い前→ゲスト、加入後の編成・広間 p_nagi | B idle, breathe, walk, attack |
 
-## 通常敵・ボス
+### 通常敵
 
-ゲームの敵インスタンス `e1…` はミッションごとに変わるため、通常は `unit.k` で引く。各個体はボスも1マス。下表の「基本」は静止・待機・歩行相当・攻撃が全て公開されている意味。被弾・凍結・退場は後表の対象判定に従う。
+| ゲーム種別・別名 → 出力ID | 登場場所 | 状態ごとの作業 |
+|---|---|---|
+| `goblin` → `goblin` | m1・m2・m5・m6 | B idle, breathe, walk ／ C attack |
+| `raider` → `raider` | m5 | B idle, breathe, walk ／ C attack |
+| `archer` → `archer` | m2・m4・m5・m7・m10・m11・m13 | B idle, breathe, walk, attack |
+| `bat` → `bat` | m3・m6・m11 | B idle, breathe, walk ／ C attack |
+| `slime` → `slime` | m9 | B idle, breathe, walk ／ C attack |
+| `wisp` → `wisp` | m9 | B idle, breathe, walk, attack |
+| `golem` → `golem` | m3・m4 | B idle, breathe, walk, attack |
+| `snowgob` → `snowgob` | m7・m8・m10・m14 | B idle, breathe, walk ／ C attack |
+| `wolf` → `wolf` | m8・m10・m12・m13・m14 | A idle, breathe, walk, attack |
+| `icegolem` → `icegolem` | m10・m11・m12・m13 | B idle, breathe, walk, attack |
 
-| ゲームk / 状態 | SpriteStack ID | 必要動作・状態 | 公開状況 | 再生成・固有注意 |
-|---|---|---|---|---|
-| `goblin` | `goblin` | 待機・歩行・近接 | 基本既存 | 再投影。`goblin_brute` は別の作例 |
-| `raider` | `raider` | 歩行・攻撃・米倉へ接近/盗む | 基本既存、盗み専用なし | 再投影。俵減少は建物側 |
-| `archer` | `archer` | 照準・射撃・歩行・待機 | 基本既存 | 再投影。465msで矢を渡す設定。リコの焼込期間を流用しない |
-| `slime` | `slime` | 伸縮・移動・攻撃・凍結変化 | 基本既存、氷塊は別 | 再投影。接地幅は姿勢で変化 |
-| `bat` | `bat` | 滞空・飛行・急襲・凍結落下 | 基本既存。凍結は合成候補 | 再投影。影は地表、二重の浮上を避ける |
-| `golem` | `golem` | 待機・重い歩行・打撃 | 基本既存 | 再投影。輪郭が隣への入力を奪わない |
-| `wisp` | `wisp` | 浮遊・水上移動・遠隔 | 基本既存 | 再投影。水面、命中線、消失の区別 |
-| `snowgob` | `snowgob` | 待機・雪上歩行・攻撃 | 基本既存 | 再投影。雪上の輪郭、m7の射撃予告 |
-| `wolf` | `wolf` | 四足の呼吸・速歩・噛み付き | 基本既存。攻撃に局面名、イベントなし | 再投影。2段差の踏切/着地・群れの胴体選択 |
-| `icegolem` | `icegolem` | 待機・歩行・打撃・撃破後氷塊 | 基本既存。氷塊は候補 | 再投影。凍らない敵、別オブジェクト生成を表示 |
-| `turtle` | `turtle` | 通常4種・横転・転覆中・もがき・起き上がり | `flip/overturned/struggle/right` まで既存 | 再投影。結果 `flipped` と単発クリップの終了を区別。腹とHPを確認 |
-| `boar` | `boar` | 基本・狙い・始動・疾走・停止/衝突・目回し・復帰 | 基本＋`aim/launch/sprint/brake/collide/dizzy/recover` 既存 | 再投影。`aim.hold_last`、突進経路と硬い障害物の予告 |
-| `boar.furOff`（描画名 `boarbare`） | `boarbare`（台帳 `boar` のvariant） | 霜なしで上記全11種 | 11組既存 | 再投影。解除時は進行中の同一動作・位相を引継ぎ、霜の脱落をFX合成 |
+### 物体・仕掛け
 
-| 状態のゲーム値/イベント | 対応素材 | 必要表示と不足 | 再生成／受入 |
-|---|---|---|---|
-| 味方 `ko`、護衛敗北、敵 `ko/gone` | 各人/敵の静止＋表示効果 | 専用倒れ/退場は一部不足。味方は盤面に残し、敵は退場、護衛は失敗を判読 | 既存姿勢とKO印・縮退・消失を実証。通常の立ち絵に見える場合は専用状態 |
-| `frozen>0`、`freezeUnit/frozenSkip` | 対応する個体＋氷の覆い | 共通の凍結専用シート未確認 | 体幹形状に氷を重ねモーション停止。`iceBody` や氷塊化を個別に解決 |
-| `dmg/clang`、保護・退避 | 個体＋白色/星/数値 | 合成。専用被弾全方向は未確認 | 元PNGのアルファでフラッシュ。HP・予告値を絵から計算しない |
-| `flipped/furOff` | 亀の専用状態、猪2外観×目回し | 既存。猪を亀の転覆姿勢にしない | 左右/上下反転に頼らず再投影。霜ありの一時的な隙と恒久解除を分離 |
+| ゲーム種別・別名 → 出力ID | 登場場所 | 状態ごとの作業 |
+|---|---|---|
+| `crate` → `wooden_crate` | m1・m2・m3・m7・m8・m9・m10・m11・m12・m13・m14 | A idle |
+| `block` → `stone_block` | m4・m11 | D idle |
+| `crack` → `cracked_rock` | m3・m4・m7・m11・m12 | D idle, high |
+| `rubble` → `rock_rubble` | m3・m7・m12の破砕後 | D idle, high |
+| `boulder` → `boulder` | m5・m6・m10・m12・m13 | B idle, roll |
+| `pillar` / `beam` → `stone_pillar` | m6／転倒後 | A idle, topple, fallen, beam |
+| `chest` → `treasure_chest` | m1・m2・m3・m4・m7・m8・m9・m11・m12・m13 | B idle, opening, open |
+| `anchor` → `iron_ring` | m1・m2・m3・m7・m8・m11 | A idle ／ C freestanding |
+| `target` → `archery_target` | m2・m4・m11 | A idle, hit |
+| `door` → `ruin_gate` | m2・m4・m11 | C idle, lifting, open, idle3, lifting3, open3 |
+| `bridge` → `drawbridge` | m7・m8 | A idle, lowered ／ C lowering |
+| `lever` → `hook_lever` | m4・m7・m11 | A idle, pulled |
+| `crystal` → `frost_crystal` | m4・m11 | A idle, lit |
+| `statue` → `stone_statue` | m4 | A idle |
+| `statue.windstone` → `sleeping_windstone` | m14 | D idle |
+| `chime` → `wind_chime` | m8・m11・m14 | A idle, ringing, rung |
+| `icicle` → `hanging_icicle` | m7・m11・m13・m14 | A idle, falling |
+| `icepillar` / `iceblock` → `ice_pillar` | m14／各依頼の氷塊生成 | A idle, broken |
+| `snowball` / `rubble.snow` → `snowball` | m9・m10・m12・m14／停止・衝突後の雪山 | A idle, roll1, size2, roll2, size3, roll3, mound |
 
-## 物体・仕掛け
+### NPC・護衛
 
-欄内の「1」は対象セル数。「通過」はその物体が `surface` の障害/上面を追加しない意味で、下地自体の通行可否は別。高さは段数。**制作側の視覚的な張出し・踏板・屋根に立てる範囲を追加しない。**
+| ゲーム種別・別名 → 出力ID | 登場場所 | 状態ごとの作業 |
+|---|---|---|
+| `mimoza` → `mimoza` | 受付・常駐 | B idle, breathe |
+| `dora` → `dora` | 依頼報告・常駐 | B idle, breathe |
+| `tonbo` → `tonbo` | 鍛冶・店・常駐 | B idle, breathe |
+| `hans` → `hans` | m1後・広間 | B idle, breathe |
+| `kid` → `kid` | m2後・広間 | B idle, breathe |
+| `miner` → `miner` | m3 m1／広間 bolo（m3後） | B idle, breathe, walk |
+| `miner` → `dan` | m3 m2／広間 dan（m3後） | B idle, breathe, walk |
+| `elder` → `elder` | m5後・広間 | B idle, breathe |
+| `turu` → `turu` | m7後・広間 | B idle, breathe |
+| `hiba` → `hiba` | m8後・広間 | B idle, breathe |
+| `fisher` → `fisher` | m9 fa／広間 gohei（m9後） | B idle, breathe, walk |
+| `mitsu` → `mitsu` | m9 fb／広間 mitsu（m9後） | B idle, breathe, walk |
+| `otane` → `otane` | m9帰還の会話顔のみ。PEOPLE.whenは常にfalse | B idle |
+| `hanzo` → `hanzo` | m10後・広間 | B idle, breathe |
+| `rou` → `rou` | m12護衛／広間（m12後） | B idle, breathe, walk |
+| `kinu` → `kinu` | m12護衛／広間（m12後） | B idle, breathe, walk |
 
-| ゲームk / 条件 | SpriteStack ID | 必要動作・状態 | 公開状況 | 再生成・占有/支持・注意 |
-|---|---|---|---|---|
-| `crate` | `wooden_crate` | 静止・移動・積載・沈む/破壊 | `idle` 既存 | アトラス照合。1、上+1、積みピッチ8。移動は世界補間 |
-| `block` | — | 石のブロック、移動・沈む | 未制作 | 制作。1、上+1。大岩と見分ける平面 |
-| `iceblock`（術・氷人形跡・つらら等） | `ice_pillar/broken` 候補 | 滑走・押引・着地・氷床化 | 候補既存、汎用氷塊は未確認 | アトラス照合。1、上+1・滑る。撃破跡を区別する意匠 |
-| `crack`／`rubble` | — | ひび岩/封印石→破砕、がれき/消失 | 未制作 | 制作。前者1の障害 `h`、後者1の支持 `rh`。m12は+2のがれき、`rubble:false` は残さない |
-| `pillar` | `stone_pillar` | 直立→転倒→横倒し | `idle/topple/fallen` 既存 | アトラス照合。直立1・障害3。前縁支点と最大3マス |
-| `beam` | `stone_pillar/beam` | 着地後の個別部材 | `beam` 既存 | アトラス照合。1本1マス、上+1。`ev.beams` の位置のみ |
-| `boulder` | `boulder` | 静止・転動・衝突/落下 | `idle/roll` 既存 | アトラス照合。1の障害、歩行不可。位相と接地を進行方向に合わせる |
-| `snowball`、`rubble.snow` | `snowball` | 大小1/2/3の静止・転動→山 | `idle/roll1/size2/roll2/size3/roll3/mound` 既存 | アトラス照合。全サイズ1の障害、山だけ上+1。深雪通過・水面変化はsim |
-| `chest` | `treasure_chest` | 閉→開き→開、取得済みの空 | `idle/opening/open` 既存 | アトラス照合。宝箱1・通過、同マスで`collect`。宝箱を開けるのに隣接コマンドを足さない |
-| `anchor` | `iron_ring` | 待機・鉤縄接続 | 静止・hook/aperture既存 | アトラス照合。1・通過。壁の無いm1にも取付姿勢が要る |
-| `target` | `archery_target` | 命中前/後、矢の打点 | `idle/hit` 既存、遷移は補間候補 | アトラス照合。1・通過。作動後の奥の床を選べるように |
-| `door` | `ruin_gate` | 閉・上昇・開・灯数/色 | `idle/open` 既存、m11六灯は一部不足 | アトラス照合。閉1・障害3または4、開は通過。m2灯なし、m4四灯、m11六灯と担当色を合成 |
-| `plate` | — | 重さ床未作動/作動 | 未制作 | 地形面の新意匠または制作。1・床上の印。対象物の載りと橋/灯を同期 |
-| `bridge` | `drawbridge` | 上→下降→下 | `idle/lowered` 既存。中間コマなし | アトラス照合。`hinge` から板を降ろす。`down` の時だけ `cells` が `z` の支持面。m7/m8は各1マス |
-| `lever` | `hook_lever` | 手前/引済み | `idle/pulled` 既存 | アトラス照合。1・障害、取っ手を作用点に。使用後は奥も指せる |
-| `fall` | — | 流れる滝→凍結した連絡路 | 専用PNG未制作 | 上端 `x,y` と下端 `bx,by,bz` から地形に追従する描画候補。凍結で `ice` リンクと氷床。上下端差を固定長にしない |
-| `crystal` | `frost_crystal` | 通常→点灯 | `idle/lit` 既存 | アトラス照合。1・障害2、点灯後の床の選択 |
-| `statue` | `stone_statue` | 遺跡の像 | `idle` 既存 | アトラス照合。1・障害2。台座の高さと顔の向き |
-| `statue.windstone` | — | 眠る風の石 | 専用品未制作 | 制作。m14の1マス障害、風鳴り石とは別物 |
-| `chime` | `wind_chime` | 未作動→揺れ→作動済み | `idle/ringing/rung` 既存 | アトラス照合。1・障害2。m8風車/m14霜解除、作動後選択優先度 |
-| `icicle` | `hanging_icicle` | 吊り→落下→破砕/氷塊・水面 | `idle/falling` 既存 | アトラス照合。直下1マスは地形に従い通行可。棚・歯と作用点、落下後はsim結果 |
-| `icepillar` | `ice_pillar` | 直立→破砕/消失・氷塊 | `idle/broken` 既存 | アトラス照合。1・障害3。m14で猪が衝突したら粉砕・消失。発破時のみ空いて立てる地面なら氷塊1個が残る |
-| `st.setBomb`（描画 `setbomb`） | —（`tobi` の玉が原型候補） | 設置・導火線・起爆 | 地上の独立シート未制作 | 制作またはFX。1地点・支持なし。誤って投擲中の次弾を表示しない |
-| `den`／波・合図 | — | ねぐら印・出現/消失 | 未制作 | 地面の印/合図をゲーム描画。1・支持なし、待機中の敵を早出ししない |
-| `torch` | — | 炎・発光 | 専用品未制作 | 取付高 `fz`、1・通過。炎はゲーム時計 |
-| `exit/lantern/chest.item=page…` | — | 出口・灯具・欠片の専用表示 | 描画分岐あり。14初期地図に専用配置を確認せず | 旧データ/追加イベントで到達するかを取込前に確認。通常宝箱への一律割当を避ける |
+### ボス
 
-## 建物・屋外装飾・広間
+| ゲーム種別・別名 → 出力ID | 登場場所 | 状態ごとの作業 |
+|---|---|---|
+| `turtle` → `turtle` | m6 | B idle, breathe, walk, attack, flip, overturned, struggle, right |
+| `boar` → `boar` | m14 霜鎧あり | B idle, breathe, walk, attack, aim, launch, sprint, brake, collide, dizzy, recover |
+| `boar` → `boarbare` | m14 furOff後 | B idle, breathe, walk, attack, aim, launch, sprint, brake, collide, dizzy, recover |
 
-`deco.sub` は `deco` だけでまとめない。通常1マス障害、支持面なし。資料の場面配置は専用の比較用配置で、実ゲームのルール座標を上書きしない。
+### 建物・屋外
 
-| ゲームk.sub / インスタンス | SpriteStack ID | 必要動作・状態 | 状況 | 再生成・固有注意 |
-|---|---|---|---|---|
-| `wagon` | `covered_wagon` | 静止・避難先 | 既存 | アトラス照合。1障害、轅・幌が張り出す。救助到着条件はsim |
-| `deco.tree` | `roadside_tree` | 立木、葉の揺れ | 静止既存 | アトラス照合。1、樹冠の奥の人を透かす |
-| `deco.snowtree` | `roadside_tree` 類型のみ | 雪を載せた針葉樹 | 専用品未制作 | 制作。広葉樹の単純な色替えで形が読めるか未確認 |
-| `deco.house` | `village_house` | 家・戸口 | 静止既存 | アトラス照合。1。実寸29×26×57、戸口側の隣マスは通行用 |
-| `deco.granary` | `rice_granary` | 俵3→2→1→0 | `idle/sacks2/sacks1/sacks0` 既存 | アトラス照合。1、防衛マスは別。`st.raid.sacks` を参照 |
-| `deco.windmill` | `village_windmill` | 停止・回転・全作動 | `idle/turn/full_turn` 既存 | アトラス照合。1。羽根と他者の遮蔽、`runeCount` で位相を進める |
-| `deco.pumpkin/fence/rock/cart` | — | 畑の実・柵・小岩・鉱石車 | 未制作 | 各1障害。荷馬車・転動大岩と区別する外観を制作 |
-| `deco.board` | `quest_board` | 紙2～6枚・新着 | `idle` が3、`notes2/4/5/6` 既存 | アトラス照合。1。新着の光は別 |
-| `deco.counter` / `counter1, counter2` | `reception_counter` | 受付、係員と手前/奥 | 既存 | アトラス照合。2マス障害、原点はcounter1。1本だけ描き両方の会話入口を残す |
-| `deco.shelf` | `display_shelf` | 空棚・取得順の収集品 | `empty/idle` 既存、全展示は一部不足 | アトラス照合。1。下記17品と4列の位置が必要 |
-| `deco.hearth` | `guild_hearth` | 薪・燃焼・光 | `idle/lit`、研究に炎レイヤー | アトラス照合。1。火あり本体に同じ炎を重ねない |
-| `deco.table` / `table1,table2` | `guild_table` | 静止 | 既存 | アトラス照合。別々の1マス。卓上に立たせない |
-| `deco.desk` | — | ドーラの机、進行・会話 | 専用品未制作 | 制作または机の部材転用を検証。丸卓とは別の操作先 |
-| `deco.anvil` | `smith_anvil` | 金床・火花 | 静止既存 | アトラス照合。1、鍛冶屋/店の導線 |
-| `deco.barrel` | `cider_barrel` | 樽 | 既存 | アトラス照合。1、会話 |
-| `deco.banner/flagdeco` | — | ギルド旗・ランクの星・章やm5の旗追加 | 専用品未制作 | 制作＋星/色の合成。`flag_m5/flag_end/flag_end2`、各1 |
-| `G.prof.trophies` | `display_shelf` の空棚と取付点 | 取得品を順に展示 | 棚上の例3品、17品の独立部材は未確認 | 空棚にゲーム側の品を合成。v0.8は6個まで2列、7～9個3列、10個から4列。研究の2/3列点だけでは不足 |
+| ゲーム種別・別名 → 出力ID | 登場場所 | 状態ごとの作業 |
+|---|---|---|
+| `deco.tree` → `roadside_tree` | m1・m2・m4・m5 | A idle |
+| `deco.snowtree` → `snowy_conifer` | m7・m9 | D idle |
+| `wagon` → `covered_wagon` | m1・m2・m3・m4・m5・m6・m7・m8・m9・m11・m12・m13 | A idle |
+| `deco.house` → `village_house` | m5・m8・m9・m10 | A idle |
+| `deco.granary` → `rice_granary` | m5 | A idle, sacks2, sacks1, sacks0 |
+| `deco.windmill` → `village_windmill` | m8 | A idle, turn, full_turn |
+| `deco.pumpkin` → `field_pumpkin` | m1 | D idle |
+| `deco.fence` → `field_fence` | m1・m5 | D idle |
+| `deco.rock` → `road_rock` | m2・m3・m4・m5・m7 | D idle |
+| `deco.cart` → `quarry_cart` | m3 | D idle |
 
-`D21.TROPHY` のIDは `pumpkin, flag, stone, tablet, banner, shell, oldbook, vane_s, vane_g, teacup, windmill, fish, pass, tablet2, wolfscarf, boartusk, iceflower`。床・壁・敷物・空・水・雪、縄/氷リンク、予告・HP・爆風・灯色はGUILDWARD担当。ギルド全体の建物外観は現行広間の必須素材として計上しない。
+### 広間
 
-既存の照合用データはSpriteStackの `docs/studies/objects01/game.json`、`chapter1/map-placement.json`、`chapter2/game-bindings.json`、`guildhall/room.json, placement.json, fire.json`。どれも制作側の配置・姿勢・見本点。m11六灯・m12段差・m14突進・広間の取得品全数をv0.8の実状態で試して採否を更新する。[室内研究](https://github.com/shioa2006-game/SpriteStack_Character_Lab/blob/61a7f40fd3bdbf47cf5d1c1ff6537ad24bc1a983/research/guildhall/README.md) ／ [屋外研究](https://github.com/shioa2006-game/SpriteStack_Character_Lab/blob/61a7f40fd3bdbf47cf5d1c1ff6537ad24bc1a983/research/chapter2/README.md)
+| ゲーム種別・別名 → 出力ID | 登場場所 | 状態ごとの作業 |
+|---|---|---|
+| `deco.board` → `quest_board` | 広間 | A idle, notes2, notes4, notes5, notes6 |
+| `deco.counter` → `reception_counter` | 広間 | A idle |
+| `deco.shelf` → `display_shelf` | 広間 | C empty |
+| `deco.table` → `guild_table` | 広間 | A idle |
+| `deco.desk` → `guild_desk` | 広間 | D idle |
+| `deco.hearth` → `guild_hearth` | 広間 | A idle |
+| `deco.anvil` → `smith_anvil` | 広間 | A idle |
+| `deco.barrel` → `cider_barrel` | 広間 | A idle |
+| `deco.banner` → `guild_banner` | 広間 | D idle |
+
+### 状態の引き分け
+
+- `(m3,tb)` はトビ、`(m3,m1)` と広間boloはminer、`(m3,m2)` と広間danはdan。m9のfa/fbはfisher/mitsu、広間のgoheiはfisher。m12のrou/kinuは歩行あり。依頼前後の会話、編成・店の顔は静止を切り出す。
+- 広間の職員3名は常駐。hans/kid/bolo+dan/elder/turu/hiba/gohei+mitsu/hanzo/rou+kinuが順にm1/2/3/5/7/8/9/10/12の完了で加わる。加入済みトビ・ナギは各本人。セナはm11前後で配置が変わる。otaneはm9帰還の顔だけ。
+- `boar.furOff` はboarbareに接続。通常時の攻撃範囲・突進経路・目回し期間を画像から決めない。m10・m12・m13は初期と潜伏・波を含め、正式Rnで敵16・13・14体。
+- `crack.h=3` → high、`rubble.rh=2` → high、雪の山 `rubble.snow` → snowball/mound。氷塊は出所を問わずice_pillar/broken（支持中心Z8、半幅4）。石柱beamは生成された一セルごとに描く。gateはm2の無灯3段とm4/11の4段4/6灯を分ける。
+- 受付はcounter1/2の2マス1台。棚は取得順で6個まで2列、7～9個は3列、10～17個は4列。研究のslots2が6点、slots3が11点、slots4は欠落。担当は4列の展示位置を補い、17個目を含む実配置で段と衝突しないことを検収する。
+
+### E ゲーム側で維持する表示
+
+| 種別・ゲームID | 用途・実装単位 |
+|---|---|
+| `plate` | m4・m8・m11。床に沿う未作動／作動の印。載る物体と同じ支持面。 |
+| `fall` | m3・m12。流れ／凍結。両端(x,y,z),(bx,by,bz)、凍結後の氷リンクに可変長で接続。 |
+| `torch` | m2・m3・m4・m6・m11。松明の棒と炎。取付高fz、灯りは仮想時計。 |
+| `den` | m12。hide・波のねぐら。通行可、発生した個体・波に対応して印を消去。 |
+| `st.setBomb` | 設置発破解禁後。地上の玉・導火線を投擲と同意匠で合成。爆発・消去を既存イベントで処理。 |
+| `deco.flagdeco` | 広間。flag_m5（緑）、flag_end・flag_end2（赤）。竿＋揺れる三角旗を世界に置く。 |
+| `terrain` | 14依頼・広間。全床材・崖・谷・水・氷・雪・壁・敷物・背景、沈下後の飛び石、滝や橋への接続。 |
+| `links` | 縄・凍結・高低差。両端・段数で描く。移動可能セル・護衛経路・地形作用をsimと照合。 |
+| `combatFX` | 全戦闘。矢・水弾・氷術・風・縄・爆風・霜の脱落・粉塵・被弾・凍結・KO・退場。HPや被害はsim。 |
+| `HUD` | 全画面。足元、影、予告・HP・押す方向・移動可能域・灯・取得結果・編成顔。simと同世代の候補。 |
+| `guildFX` | 広間。星1～7、新着光、炉の炎と火花、収集品の光、章終了演出。 |
+| `trophy.pumpkin` | 広間／ハンスの畑。大かぼちゃ。drawTrophyの意匠を空棚の取得順ソケットに重ねる。 |
+| `trophy.flag` | 広間／見張り塔。見張り塔の古い旗。drawTrophyの意匠を空棚の取得順ソケットに重ねる。 |
+| `trophy.stone` | 広間／石切り場。石切り場の記念石。drawTrophyの意匠を空棚の取得順ソケットに重ねる。 |
+| `trophy.tablet` | 広間／風見の遺跡。風見の石板（写し）。drawTrophyの意匠を空棚の取得順ソケットに重ねる。 |
+| `trophy.banner` | 広間／川辺の村。川辺の村の感謝の旗。drawTrophyの意匠を空棚の取得順ソケットに重ねる。 |
+| `trophy.shell` | 広間／風見の谷。大亀の甲羅のかけら。drawTrophyの意匠を空棚の取得順ソケットに重ねる。 |
+| `trophy.oldbook` | 広間／腕だめし帳（印16）。ドーラの古い依頼帳。drawTrophyの意匠を空棚の取得順ソケットに重ねる。 |
+| `trophy.vane_s` | 広間／腕だめし帳（印24）。風見鶏の小さな像。drawTrophyの意匠を空棚の取得順ソケットに重ねる。 |
+| `trophy.vane_g` | 広間／腕だめし帳（印30）。金の風見鶏。drawTrophyの意匠を空棚の取得順ソケットに重ねる。 |
+| `trophy.teacup` | 広間／峠の茶屋。茶屋の湯のみ。drawTrophyの意匠を空棚の取得順ソケットに重ねる。 |
+| `trophy.windmill` | 広間／風守りの里。里の小さな風車。drawTrophyの意匠を空棚の取得順ソケットに重ねる。 |
+| `trophy.fish` | 広間／氷の湖の漁師小屋。鏡の湖の干し魚。drawTrophyの意匠を空棚の取得順ソケットに重ねる。 |
+| `trophy.pass` | 広間／雪の坂の関所。関所の通行手形。drawTrophyの意匠を空棚の取得順ソケットに重ねる。 |
+| `trophy.tablet2` | 広間／風穴の氷室。石板の二枚目（写し）。drawTrophyの意匠を空棚の取得順ソケットに重ねる。 |
+| `trophy.wolfscarf` | 広間／灰色の狼の足あと。灰色の狼の首巻き。drawTrophyの意匠を空棚の取得順ソケットに重ねる。 |
+| `trophy.boartusk` | 広間／頂の風の祠。大猪の牙。drawTrophyの意匠を空棚の取得順ソケットに重ねる。 |
+| `trophy.iceflower` | 広間／氷瀑の上の巣。氷瀑の氷の花。drawTrophyの意匠を空棚の取得順ソケットに重ねる。 |
+
+### F 今回の出力から除くもの
+
+- exit / lantern / chest.item=page*。描画分岐のみ。対象14面・広間の配置と生成経路に該当なし。
+- display_shelf/idle、guild_hearth/lit、otane/breathe。収集品見本3品、焼込炎、会話顔のみの人物の呼吸。正式構成はempty／薪のidle／顔用idle。
+- 押す専用、短柱0～2本専用、全員の短縮攻撃・歩行刷新。③④および接地評価の訂正により追加発注なし。
+- 比較用24°・64px・GIF・試作箱・旧縦補正版・一般ギャラリー作例・第三章。比較／研究用又は対象章に実体なし。
+- 離弦後の矢を含まない近距離専用版。今回の確定数量の外。実ミッションで焼き込み矢先が問題になる場合のみ再検討。
+
+## 容量の実測と概算
+
+- 第1便の実測はPNG 26枚584,457 B、各シートJSON合計42,774 B、manifest 3,909 B、展開RGBA 14,537,664 B。原型比率の追加PNGは岩50,959 B、宝箱41,387 B。研究画像込みのディレクトリ容量とは区別する。
+- 正式一式の**計画用概算はPNG約4.51 MB（10進）、シートJSON約0.33 MB**。未生成の85%・ボス等の実寸、圧縮後サイズ、展開量・読込時間は未確定。PNG概算では第1便の狼・箱・柱と現在の岩・宝箱14組の実ファイル246,071 B、対応する公開PNG 170組の実ファイル4,103,170 Bを基礎にした。見本のない静止16組に既知の物体／屋外／広間の静止PNGの中央順位3,746 B、動作3組に既知の全動作の中央順位32,688 Bを当て、計4,507,241 B。JSONは203×(42,774/26)。便別manifest、証跡、配布用JS、GPUメモリは含まない。受領時に各PNG実寸×4・シーン別常駐量を計り直す。
+
+## 数え直し
+
+GUILDWARDルートで実行する。上段は出力ID・組数・動作数とA～Dの内訳、下段は14面の初期／増援を含む実データ。監査時には個々のAの研究アトラスの8方向、既存の出典・画像・状態JSON、全TROPHY・PEOPLE・動的に生じる氷塊や梁も別途照合した。
+
+```powershell
+node -e "const a=require('./design/SPRITESTACK_FULL_EXPORT_ORDER.json').assets; const n=c=>a.flatMap(r=>r.work[c]||[]).length; console.log(a.length, a.flatMap(r=>Object.values(r.work).flat()).length, a.flatMap(r=>r.motions).length, ...Array.from('ABCD',n))"
+node -e "require('./js/data'); for(const m of Object.values(D21.MAPS)){const e=m.enemies.concat((m.waves||[]).flatMap(w=>w.units)); console.log(m.id, e.length, [...new Set(e.map(u=>u.k))].join(','), [...new Set(m.objs.map(o=>[o.k,o.sub].filter(Boolean).join('.')))].join(','))}"
+```
+
+### 発注前の照合結果
+
+2026-12-05、上記2つの参照コミットで検査した。対応元のある184組のPNGを復号し、対になるJSONの方向・行列・寸法に一致した。Aの44組はゲーム用アトラスの全方向のrectが画像内に収まり、各コマの不透明部と原点相対offsetが存在した。残りのAの9組は両リポジトリの第1便PNG/JSONがバイト一致。攻撃18組（猪2外観を含む）の発動時刻は、元JSONのイベントまたは打撃姿勢のコマ開始時刻と一致した。Cの接触点は新たに採寸する。
+
+ゲーム側は14地図の全配置・潜伏・波、5冒険者・12敵種（ボス込み）、広間21件のPEOPLE・17収集品・動的な梁／氷塊／ねぐら等を照合。既存の `assets.py --check`、Labの `check.js`、ルール1,483件・地図2,403件・Rn固定攻略36本が通過した。これらは発注元とv0.8の検査であり、正式出力203組を実際に描いた結果は各便の受領後に記録する。
