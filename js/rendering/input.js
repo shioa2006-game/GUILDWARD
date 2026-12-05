@@ -1,6 +1,13 @@
 /* プランと予告の所有者は表示フレーム。クリック時の再投影は禁止。 */
 (function (R) {
   'use strict';
+  function directions(cam, xyz, delta, dirs) {
+    const [x,y,z]=xyz, origin=R.project(cam,x,y,z);
+    return dirs.map(([dx,dy],dir)=>{
+      const tip=R.project(cam,x+dx,y+dy,z), vx=tip[0]-origin[0],vy=tip[1]-origin[1];
+      return {dir,tip,score:(vx*delta[0]+vy*delta[1])/Math.hypot(vx,vy)};
+    }).sort((a,b)=>b.score-a.score || a.dir-b.dir);
+  }
   function planner(S) {
     let cache=new Map(), version=-1;
     function plan(st,rev,hero,intent) {
@@ -30,12 +37,11 @@
         const origin=R.project(cam,x,y,target.z);
         const center=target.rect ? [origin[0],target.rect[1]+target.rect[3]/2] : origin;
         const delta=point.map((v,i)=>v-center[i]);
-        const choices=S.DIRS.map(([dx,dy],dir)=>{
-          const tip=R.project(cam,x+dx,y+dy,target.z), vx=tip[0]-origin[0], vy=tip[1]-origin[1];
-          const action={k:'push',ref,dir}, result=plan(st,frame.stateRevision,hero,action);
-          return {dir,tip,ok:result.plan.ok,score:(vx*delta[0]+vy*delta[1])/Math.hypot(vx,vy)};
+        const choices=directions(cam,[x,y,target.z],delta,S.DIRS).map(choice=>{
+          const result=plan(st,frame.stateRevision,hero,{k:'push',ref,dir:choice.dir});
+          return {...choice,ok:result.plan.ok};
         });
-        const legal=choices.filter(c=>c.ok).sort((a,b)=>b.score-a.score || a.dir-b.dir);
+        const legal=choices.filter(c=>c.ok);
         const dir=dirOverride ?? legal[0]?.dir ?? 0;
         intent={k:'push',ref,dir}; base.directions=choices;
       } else if (verb!=='move') return {...base,why:'この行動の対象を選んでください'};
@@ -82,5 +88,5 @@
       R.polygon(c,[[3,0],[-4,-3],[-4,3]],d.dir===h.intent.dir?'#ffda7b':d.ok?'#a6c8c1':'#536268');c.restore();
     }
   }
-  Object.assign(R,{planner,highlight});
+  Object.assign(R,{planner,highlight,directions});
 })(GWRender);

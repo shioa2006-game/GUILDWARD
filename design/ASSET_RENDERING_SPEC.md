@@ -1,5 +1,7 @@
 # GUILDWARD v0.9　描画・アセット受け入れ仕様
 
+本編の正式素材は [gw30-v1](../assets/spritestack/gw30-v1/index.json) に置く。[取り込み器](../tools/v09_assets.py)が本仕様の納品シートから実行カタログを生成する。全14依頼での検査値と再現方法は[本編の検証記録](../VERIFICATION_v0.9.md)にある。
+
 **正式契約 `gw-render/1.0`、投影 `gw30`。** 対象は第一章・第二章の14依頼と広間。Canvas 2Dに撮影済みの8方向画像を置く。2026-12-05の人間評価で正式統合への着手が承認された。ゲーム上の正本はv0.8のRn。設計時の旧SHAと実証データはその時点の版で参照できる。[採用判断](RENDERING_V09_DECISIONS.md) ／ [0.1仕様の保存版](https://github.com/shioa2006-game/GUILDWARD/blob/a8ee1d7a8ebaa4669df0f4e13484cc65d4cdb0a4/design/ASSET_RENDERING_SPEC.md) ／ [移管対応表](../migration/commit-map.tsv)
 
 | `gw-render-lab/0.1` からの変更 | 1.0で採る値・理由 |

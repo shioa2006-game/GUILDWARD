@@ -1,0 +1,260 @@
+{
+  "enemies": [
+    {
+      "kind": "goblin",
+      "poses": [
+        "breathe",
+        "walk",
+        "attack"
+      ],
+      "marker": "strike",
+      "release": false,
+      "before": [
+        6,
+        9,
+        6
+      ],
+      "after": [
+        4,
+        9,
+        6
+      ]
+    },
+    {
+      "kind": "raider",
+      "poses": [
+        "breathe",
+        "walk",
+        "attack"
+      ],
+      "marker": "strike",
+      "release": false,
+      "before": [
+        6,
+        9,
+        6
+      ],
+      "after": [
+        5,
+        9,
+        6
+      ]
+    },
+    {
+      "kind": "archer",
+      "poses": [
+        "breathe",
+        "attack"
+      ],
+      "marker": "arrow_release",
+      "release": true,
+      "before": [
+        6,
+        9,
+        6
+      ],
+      "after": [
+        5,
+        9,
+        6
+      ]
+    },
+    {
+      "kind": "slime",
+      "poses": [
+        "breathe",
+        "walk",
+        "attack"
+      ],
+      "marker": "ram",
+      "release": false,
+      "before": [
+        6,
+        9,
+        6
+      ],
+      "after": [
+        5,
+        9,
+        6
+      ]
+    },
+    {
+      "kind": "bat",
+      "poses": [
+        "breathe",
+        "walk",
+        "attack"
+      ],
+      "marker": "bite",
+      "release": false,
+      "before": [
+        6,
+        9,
+        6
+      ],
+      "after": [
+        5,
+        9,
+        6
+      ]
+    },
+    {
+      "kind": "golem",
+      "poses": [
+        "breathe",
+        "walk",
+        "attack"
+      ],
+      "marker": "fist_impact",
+      "release": false,
+      "before": [
+        6,
+        9,
+        6
+      ],
+      "after": [
+        4,
+        9,
+        6
+      ]
+    },
+    {
+      "kind": "wisp",
+      "poses": [
+        "breathe",
+        "attack"
+      ],
+      "marker": "water_release",
+      "release": true,
+      "before": [
+        6,
+        9,
+        6
+      ],
+      "after": [
+        4,
+        9,
+        6
+      ]
+    },
+    {
+      "kind": "snowgob",
+      "poses": [
+        "breathe",
+        "walk",
+        "attack"
+      ],
+      "marker": "strike",
+      "release": false,
+      "before": [
+        6,
+        9,
+        6
+      ],
+      "after": [
+        4,
+        9,
+        6
+      ]
+    },
+    {
+      "kind": "wolf",
+      "poses": [
+        "breathe",
+        "walk",
+        "attack"
+      ],
+      "marker": "bite_impact",
+      "release": false,
+      "before": [
+        6,
+        9,
+        6
+      ],
+      "after": [
+        4,
+        9,
+        6
+      ]
+    },
+    {
+      "kind": "icegolem",
+      "poses": [
+        "breathe",
+        "walk",
+        "attack"
+      ],
+      "marker": "fist_impact",
+      "release": false,
+      "before": [
+        6,
+        9,
+        6
+      ],
+      "after": [
+        3,
+        9,
+        6
+      ]
+    }
+  ],
+  "supports": [
+    {
+      "kind": "crate",
+      "height": 2,
+      "views": 8
+    },
+    {
+      "kind": "block",
+      "height": 2,
+      "views": 8
+    },
+    {
+      "kind": "iceblock",
+      "height": 2,
+      "views": 8
+    },
+    {
+      "kind": "rubble",
+      "height": 2,
+      "views": 8
+    },
+    {
+      "kind": "rubble",
+      "height": 3,
+      "views": 8
+    },
+    {
+      "kind": "beam",
+      "height": 2,
+      "views": 8
+    }
+  ],
+  "sacks": [
+    {
+      "initial": 3,
+      "after": 2,
+      "poses": [
+        "idle",
+        "sacks2"
+      ]
+    },
+    {
+      "initial": 2,
+      "after": 1,
+      "poses": [
+        "sacks2",
+        "sacks1"
+      ]
+    },
+    {
+      "initial": 1,
+      "after": 0,
+      "poses": [
+        "sacks1",
+        "sacks0"
+      ]
+    }
+  ]
+}

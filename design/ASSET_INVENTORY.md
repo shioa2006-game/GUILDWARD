@@ -1,5 +1,7 @@
 # 第一章・第二章の正式素材台帳
 
+全7便の正式納品は [gw30-v1の索引](../assets/spritestack/gw30-v1/index.json)、ゲームIDの解決は[本編の素材管理](../js/rendering/assets.js)、実地図ごとの個体対応は[場面検査](../verification/v09/scenes.json)で追える。以下は発注時点の台帳。
+
 **対象は14依頼の配置・増援・動的生成物と、進行で変わるギルド広間。** 2026-12-05にGUILDWARD `a8ee1d7` のD21.MAPS/HUB/PEOPLE/TROPHY、S21のHERO/ENEMY・surface・動的生成、hub.jsの進行処理を、SpriteStack `aa5ba42` のcatalog・原型・モーション・実画像に照合した。開始時は両ツリーともクリーンで、各mainの先端はGitHubと一致した。各シートの条件は[正式発注書](SPRITESTACK_FULL_EXPORT_REQUEST.md)、集計の正本は[機械明細](SPRITESTACK_FULL_EXPORT_ORDER.json)。
 
 研究時のゲームSHAは `33a95bfbedd7ec8883791dbf10622bade3dbfd2b`、独立版の対応は `f98a63dde4ae9669e8757455c0ad049c77f05b69`、制作側は `61a7f40fd3bdbf47cf5d1c1ff6537ad24bc1a983`。その時点の判断と仕様は[旧台帳](https://github.com/shioa2006-game/GUILDWARD/blob/a8ee1d7a8ebaa4669df0f4e13484cc65d4cdb0a4/design/ASSET_INVENTORY.md)・[旧新対応表](../migration/commit-map.tsv)に保存されている。

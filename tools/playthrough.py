@@ -120,6 +120,29 @@ def main():
     with sync_playwright() as p:
         br = p.chromium.launch(channel='msedge')
         pg = br.new_page(viewport={'width': 1280, 'height': 720})
+        render_report = args[args.index('--render-report')+1] if '--render-report' in args else None
+        coverage = {}
+        if render_report:
+            def record(data):
+                mid, category, token = data
+                coverage.setdefault(mid, {}).setdefault(category, set()).add(token)
+            pg.expose_function('recordGw09', record)
+            pg.add_init_script("""window.addEventListener('load',()=>{
+              if(!window.GWAssets)return;
+              const draw=R21.draw, seen=new Set();
+              function mark(mid,category,token){
+                const key=[mid,category,token].join('|');
+                if(!seen.has(key)){seen.add(key);window.recordGw09([mid,category,token]);}
+              }
+              R21.draw=function(...args){
+                const result=draw.apply(this,args),f=R21.frame;
+                if(G21.scene()==='play'||G21.scene()==='guild'){
+                  for(const s of f.sprites)mark(f.sec,'poses',s.e.asset+'/'+s.e.motion);
+                  if(G21.G.cur)mark(f.sec,'events',G21.G.cur.e.k);
+                }
+                return result;
+              };
+            });""")
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.on('console', lambda m: errs.append('console: ' + m.text) if m.type == 'error' else None)
         pg.goto(URL + ('?eval&' if eval_args else '?') + ('test=%d' % test_scale if test_scale else ''))
@@ -274,7 +297,7 @@ def main():
             at = aim(hero, intent)
             if at or '--rotate-aim' not in args:
                 return at
-            for turns in range(1, 4):
+            for turns in range(1, 8):
                 key('q')
                 wait(350)
                 at = aim(hero, intent)
@@ -297,7 +320,7 @@ def main():
         def aim_at(hero, intent, pt):
             if not (30 < pt['x'] < 1250 and 100 < pt['y'] < 590):
                 dx, dy = (pt['x'] - 640) / 2, (pt['y'] - 330) / 2
-                if kinu_route:
+                if kinu_route or pg.evaluate('!!window.GWAssets'):
                     for direction, steps in [('Right' if dx > 0 else 'Left', round(abs(dx)/24)),
                                              ('Down' if dy > 0 else 'Up', round(abs(dy)/20))]:
                         for _ in range(steps):
@@ -378,6 +401,7 @@ def main():
                     stats['toggle'] = stats.get('toggle', 0) + 1
             set_modes(hero, intent)
             before = sig()
+            confirmed = False
             at = None
             for _try in range(3):
                 at = aim_with_rotation(hero, intent)
@@ -385,18 +409,28 @@ def main():
                     break
                 # 押す直前に、マウスの下の見こみがねらった行動のままか、もう一度確かめる（見こみの字幕も控える）
                 # 見こみはマウスを動かしたときに作りなおされるので、少し動かして作りなおさせてから確かめる
-                settle()
-                px, py = to_px(at[0], at[1])
-                pg.mouse.move(px + 1, py)
-                pg.mouse.move(px, py)
-                wait(50)
+                if pg.evaluate('!!window.GWAssets'):
+                    # Fで選んだ札も、実際に描画された次のフレームで確認して、その位置を押す。
+                    pg.wait_for_function('id=>R21.frame.frameId>id',arg=pg.evaluate('R21.frame.frameId'))
+                else:
+                    settle()
+                    px, py = to_px(at[0], at[1])
+                    pg.mouse.move(px + 1, py)
+                    pg.mouse.move(px, py)
+                    wait(50)
                 h = pg.evaluate('G21.hover()')
                 if matches(h, hero, intent):
                     pre_cap = h.get('cap')
                     if '--trace-captions' in args:
                         previous = pg.evaluate('() => { clickTrace.length = 0; return G21.caption(); }')
+                    prior = pg.evaluate('G21.G.lastInput?.frameId ?? -1')
                     pg.mouse.down(); pg.mouse.up()
                     stats['clicks'] += 1
+                    entry = pg.evaluate('G21.G.lastInput || null')
+                    if entry and entry['frameId'] != prior:
+                        if entry['intent'] != h['plan']['intent']:
+                            raise RuntimeError(('予告と確定が異なる', h, entry))
+                        confirmed = True
                     wait(60)
                     if pre_cap:
                         idle()
@@ -414,11 +448,19 @@ def main():
                 stats['reaim'] = stats.get('reaim', 0) + 1
                 at = None
             changed = sig() != before or pg.evaluate('G21.busy()')
+            if confirmed and not changed:
+                print('  同じ升への確定を表示フレームで確認',hero,intent)
+            changed = changed or confirmed
             if not changed:
                 h = pg.evaluate('JSON.stringify(G21.hover())')
                 print('  ! クリックが効かない', pg.evaluate('[G21.G.req,G21.state().turn]'), hero, json.dumps(intent, ensure_ascii=False), label, h)
                 if kinu_route:
                     raise RuntimeError('キヌ側の検査で指定の手を画面から入力できなかった')
+                if render_report:
+                    diag=pg.evaluate("""i=>{const st=G21.state(),r=G21.S.unitById(st,G21.G.sel);
+                      return {tile:[i.x,i.y],actor:[r.id,r.x,r.y,r.mv],view:R21.k,at:G21.G.hoverPt,
+                      cells:G21.G.ovl?.cands?.map(h=>[h.unit?.id,h.obj?.id,h.cell,h.moveOnly])}}""",intent)
+                    record([pg.evaluate('G21.state().sec'),'fallback',json.dumps(diag,ensure_ascii=False)])
                 stats['fallback'] += 1
                 r = pg.evaluate(f"JSON.stringify(G21.act('{hero}', {json.dumps(intent)}))")
                 if '"ok":false' in r:
@@ -870,6 +912,9 @@ def main():
             for turn, total in [(1,count), (3,count+wave), (5,count+2*wave)]:
                 assert [e[:3] for e in encounters].count([2,turn,total]) == 1, (turn, total)
             assert comparison and pg.evaluate("!!G21.prof().done.m12") and not errs
+        if render_report:
+            with open(render_report,'w',encoding='utf-8') as out:
+                json.dump({mid:{k:sorted(v) for k,v in groups.items()} for mid,groups in coverage.items()},out,ensure_ascii=False,indent=2)
         br.close()
     print(f"赤い線の確かめ：手順どおり {stats.get('expect_ok', 0)}、ちがう {stats.get('expect_ng', 0)}")
     if stats.get('band_ok') or stats.get('band_ng'):

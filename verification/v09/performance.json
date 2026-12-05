@@ -1,0 +1,159 @@
+{
+  "browser": "158.0.4370.45",
+  "os": "Windows-11-10.0.26300-SP0",
+  "cpu": "Intel64 Family 6 Model 165 Stepping 5, GenuineIntel",
+  "viewport": [
+    1920,
+    1080
+  ],
+  "title_ms": 382,
+  "dpr": 1,
+  "measurements": {
+    "explore": {
+      "frames": 67,
+      "frame_p50": 1.8,
+      "frame_p95": 2.9,
+      "draw_p50": 1,
+      "draw_p95": 1.2,
+      "raf_p50": 16.7,
+      "raf_p95": 16.8
+    },
+    "rotation": {
+      "frames": 29,
+      "frame_p50": 2.2,
+      "frame_p95": 4.1,
+      "draw_p50": 1.4,
+      "draw_p95": 3.6,
+      "raf_p50": 16.7,
+      "raf_p95": 16.7
+    },
+    "zoom": {
+      "frames": 38,
+      "frame_p50": 1.7,
+      "frame_p95": 4.2,
+      "draw_p50": 1,
+      "draw_p95": 3.5,
+      "raf_p50": 16.7,
+      "raf_p95": 16.7
+    },
+    "m10": {
+      "frames": 67,
+      "frame_p50": 3.2,
+      "frame_p95": 3.8,
+      "draw_p50": 2.4,
+      "draw_p95": 2.8,
+      "raf_p50": 16.7,
+      "raf_p95": 16.8
+    },
+    "blast": {
+      "frames": 33,
+      "frame_p50": 2.4,
+      "frame_p95": 4.6,
+      "draw_p50": 1.4,
+      "draw_p95": 4.1,
+      "raf_p50": 16.7,
+      "raf_p95": 16.8
+    },
+    "boulder": {
+      "frames": 65,
+      "frame_p50": 2.1,
+      "frame_p95": 2.7,
+      "draw_p50": 1.1,
+      "draw_p95": 1.6,
+      "raf_p50": 16.7,
+      "raf_p95": 16.7
+    },
+    "charge": {
+      "frames": 74,
+      "frame_p50": 5.1,
+      "frame_p95": 8.5,
+      "draw_p50": 4.3,
+      "draw_p95": 7.2,
+      "raf_p50": 16.7,
+      "raf_p95": 16.8
+    },
+    "guild": {
+      "frames": 67,
+      "frame_p50": 1.9,
+      "frame_p95": 2.6,
+      "draw_p50": 1.3,
+      "draw_p95": 1.5,
+      "raf_p50": 16.7,
+      "raf_p95": 16.8
+    }
+  },
+  "cache": {
+    "m1": {
+      "scene": "m1",
+      "requested": 26,
+      "decoded": 26,
+      "portraits": 3,
+      "rgba": 7495424,
+      "decodeMaxMs": 70,
+      "errors": [],
+      "floorTextures": 23
+    },
+    "m10": {
+      "scene": "m10",
+      "requested": 41,
+      "decoded": 41,
+      "portraits": 3,
+      "rgba": 13468544,
+      "decodeMaxMs": 72,
+      "errors": [],
+      "floorTextures": 29
+    },
+    "m14": {
+      "scene": "m14",
+      "requested": 58,
+      "decoded": 58,
+      "portraits": 3,
+      "rgba": 24090752,
+      "decodeMaxMs": 70,
+      "errors": [],
+      "floorTextures": 24
+    },
+    "guild-end": {
+      "scene": "hub",
+      "requested": 71,
+      "decoded": 71,
+      "portraits": 0,
+      "rgba": 12401856,
+      "decodeMaxMs": 73.89999985694885,
+      "errors": [],
+      "floorTextures": 8
+    },
+    "return-m1": {
+      "scene": "m1",
+      "requested": 26,
+      "decoded": 26,
+      "portraits": 3,
+      "rgba": 7495424,
+      "decodeMaxMs": 70,
+      "errors": [],
+      "floorTextures": 23
+    }
+  },
+  "density": 16,
+  "m5_events": [
+    "act",
+    "bomb",
+    "boom",
+    "caption",
+    "idle",
+    "slide"
+  ],
+  "to_guild_ms": 243,
+  "return_m1_ms_including_90ms_settle": 138,
+  "legacy_camera_twice": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "touch": {
+    "view": 1,
+    "zoom": 1.5,
+    "panel": "board"
+  }
+}

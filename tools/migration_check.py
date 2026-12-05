@@ -37,7 +37,7 @@ def verify(browser, url):
       const draw = CanvasRenderingContext2D.prototype.fillText;
       window.versionDrawn = false;
       CanvasRenderingContext2D.prototype.fillText = function(text,...args) {
-        if (String(text).includes('v0.8')) window.versionDrawn = true;
+        if (String(text).includes('v0.9')) window.versionDrawn = true;
         return draw.call(this,text,...args);
       };
     })()""")
@@ -62,7 +62,7 @@ def verify(browser, url):
     normal = storage('guildward_save')
     opts = storage('guildward_opt')
     assert normal and opts and page.evaluate('fixtureIntact()')
-    for slot, model, gear, mission in [('B','Rn','standard','m12'),('C','R7','first','m13')]:
+    for slot, model, gear, mission in [('A','R','standard','m9'),('B','Rn','standard','m12'),('C','R7','first','m13')]:
         open_game('?eval')
         keys = page.evaluate('G21.buttons().map(b=>b.key)')
         assert all('eval_'+x in keys for x in ('A','B','C','R','Rn','R7','standard','first'))
