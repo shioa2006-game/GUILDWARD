@@ -226,8 +226,8 @@
     return p ? R.modelPoint([e.x,e.y,e.z],e.heading,p,e.spriteScale,A.data(e.asset).gain) : null;
   };
   let board, previousSt;
-  Object.assign(W,{k:0,zoom:1.25,revision:0,unitRects:[],objRects:[]});
-  W.baseZoom=st=>st.sec==='hub' ? 1.25 : 1;
+  W.baseZoom=()=>1;
+  Object.assign(W,{k:0,zoom:W.baseZoom(),revision:0,unitRects:[],objRects:[]});
   W.cameraFor=(st,raw=false)=>R.camera(st,W.k,raw?0:Math.round(W.LW/2-W.cam.x),raw?0:Math.round(W.LH/2-W.cam.y),W.zoom);
   W.draw=function(ctx,view,t) {
     const st=view.st;
