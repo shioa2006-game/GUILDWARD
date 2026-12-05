@@ -135,7 +135,7 @@
     G.entry = S.clone(G.st);
     G.cleared = false;
     G.stampSeen = [];
-    G.sel = 'riko'; R.k = 0; R.zoom = R.baseZoom;
+    G.sel = 'riko'; R.k = 0; R.zoom = R.baseZoom(G.st);
     enterPlay();
     G.banner = { text: r.kind + '　' + r.title, sub: '目的：' + r.goal, t: 0, life: 2.8, big: true };
     const looks = def.looks || [(() => {
@@ -181,7 +181,7 @@
     const p = sv.play;
     G.req = p.req; G.sec = D.map(D.req(p.req).map);
     G.st = p.st; G.entry = p.entry || S.clone(p.st); R.k = GWRender.mod(p.camera?.v === 1 ? p.camera.k|0 : (p.rot|0)*2);
-    R.rot=Math.floor(R.k/2); R.zoom = limitZoom(p.camera?.zoom || R.baseZoom); G.sel = p.sel || 'riko'; G.cleared = !!p.cleared;
+    R.rot=Math.floor(R.k/2); R.zoom = limitZoom(p.camera?.zoom || R.baseZoom(G.st)); G.sel = p.sel || 'riko'; G.cleared = !!p.cleared;
     for (const st of [G.st, G.entry]) S.addNewObjs(st, G.sec);
     G.stampSeen = (p.stampSeen || []).slice();
     enterPlay();
@@ -1342,8 +1342,8 @@
     else if (key.toLowerCase()==='e') rotate(1);
     else if (key==='+' || key==='=') zoomBy(1);
     else if (key==='-') zoomBy(-1);
-    else if (key==='0') zoomBy((R.baseZoom-R.zoom)*4);
-    else if (key==='Home') {G.camOff=[0,0];R.zoom=R.baseZoom;rotate(-R.k);}
+    else if (key==='0') zoomBy((R.baseZoom(G.st)-R.zoom)*4);
+    else if (key==='Home') {G.camOff=[0,0];R.zoom=R.baseZoom(G.st);rotate(-R.k);}
     else return false;
     return true;
   }
@@ -2770,7 +2770,12 @@
         glow(sx, sy - 3, 46 * f, '255,150,70', 0.22);
         glow(sx, sy - 3, 12, '255,220,150', 0.35);
       }
-      if (o.k === 'deco' && o.sub === 'hearth') { const [sx, sy] = R.projF(st, o.x, o.y, o.z + 1); const f = 0.9 + Math.sin(t * 9) * 0.08; glow(sx, sy - 6, 90 * f, '255,140,60', 0.3); glow(sx, sy - 6, 20, '255,220,150', 0.4); }
+      if (o.k === 'deco' && o.sub === 'hearth') {
+        const [sx, sy] = R.projF(st, ...R.socket(st, o, 'fire'));
+        const f = 0.9 + Math.sin(t * 9) * 0.08;
+        glow(sx, sy, 90 * f, '255,140,60', 0.3);
+        glow(sx, sy, 20 * f, '255,220,150', 0.4);
+      }
       if (o.k === 'crystal' && o.lit) { const [sx, sy] = R.projF(st, o.x, o.y, o.z + 2); glow(sx, sy - 6, 36, '140,220,255', 0.3 + 0.08 * Math.sin(t * 4)); }
       if (o.k === 'chest' && !o.open && o.item) { const [sx, sy] = R.projF(st, o.x, o.y, o.z + 1.5); glow(sx, sy, 18, '255,230,160', 0.22); }
       if (o.k === 'wagon') { const [sx, sy] = R.projF(st, o.x, o.y, o.z + 2); glow(sx, sy - 6, 22, '255,220,160', 0.12); }

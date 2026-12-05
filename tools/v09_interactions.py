@@ -66,12 +66,13 @@ def main():
         assert result['actual']==result['after']<result['before'] and result['flipped']
         scene(p,'m1')
         zooms=[]
-        for keys in (['-']*3,['0'],['=']*3):
+        assert p.evaluate('R21.zoom')==1
+        for keys in (['-']*2,['0'],['=']*4):
             for key in keys:p.keyboard.press(key)
             p.wait_for_timeout(150)
             im=Image.open(io.BytesIO(p.locator('#cv').screenshot())).convert('RGB').resize((512,288))
             zooms.append((p.evaluate('R21.zoom'),im))
-        assert [v for v,_ in zooms]==[.5,1.25,2]
+        assert [v for v,_ in zooms]==[.5,1,2]
         strip=Image.new('RGB',(1536,288))
         for n,(_,im) in enumerate(zooms):strip.paste(im,(512*n,0))
         strip.save(OUT/'zoom.jpg',quality=84)

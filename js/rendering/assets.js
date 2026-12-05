@@ -55,17 +55,19 @@
     portraits.clear();
     for (const id of ids) for (const name of Object.keys(pack.assets[id].clips)) image(id, name);
   }
-  function portrait(kind, dir = 0) {
+  function portrait(kind, dir) {
     const id = resolve({k:kind});
     const c = pack.assets[id]?.clips.idle;
     if (!c) return null;
-    const key = id + '/' + dir;
+    // 会話の立ち絵は正面（S）。向き指定のある画像は従来の4方向に対応する。
+    const row = dir === undefined ? 0 : R.mod(1 + dir * 2);
+    const key = id + '/' + row;
     if (portraits.has(key)) return portraits.get(key);
     const im = image(id, 'idle');
     if (!im) return null;
     const [w,h] = c.cell;
     const cv = document.createElement('canvas');
-    const row=R.mod(1+dir*2),[l,t,r,b]=c.portraits[row];
+    const [l,t,r,b]=c.portraits[row];
     cv.width=r-l;cv.height=b-t;
     cv.getContext('2d').drawImage(im,row*w+l,t,cv.width,cv.height,0,0,cv.width,cv.height);
     const result = {c:cv,w:cv.width,h:cv.height};

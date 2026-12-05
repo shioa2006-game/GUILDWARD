@@ -80,7 +80,7 @@
     G.st = H.st; G.vs = S.clone(H.st); G.sec = D.HUB;
     G.disp = {}; G.odisp = {}; G.queue = []; G.cur = null; G.busy = false; G.fx = []; G.lines = []; G.pops = []; G.bubbles = []; G.narr = []; G.banner = null; G.caption = null; G.bloom = null; G.poi = [];
     GWRender.assets.prepare(H.st,true);
-    G.sel = 'riko'; const cam=G.guildCamera; R.k=GWRender.mod(cam?.v===1?cam.k|0:0); R.rot=Math.floor(R.k/2); R.zoom=Math.max(.5,Math.min(2,cam?.zoom || R.baseZoom)); G.camOff=[0,0]; R.hubPick = true;
+    G.sel = 'riko'; const cam=G.guildCamera; R.k=GWRender.mod(cam?.v===1?cam.k|0:0); R.rot=Math.floor(R.k/2); R.zoom=Math.max(.5,Math.min(2,cam?.zoom || R.baseZoom(H.st))); G.camOff=[0,0]; R.hubPick = true;
     a.resetBox();
     R.resetCache(H.st);
     refreshDeco();
@@ -986,7 +986,7 @@
     const x = 160, y = 470, w = 960, h = 190;
     panel(x, y, w, h, 0.95, a.colorOf(who));
     const kind = portraitKind(who);
-    const fr = kind && SP.frame(kind, 0, 'idle');
+    const fr = kind && SP.frame(kind);
     if (fr) { const s=Math.min(104/fr.w,144/fr.h);ctx.imageSmoothingEnabled=false;ctx.drawImage(fr.c,x+16,y+20,fr.w*s,fr.h*s); }
     const tx = fr ? x + 140 : x + 40;
     if (who !== 'narr') txt(a.nameOf(who), tx, y + 44, 22, a.colorOf(who));

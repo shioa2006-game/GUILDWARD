@@ -144,6 +144,12 @@
     e.heading=e.heading ?? R.faces[e.face ?? e.dir] ?? 0;
     e.ms=e.ms ?? t*1000;
     if(e.sub==='banner' && st.sec==='hub') { e.y-=.48;e.z+=2.5; }
+    if(e.sub==='hearth' && st.sec==='hub'){
+      // 西壁の内面に暖炉の背を合わせ、炉口を広間（東）へ向ける。
+      const backY=A.clip(e.asset,'idle').bounds_xyz_by_frame[0][0][1];
+      e.heading=R.direction(1,0);
+      e.x=source.x-.5-backY/14;
+    }
     if(e.k==='anchor' && !e.motion){
       // 輪の背板を隣接する壁面に合わせる。作用する升は元のsim座標。
       const wall=S.DIRS.find(([dx,dy])=>{
@@ -169,7 +175,8 @@
     return p ? R.modelPoint([e.x,e.y,e.z],e.heading,p,1,A.data(e.asset).gain) : null;
   };
   let board, previousSt;
-  Object.assign(W,{k:0,zoom:1.25,baseZoom:1.25,revision:0,unitRects:[],objRects:[]});
+  Object.assign(W,{k:0,zoom:1.25,revision:0,unitRects:[],objRects:[]});
+  W.baseZoom=st=>st.sec==='hub' ? 1.25 : 1;
   W.cameraFor=(st,raw=false)=>R.camera(st,W.k,raw?0:Math.round(W.LW/2-W.cam.x),raw?0:Math.round(W.LH/2-W.cam.y),W.zoom);
   W.draw=function(ctx,view,t) {
     const st=view.st;
