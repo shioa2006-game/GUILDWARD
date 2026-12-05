@@ -17,6 +17,7 @@ Git for Windows 2.53.0 の `git subtree split` を使用した。再現する場
 $src = 'C:\DevelopmentEnvironment\ONE_PROMPT_WORLDS'
 $dest = 'C:\DevelopmentEnvironment\GUILDWARD'
 $scratch = Join-Path $env:TEMP ('guildward-migration-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $scratch
 $copy = Join-Path $scratch 'source'
 git clone --single-branch --branch main --no-tags --no-hardlinks --no-checkout $src $copy
 git -C $copy restore --source=HEAD --staged --worktree -- beyond2
@@ -42,6 +43,10 @@ git -C $dest remote add origin https://github.com/shioa2006-game/GUILDWARD.git
 | 移管元 .git | 2,987 | 60,360,023 |
 | 独立版の抽出直後の作業ファイル | 241 | 20,527,448 |
 | 独立版の抽出直後の .git | 26 | 12,156,691 |
+| 独立環境の整備・初回push後の作業ファイル | 248 | 20,554,607 |
+| 同時点の独立版 .git | 72 | 12,438,425 |
+
+整備後の計測点は `084f2d775d79fb762897703aeb07214c7d892601`。続く公開確認の追記により、報告書とGit管理情報のサイズは増減する。
 
 ルートの `index.html` と `js/` にマップ、描画、音、ギルド、通常・比較モードがある。`design/` に設計、ミッション仕様、バランス研究、Fable・Dots・人間の比較を受けた判断を収録した。`tools/` に自動検査、固定手順、通しプレイ、保存再開検査がある。`verification/` と歴代 `VERIFICATION*.md` に実行結果、画面記録、再現手順がある。v0.9の6資料は [描画調査](design/ASSET_RENDERING_REVIEW.md)、[暫定仕様](design/ASSET_RENDERING_SPEC.md)、[素材台帳](design/ASSET_INVENTORY.md)、[実証計画](design/RENDERING_LAB_PLAN.md)、[SpriteStack出力依頼](design/SPRITESTACK_EXPORT_REQUEST.md)、[実装計画](design/RENDERING_V09_IMPLEMENTATION_PLAN.md)。
 
@@ -106,6 +111,10 @@ Node.js v24.13.1、Python 3.12.1、Playwright と Microsoft Edge の使い捨て
 
 ## 公開と旧ギャラリー
 
-初回push前に、対象ディレクトリ、originの送信先、空のリモート、追跡内容、参照とテストを確認した。公開・配信の実測結果はこの節に追記する。
+1. `C:\DevelopmentEnvironment\GUILDWARD` で `origin` の送信先が `https://github.com/shioa2006-game/GUILDWARD.git` であることと、リモートに参照がないことを再確認。`git push -u origin main` で抽出27件と [独立環境の整備コミット](https://github.com/shioa2006-game/GUILDWARD/commit/084f2d775d79fb762897703aeb07214c7d892601) を送信した。`git ls-remote --symref origin HEAD refs/heads/main` でローカルmainと同じ完全SHAを確認した。
+2. GitHub Pagesを「Deploy from a branch」、`main`、`/ (root)` に設定した。公開後、[通常入口](https://shioa2006-game.github.io/GUILDWARD/)・[評価入口](https://shioa2006-game.github.io/GUILDWARD/index.html?eval) と全8本のJSを取得。10リクエストすべてHTTP 200、内容は該当するGit blobとバイト単位で一致した。
+3. `python tools/migration_check.py --url https://shioa2006-game.github.io/GUILDWARD/` が公開先で完走した。タイトルのv0.8、Web Audio、通常用新規保存と続き、評価用の保存B→m12／保存C→m13、記録・設定の分離、ページ例外・取得失敗0を確認。公開設定のための人手作業はない。
+4. 公開動作確認後、旧ギャラリーの該当カードのプレイ先と変更履歴リンクだけを別のローカルコミット `bec8dee` にした。ブラウザでローカルの `beyond.html#beyond2` のリンク2件と旧公開版の `?eval` を確認。ONE_PROMPT_WORLDSへのpushはしていないため、公開中の旧ギャラリーは従来どおり。人間による移管確認後、リンク変更を公開するか判断できる。
+5. 公開検証の追記は独立版mainの別コミット。最新の報告コミットは `git log -1 -- MIGRATION_REPORT.md`、リモートの先端は `git ls-remote origin refs/heads/main` で確認できる。
 
 旧ギャラリーの該当箇所は `assets/js/beyond.js` のGUILDWARD項目（プレイ先 `path` と `changelog`）。サムネイルは旧ギャラリー内を参照できる。旧ゲームを残すことで、旧URLや旧データからの再開も引き続き利用できる。将来、旧入口から案内する場合は元のURLのsearch・hashを新しいベースに付けて引き継ぎ、旧版を遊ぶ明示リンクも残す。
