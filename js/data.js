@@ -1375,7 +1375,7 @@
       { id: 'counter1', k: 'deco', sub: 'counter', x: 9, y: 2, h: 1 },
       { id: 'counter2', k: 'deco', sub: 'counter', x: 10, y: 2, h: 1 },
       { id: 'hearth', k: 'deco', sub: 'hearth', x: 1, y: 4, h: 3 },
-      { id: 'desk', k: 'deco', sub: 'desk', x: 2, y: 8, h: 1 },
+      { id: 'desk', k: 'deco', sub: 'desk', x: 2, y: 8, h: 1, dir: 2 }, // 引き出しをドーラ側に向け、長辺を西壁と平行に置く。
       { id: 'table1', k: 'deco', sub: 'table', x: 5, y: 5, h: 1 },
       { id: 'table2', k: 'deco', sub: 'table', x: 8, y: 7, h: 1 },
       { id: 'anvil', k: 'deco', sub: 'anvil', x: 10, y: 6, h: 1 },
