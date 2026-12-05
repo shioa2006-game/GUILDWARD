@@ -41,7 +41,7 @@
   A.on = G.opt.on; A.vol = G.opt.vol;
   function saveOpt() { try { localStorage.setItem(OPT_KEY, JSON.stringify(G.opt)); } catch (e) { /* 無視 */ } }
 
-  let shown = null, hoverKey = '';
+  let shown = null, hoverKey = '', dock = null, touchPick = null;
 
   // ---------- 保存 ----------
   // 戻すの履歴・依頼の始め・戦いの前・手番の始めは、一度つくったら書きかえない写し。文字にした結果を覚えておき、保存のたびに文字にしなおさない（v0.6）
@@ -1167,7 +1167,7 @@
 
   // 選択や状態がかわったら、表示用の情報をつくりなおす
   function refresh() {
-    R.revision++; shown=null; hoverKey='';
+    R.revision++; dock=null; touchPick=null; shown=null; hoverKey='';
     const st = G.st;
     if (G.scene !== 'play') return;
     G.intents = st.mode === 'combat' ? S.intents(st) : [];
@@ -1230,7 +1230,7 @@
     A.init();
     G.mouse = toCanvas(ev);
     if (ev.button === 2 || ev.button === 1) { G.drag = { x: G.mouse[0], y: G.mouse[1], ox: G.camOff[0], oy: G.camOff[1], moved: false, btn: ev.button }; return; }
-    click(G.mouse[0], G.mouse[1]);
+    click(G.mouse[0], G.mouse[1], ev.sourceCapabilities?.firesTouchEvents);
   });
   cv.addEventListener('mouseup', (ev) => {
     if (G.drag && (ev.button === 2 || ev.button === 1)) {
@@ -1288,7 +1288,7 @@
     for (let k = G.buttons.length - 1; k >= 0; k--) { const b = G.buttons[k]; if (x >= b.x && y >= b.y && x < b.x + b.w && y < b.y + b.h && !b.off) return b; }
     return null;
   }
-  function click(x, y) {
+  function click(x, y, touch) {
     const b = hitButton(x, y);
     if (b) { A.sfx('click'); b.fn(); return; }
     if (G.scene === 'story') { storyNext(false); return; }
@@ -1300,15 +1300,23 @@
     if (G.busy) { G.ff = true; return; }
     const frame=R.frame;
     if (!frame || frame.stateRevision!==R.revision || frame.sec!==G.st.sec) return;
-    if (!shown || shown.x!==x || shown.y!==y) {
-      const previous=shown?.hv?.plan?.intent;
-      // 指のタップは同じ表示面から一度だけ解決する。
+    const painted = shown && shown.frame === frame && shown.x === x && shown.y === y && shown.hv === G.hv;
+    if (!painted) {
+      const previous = shown?.hv?.plan?.intent || shown?.hv?.intent;
       computeHover();
-      shown={x,y,hv:G.hv,frame};
-      if(previous && JSON.stringify(previous)!==JSON.stringify(G.hv?.plan?.intent))return;
+      hoverKey = '';
+      const next = G.hv?.plan?.intent || G.hv?.intent;
+      if (!touch && previous && JSON.stringify(previous) !== JSON.stringify(next)) return;
     }
-    if (shown.frame!==frame || shown.hv!==G.hv) return;
-    const hv = shown.hv;
+    const hv = G.hv;
+    // ホバーできない端末では重なりだけを選び直せるようにする。
+    if (touch && G.ovl?.n > 1 && !(touchPick && touchPick.sig === G.ovl.sig &&
+        Math.hypot(x-touchPick.x,y-touchPick.y) < 10)) {
+      touchPick = {x,y,sig:G.ovl.sig};
+      G.ovl.shown = true;
+      return;
+    }
+    touchPick = null;
     if (!hv) return;
     if (hv.intent && hv.intent.k === 'select') { selectHero(hv.intent.id); return; }
     if (hv.plan && hv.plan.ok) {
@@ -1352,7 +1360,7 @@
     R.zoom=next; boxCache=null;
     const base=camTarget();
     G.camOff[0]+=desired[0]-base[0];G.camOff[1]+=desired[1]-base[1];
-    snapCam(); shown=null;hoverKey='';
+    snapCam(); dock=null; touchPick=null; shown=null;hoverKey='';
     save();
   }
   function cameraKey(key){
@@ -1379,7 +1387,7 @@
     G.rotT = 0.25;
     boxCache = null;
     snapCam();
-    if (G.scene==='play') {G.ovl=null;G.hv=null;shown=null;hoverKey='';}
+    if (G.scene==='play') {dock=null;touchPick=null;G.ovl=null;G.hv=null;shown=null;hoverKey='';}
     save();
   }
   function toggleSound() { G.opt.on = !G.opt.on; A.setOn(G.opt.on); saveOpt(); }
@@ -1539,45 +1547,12 @@
   function computeHover() {
     G.hv = null;
     if (G.scene !== 'play' || !G.st || G.busy || G.menu || G.help || G.loseMenu || G.trans) { G.ovl = null; return; }
-    let [mx, my] = G.mouse;
-    // かさなりの札（v0.6・U-7 の 7.4）：札が出ているあいだ、ポインタが札の上か、札が出たときの位置から 16px 以内なら、候補は札が出たときの位置で数える
-    const ov = G.ovl;
-    const onChip = !!(ov && ov.shown && ov.rect && mx >= ov.rect.x && my >= ov.rect.y && mx < ov.rect.x + ov.rect.w && my < ov.rect.y + ov.rect.h);
-    // 札へポインタを運ぶ途中（札が出た位置と札のあいだ）でも、札は消えない・候補は変わらない
-    let keep = false;
-    if (ov && ov.shown && ov.rect) {
-      const r = ov.rect;
-      const corners = [[r.x-12,r.y-12],[r.x+r.w+12,r.y-12],[r.x+r.w+12,r.y+r.h+12],[r.x-12,r.y+r.h+12]];
-      const cross = (a,b) => (b[0]-a[0])*(my-a[1]) - (b[1]-a[1])*(mx-a[0]);
-      const anchor = [ov.ax,ov.ay];
-      const inside = Math.hypot(mx-ov.ax,my-ov.ay) <= 16 || corners.some((p,i) => {
-        const q = corners[(i+1)%4];
-        if ((p[0]-ov.ax)*(q[1]-ov.ay) === (p[1]-ov.ay)*(q[0]-ov.ax)) return false;
-        const a=cross(anchor,p), b=cross(p,q), c=cross(q,anchor);
-        return (a>=0 && b>=0 && c>=0) || (a<=0 && b<=0 && c<=0);
-      });
-      if (inside) ov.outside = null;
-      else if (ov.outside == null) ov.outside = performance.now();
-      keep = inside || performance.now() - ov.outside < 300;
-      if (!keep) G.ovl = null;
-    }
-    if(keep && !onChip && !ov.cycled && R.frame && (ov.tx!==R.frame.camera.tx || ov.ty!==R.frame.camera.ty)){
-      keep=false;G.ovl=null;
-    }
-    if (keep) { mx = ov.ax; my = ov.ay; }
-    else if (hitButton(mx, my) || inUI(mx, my)) { G.ovl = null; return; }
-    if (overBubble(mx, my)) { G.ovl = null; return; }
-    if (G.camLook && G.camLook.intro) return;
-    G.hoverPt = [mx, my];
-    // 同じ視点で札を保持している間は、待機アニメの1ピクセルの揺れで相手を取り直さない。
-    // 盤面の操作・選び直し・視点回転では refresh が候補を破棄する。
-    const sameView = keep && !G.camLook && !G.shake &&
-      Math.abs(ov.camX - R.cam.x) < 0.5 && Math.abs(ov.camY - R.cam.y) < 0.5;
-    if (keep && (onChip || sameView)) {
-      G.hv = ov.cands[ov.idx];
-      return;
-    }
-    overlapPick(baseHover(mx, my), mx, my, onChip);
+    const [mx, my] = G.mouse;
+    // HUD上だけは直前の重なりを参照する。盤面上の座標を以前の位置へ丸めない。
+    if (overDock(mx,my) && dock) { G.ovl=dock; G.hv=dock.cands[dock.idx]; return; }
+    if (hitButton(mx,my) || inUI(mx,my) || overBubble(mx,my) || G.camLook?.intro) { G.ovl=null; return; }
+    G.hoverPt = [mx,my];
+    overlapPick(baseHover(mx,my),mx,my);
   }
   // 指している所の、いつもの相手（v0.5 までの computeHover の決め方そのまま。v0.6 で、結果を返す形にした）
   function baseHover(mx, my) {
@@ -1714,21 +1689,23 @@
     if (h.cell) { const sf = S.surface(st, h.cell[0], h.cell[1]); return sf.void ? '谷' : '床（' + h.cell.join(',') + '・' + sf.z + '段）'; }
     return '';
   }
-  function overlapPick(hv0, mx, my, onChip) {
+  function overlapPick(hv0, mx, my) {
     let ov = G.ovl;
     if (!hv0) { G.hv = null; G.ovl = null; return; }
     const cands = overlapCands(hv0, mx, my);
     const sig = cands.map(hvKey).join('|');
+    if (dock?.cycled && dock.sig === sig && Math.hypot(mx-dock.ax,my-dock.ay)<10) ov=dock;
     if (!ov || ov.sig !== sig) {
       const keep=ov?.cycled && ov.cands?.[ov.idx] ? cands.findIndex(h=>hvKey(h)===hvKey(ov.cands[ov.idx])):-1;
       // 候補の並びが変わった：いつもの相手に戻る（札も一度消える）
       ov = G.ovl = { sig, idx: Math.max(0,keep), n: cands.length, ax: mx, ay: my, still: G.t, shown: false, cycled: keep>=0, rect: null };
     }
+    G.ovl = ov;
     ov.n = cands.length;
     ov.cands = cands;
     ov.camX = R.cam.x; ov.camY = R.cam.y; ov.tx=R.frame?.camera.tx;ov.ty=R.frame?.camera.ty;
     ov.names = cands.map(candName);
-    if (!onChip && !ov.shown) { ov.ax = mx; ov.ay = my; }
+    ov.ax = mx; ov.ay = my;
     if (ov.idx >= cands.length) ov.idx = 0;
     const hv = cands[ov.idx];
     if (ov.idx > 0 && !hv.derived) { deriveIntent(hv); hv.derived = true; }
@@ -1761,38 +1738,27 @@
     G.prof.tips[key] = 1;
     G.pendingTips = (G.pendingTips || []).concat([text]);
   }
-  // かさなりの札（7.4）：かさなりの所でポインタが 0.4 秒止まったとき、または一度でも切りかえたあと。ポインタの右下（見こみの札・吹き出しとは重ねない）
+  // 左の人物札と右の手番ボタンの間に、候補を切り替える専用欄を設ける。
+  const dockRect = {x:690,y:680,w:338,h:38};
+  function overDock(x,y) {
+    const r = dockRect;
+    return dock && x >= r.x && x < r.x+r.w && y >= r.y && y < r.y+r.h;
+  }
   function drawOverlapChip() {
-    if (G.ovl && G.ovl.outside != null && performance.now() - G.ovl.outside >= 300) computeHover();
+    if (G.busy || G.menu || G.help || G.loseMenu || G.trans) { dock=null; return; }
     const ov = G.ovl;
-    if (!ov || ov.n < 2 || G.busy || G.scene !== 'play' || G.menu || G.help || G.loseMenu || G.trans) { if (ov) ov.rect = null; return; }
-    if (!ov.shown && G.t - ov.still >= 0.4) { ov.shown = true; tipOnce('overlap', '重なっている。F（または札を押す）で、指す相手を切りかえられる'); }
-    if (!ov.shown) { ov.rect = null; return; }
-    const line1 = 'かさなり ' + (ov.idx + 1) + '/' + ov.n + '：' + (ov.names[ov.idx] || '') + '　F で次へ';
-    const others = ov.names.filter((n, i) => i !== ov.idx).slice(0, 3).join('・');
-    ctx.font = 'bold 15px ' + FONT;
-    const w = Math.ceil(Math.max(...ov.names.map((name,i) => ctx.measureText('かさなり ' + (i+1) + '/' + ov.n + '：' + name + '　F で次へ').width),
-      ...ov.names.map((_,i) => ('ほか：' + ov.names.filter((n,j) => i !== j).slice(0,3).join('・')).length * 13))) + 24, h = others ? 46 : 28;
-    const avoid = [G.tipRect, G.bubbleRect, G.narrRect].filter(Boolean);
-    const hit = (x, y) => avoid.some(r => x < r.x + r.w && x + w > r.x && y < r.y + r.h && y + h > r.y);
-    const ax = ov.ax, ay = ov.ay;
-    const coversAnchor = (x,y) => ax >= x-3 && ax <= x+w+3 && ay >= y-3 && ay <= y+h+3;
-    const tries = [[ax + 22, ay + 18], [ax - w - 16, ay + 18], [ax + 22, ay - h - 14], [ax - w - 16, ay - h - 14]];
-    if (G.tipRect) tries.push([G.tipRect.x, G.tipRect.y - h - 4], [G.tipRect.x, G.tipRect.y + G.tipRect.h + 4]);
-    let pos = ov.rect && ![G.bubbleRect, G.narrRect].filter(Boolean).some(r =>
-      ov.rect.x < r.x + r.w && ov.rect.x + w > r.x && ov.rect.y < r.y + r.h && ov.rect.y + h > r.y) ? [ov.rect.x, ov.rect.y] : null;
-    // 画面端では、元の対象を覆う位置へ丸める前に、反対側の置き場所を探す。
-    if (!pos) pos = tries.find(([x,y]) => x >= 6 && y >= 70 && x+w <= 1274 && y+h <= 612 && !coversAnchor(x,y) && !hit(x,y));
-    if (!pos) for (const [x0, y0] of tries) { const x = Math.max(6, Math.min(1274 - w, x0)), y = Math.max(70, Math.min(612 - h, y0)); if (!coversAnchor(x,y) && !hit(x, y)) { pos = [x, y]; break; } }
-    if (!pos) {
-      const x = ax + 22 + w <= 1274 ? ax + 22 : ax - w - 16;
-      pos = [Math.max(6, Math.min(1274-w, x)), Math.max(70, Math.min(612-h, ay+18))];
+    if (ov?.n > 1 && (ov.shown || G.t-ov.still >= .4)) {
+      ov.shown=true; dock=ov;
+      tipOnce('overlap','重なっている。F または画面下の候補札で相手を選べる');
     }
-    const [x, y] = pos;
-    ov.rect = { x, y, w, h };
-    button('ovl', '', x, y, w, h, () => cycleOverlap(1), { bg: 'rgba(24,30,52,0.94)' });
-    txt(line1, x + 12, y + 20, 15, '#e8f4ff');
-    if (others) txt('ほか：' + others, x + 12, y + 39, 13, '#a8b0d0', 'left', 'normal');
+    if (!dock) return;
+    const {x,y,w,h}=dockRect;
+    dock.rect=dockRect;
+    const label='候補 '+(dock.idx+1)+'/'+dock.n+'　'+dock.names[dock.idx]+'　▶ F';
+    button('ovl',label,x,y,w,h,()=>{
+      G.ovl=dock;
+      cycleOverlap(1);
+    },{size:15});
   }
   function inUI(x, y) {
     const n = partyIds().length;
@@ -3147,13 +3113,13 @@
     const a = Math.min(1, c.t * 5, Math.max(0, (6 - c.t)));
     if (a <= 0) return;
     ctx.globalAlpha = a;
-    const x = x0 || 640, y = 628, w = G.st.mode === 'combat' ? 1040 - x - 12 : 1266 - x;
-    panel(x, y, w, 76, 0.88, c.combo ? '#ffe08a' : 'rgba(170,160,210,0.35)');
+    const x = x0 || 640, y = dock ? 616 : 628, w = G.st.mode === 'combat' ? 1040 - x - 12 : 1266 - x;
+    panel(x, y, w, dock ? 62 : 76, 0.88, c.combo ? '#ffe08a' : 'rgba(170,160,210,0.35)');
     let xx = x + 14;
     if (c.combo) { txt('連携！', xx, y + 30, 18, '#ffe08a'); xx += 66; }
     for (const id of c.who || []) { const nm = nameOf(id); ctx.fillStyle = colorOf(id); ctx.fillRect(xx, y + 16, 14, 14); txt(nm, xx + 18, y + 30, 16, colorOf(id)); xx += 26 + nm.length * 16; }
     const lines = wrap(c.text, Math.floor((w - 28) / 17.5));
-    lines.slice(0, 2).forEach((l, k) => txt(l, x + 14, y + 54 + k * 20, 17, '#f4ecd8', 'left', 'normal'));
+    lines.slice(0, 2).forEach((l, k) => txt(l, x + 14, y + (dock ? 43 : 54) + k * (dock ? 17 : 20), dock ? 15 : 17, '#f4ecd8', 'left', 'normal'));
     ctx.globalAlpha = 1;
   }
   // ねぐらの印の文（v0.5：合図で起きる組／v0.6：波のねぐらは、何番めの遠ぼえ・いつかを出す。05 4.8 の5）
@@ -3182,8 +3148,14 @@
       const DIRW = ['東', '南', '西', '北'];
       const dirW = (I.k === 'push' || I.k === 'pull' || I.k === 'waft') && I.dir !== undefined && I.ref ? '（' + DIRW[I.dir] + 'へ）' : '';   // v0.6（U-12）：向きを言葉でも
       const verb = I.k === 'move' ? (st.mode === 'explore' ? 'ここへ歩く' : 'ここへ動く') : (p.make ? '氷のかたまりをつくる' : I.floor ? '床を凍らせる' : I.set ? '発破を置く' : VERBNAME[I.k] + dirW);
-      lines.push([nameOf(who) + '：' + verb, colorOf(who)]);
-      if (hv.pv && hv.pv.cap && (hv.pv.cap.action || !hv.pv.safe.length)) lines.push(['▶ ' + fut(hv.pv.cap.text), '#ffe9a0']);
+      const destination = hv.obj?.k === 'chest' && I.k === 'move' ? candName(hv) + 'へ歩く' : verb;
+      lines.push([nameOf(who) + '：' + destination, colorOf(who)]);
+      const discoveries = hv.pv?.evs.filter(e=>e.k==='found') || [];
+      for (const event of discoveries) {
+        const person=S.unitById(st,event.id);
+        lines.push(['この行動で見つかる：'+(person.name || nameOf(person.id)), '#ffe9a0']);
+      }
+      if (hv.pv && hv.pv.cap && !discoveries.length && (hv.pv.cap.action || !hv.pv.safe.length)) lines.push(['▶ ' + fut(hv.pv.cap.text), '#ffe9a0']);
       if (st.mode === 'combat' && S.carryFree(st, S.unitById(st, who), I)) lines.push(['（運んでも、ナギはまだ動ける）', '#d8f4ff']);
       const meetE = hv.pv && st.mode === 'explore' && hv.pv.evs.find(e => e.k === 'meet');
       if (meetE) lines.push([hv.meetTalk ? '▶ ' + nameOf(meetE.id) + 'に声をかける' : '！歩く途中で、' + nameOf(meetE.id) + 'に会う（そこで止まる）', '#d8f4ff']);

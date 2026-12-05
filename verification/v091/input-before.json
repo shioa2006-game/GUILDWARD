@@ -1,0 +1,1261 @@
+[
+ {
+  "delay": 0,
+  "old": {
+   "frame": 39,
+   "revision": 3,
+   "camera": {
+    "k": 1,
+    "tx": 252,
+    "ty": 258,
+    "zoom": 0.75,
+    "c": 6.123233995736766e-17,
+    "s": -1,
+    "cx": 7,
+    "cy": 7
+   },
+   "point": [
+    639.0629575402636,
+    352.5
+   ],
+   "target": "sbL",
+   "preview": {
+    "k": "push",
+    "ref": {
+     "o": "sbL"
+    },
+    "dir": 1
+   },
+   "candidates": [
+    "雪玉",
+    "ガルド"
+   ],
+   "index": 0,
+   "damage": {
+    "e1": 5
+   },
+   "commit": null,
+   "gard": {
+    "id": "gard",
+    "k": "gard",
+    "team": "h",
+    "x": 3,
+    "y": 3,
+    "z": 6,
+    "hp": 9,
+    "mhp": 9,
+    "mov": 3,
+    "mv": 3,
+    "acted": false,
+    "frozen": 0,
+    "ko": false,
+    "face": 1
+   },
+   "snow": {
+    "id": "sbL",
+    "k": "snowball",
+    "x": 2,
+    "y": 3,
+    "z": 6,
+    "sz": 1
+   }
+  },
+  "click": {
+   "delta": 6.200000047683716,
+   "time": 1424,
+   "css": [
+    755,
+    399
+   ],
+   "shown": {
+    "frame": 48,
+    "revision": 3,
+    "camera": {
+     "k": 1,
+     "tx": 252,
+     "ty": 258,
+     "zoom": 0.75,
+     "c": 6.123233995736766e-17,
+     "s": -1,
+     "cx": 7,
+     "cy": 7
+    },
+    "point": [
+     707.4670571010249,
+     359.0625
+    ],
+    "target": "sbL",
+    "preview": {
+     "k": "push",
+     "ref": {
+      "o": "sbL"
+     },
+     "dir": 1
+    },
+    "candidates": [
+     "雪玉",
+     "ガルド"
+    ],
+    "index": 0,
+    "damage": {
+     "e1": 5
+    },
+    "commit": null,
+    "gard": {
+     "id": "gard",
+     "k": "gard",
+     "team": "h",
+     "x": 2,
+     "y": 2,
+     "z": 6,
+     "hp": 9,
+     "mhp": 9,
+     "mov": 3,
+     "mv": 0,
+     "acted": true,
+     "frozen": 0,
+     "ko": false,
+     "face": 1
+    },
+    "snow": {
+     "id": "sbL",
+     "k": "snowball",
+     "x": 2,
+     "y": 15,
+     "z": 2,
+     "sz": 3,
+     "snowN": 10,
+     "gone": true
+    }
+   }
+  },
+  "after": {
+   "frame": 51,
+   "revision": 3,
+   "camera": {
+    "k": 1,
+    "tx": 268,
+    "ty": 243,
+    "zoom": 0.75,
+    "c": 6.123233995736766e-17,
+    "s": -1,
+    "cx": 7,
+    "cy": 7
+   },
+   "point": [
+    707.4670571010249,
+    359.0625
+   ],
+   "target": null,
+   "preview": null,
+   "candidates": null,
+   "index": null,
+   "damage": null,
+   "commit": {
+    "frameId": 48,
+    "stateRevision": 3,
+    "camera": {
+     "k": 1,
+     "tx": 252,
+     "ty": 258,
+     "zoom": 0.75,
+     "c": 6.123233995736766e-17,
+     "s": -1,
+     "cx": 7,
+     "cy": 7
+    },
+    "point": [
+     707.4670571010249,
+     359.0625
+    ],
+    "hero": "gard",
+    "intent": {
+     "k": "push",
+     "ref": {
+      "o": "sbL"
+     },
+     "dir": 1
+    },
+    "damage": {
+     "e1": 5
+    }
+   },
+   "gard": {
+    "id": "gard",
+    "k": "gard",
+    "team": "h",
+    "x": 2,
+    "y": 2,
+    "z": 6,
+    "hp": 9,
+    "mhp": 9,
+    "mov": 3,
+    "mv": 0,
+    "acted": true,
+    "frozen": 0,
+    "ko": false,
+    "face": 1
+   },
+   "snow": {
+    "id": "sbL",
+    "k": "snowball",
+    "x": 2,
+    "y": 15,
+    "z": 2,
+    "sz": 3,
+    "snowN": 10,
+    "gone": true
+   }
+  },
+  "cell": [
+   2,
+   1
+  ],
+  "stale": true
+ },
+ {
+  "delay": 8,
+  "old": {
+   "frame": 89,
+   "revision": 6,
+   "camera": {
+    "k": 1,
+    "tx": 252,
+    "ty": 258,
+    "zoom": 0.75,
+    "c": 6.123233995736766e-17,
+    "s": -1,
+    "cx": 7,
+    "cy": 7
+   },
+   "point": [
+    639.0629575402636,
+    352.5
+   ],
+   "target": "sbL",
+   "preview": {
+    "k": "push",
+    "ref": {
+     "o": "sbL"
+    },
+    "dir": 1
+   },
+   "candidates": [
+    "雪玉",
+    "ガルド"
+   ],
+   "index": 0,
+   "damage": {
+    "e1": 5
+   },
+   "commit": null,
+   "gard": {
+    "id": "gard",
+    "k": "gard",
+    "team": "h",
+    "x": 3,
+    "y": 3,
+    "z": 6,
+    "hp": 9,
+    "mhp": 9,
+    "mov": 3,
+    "mv": 3,
+    "acted": false,
+    "frozen": 0,
+    "ko": false,
+    "face": 1
+   },
+   "snow": {
+    "id": "sbL",
+    "k": "snowball",
+    "x": 2,
+    "y": 3,
+    "z": 6,
+    "sz": 1
+   }
+  },
+  "click": {
+   "delta": 24.299999952316284,
+   "time": 2219.399999856949,
+   "css": [
+    755,
+    399
+   ],
+   "shown": {
+    "frame": 90,
+    "revision": 6,
+    "camera": {
+     "k": 1,
+     "tx": 252,
+     "ty": 258,
+     "zoom": 0.75,
+     "c": 6.123233995736766e-17,
+     "s": -1,
+     "cx": 7,
+     "cy": 7
+    },
+    "point": [
+     707.4670571010249,
+     359.0625
+    ],
+    "target": "sbL",
+    "preview": {
+     "k": "push",
+     "ref": {
+      "o": "sbL"
+     },
+     "dir": 1
+    },
+    "candidates": [
+     "雪玉",
+     "ガルド"
+    ],
+    "index": 0,
+    "damage": {
+     "e1": 5
+    },
+    "commit": null,
+    "gard": {
+     "id": "gard",
+     "k": "gard",
+     "team": "h",
+     "x": 2,
+     "y": 2,
+     "z": 6,
+     "hp": 9,
+     "mhp": 9,
+     "mov": 3,
+     "mv": 0,
+     "acted": true,
+     "frozen": 0,
+     "ko": false,
+     "face": 1
+    },
+    "snow": {
+     "id": "sbL",
+     "k": "snowball",
+     "x": 2,
+     "y": 15,
+     "z": 2,
+     "sz": 3,
+     "snowN": 10,
+     "gone": true
+    }
+   }
+  },
+  "after": {
+   "frame": 91,
+   "revision": 6,
+   "camera": {
+    "k": 1,
+    "tx": 256,
+    "ty": 255,
+    "zoom": 0.75,
+    "c": 6.123233995736766e-17,
+    "s": -1,
+    "cx": 7,
+    "cy": 7
+   },
+   "point": [
+    707.4670571010249,
+    359.0625
+   ],
+   "target": null,
+   "preview": null,
+   "candidates": null,
+   "index": null,
+   "damage": null,
+   "commit": {
+    "frameId": 90,
+    "stateRevision": 6,
+    "camera": {
+     "k": 1,
+     "tx": 252,
+     "ty": 258,
+     "zoom": 0.75,
+     "c": 6.123233995736766e-17,
+     "s": -1,
+     "cx": 7,
+     "cy": 7
+    },
+    "point": [
+     707.4670571010249,
+     359.0625
+    ],
+    "hero": "gard",
+    "intent": {
+     "k": "push",
+     "ref": {
+      "o": "sbL"
+     },
+     "dir": 1
+    },
+    "damage": {
+     "e1": 5
+    }
+   },
+   "gard": {
+    "id": "gard",
+    "k": "gard",
+    "team": "h",
+    "x": 2,
+    "y": 2,
+    "z": 6,
+    "hp": 9,
+    "mhp": 9,
+    "mov": 3,
+    "mv": 0,
+    "acted": true,
+    "frozen": 0,
+    "ko": false,
+    "face": 1
+   },
+   "snow": {
+    "id": "sbL",
+    "k": "snowball",
+    "x": 2,
+    "y": 15,
+    "z": 2,
+    "sz": 3,
+    "snowN": 10,
+    "gone": true
+   }
+  },
+  "cell": [
+   2,
+   1
+  ],
+  "stale": true
+ },
+ {
+  "delay": 16,
+  "old": {
+   "frame": 129,
+   "revision": 9,
+   "camera": {
+    "k": 1,
+    "tx": 252,
+    "ty": 258,
+    "zoom": 0.75,
+    "c": 6.123233995736766e-17,
+    "s": -1,
+    "cx": 7,
+    "cy": 7
+   },
+   "point": [
+    639.0629575402636,
+    352.5
+   ],
+   "target": "sbL",
+   "preview": {
+    "k": "push",
+    "ref": {
+     "o": "sbL"
+    },
+    "dir": 1
+   },
+   "candidates": [
+    "雪玉",
+    "ガルド"
+   ],
+   "index": 0,
+   "damage": {
+    "e1": 5
+   },
+   "commit": null,
+   "gard": {
+    "id": "gard",
+    "k": "gard",
+    "team": "h",
+    "x": 3,
+    "y": 3,
+    "z": 6,
+    "hp": 9,
+    "mhp": 9,
+    "mov": 3,
+    "mv": 3,
+    "acted": false,
+    "frozen": 0,
+    "ko": false,
+    "face": 1
+   },
+   "snow": {
+    "id": "sbL",
+    "k": "snowball",
+    "x": 2,
+    "y": 3,
+    "z": 6,
+    "sz": 1
+   }
+  },
+  "click": {
+   "delta": 41.40000009536743,
+   "time": 2885.7000000476837,
+   "css": [
+    755,
+    399
+   ],
+   "shown": {
+    "frame": 131,
+    "revision": 9,
+    "camera": {
+     "k": 1,
+     "tx": 252,
+     "ty": 258,
+     "zoom": 0.75,
+     "c": 6.123233995736766e-17,
+     "s": -1,
+     "cx": 7,
+     "cy": 7
+    },
+    "point": [
+     707.4670571010249,
+     359.0625
+    ],
+    "target": "sbL",
+    "preview": {
+     "k": "push",
+     "ref": {
+      "o": "sbL"
+     },
+     "dir": 1
+    },
+    "candidates": [
+     "雪玉",
+     "ガルド"
+    ],
+    "index": 0,
+    "damage": {
+     "e1": 5
+    },
+    "commit": null,
+    "gard": {
+     "id": "gard",
+     "k": "gard",
+     "team": "h",
+     "x": 2,
+     "y": 2,
+     "z": 6,
+     "hp": 9,
+     "mhp": 9,
+     "mov": 3,
+     "mv": 0,
+     "acted": true,
+     "frozen": 0,
+     "ko": false,
+     "face": 1
+    },
+    "snow": {
+     "id": "sbL",
+     "k": "snowball",
+     "x": 2,
+     "y": 15,
+     "z": 2,
+     "sz": 3,
+     "snowN": 10,
+     "gone": true
+    }
+   }
+  },
+  "after": {
+   "frame": 132,
+   "revision": 9,
+   "camera": {
+    "k": 1,
+    "tx": 256,
+    "ty": 255,
+    "zoom": 0.75,
+    "c": 6.123233995736766e-17,
+    "s": -1,
+    "cx": 7,
+    "cy": 7
+   },
+   "point": [
+    707.4670571010249,
+    359.0625
+   ],
+   "target": null,
+   "preview": null,
+   "candidates": null,
+   "index": null,
+   "damage": null,
+   "commit": {
+    "frameId": 131,
+    "stateRevision": 9,
+    "camera": {
+     "k": 1,
+     "tx": 252,
+     "ty": 258,
+     "zoom": 0.75,
+     "c": 6.123233995736766e-17,
+     "s": -1,
+     "cx": 7,
+     "cy": 7
+    },
+    "point": [
+     707.4670571010249,
+     359.0625
+    ],
+    "hero": "gard",
+    "intent": {
+     "k": "push",
+     "ref": {
+      "o": "sbL"
+     },
+     "dir": 1
+    },
+    "damage": {
+     "e1": 5
+    }
+   },
+   "gard": {
+    "id": "gard",
+    "k": "gard",
+    "team": "h",
+    "x": 2,
+    "y": 2,
+    "z": 6,
+    "hp": 9,
+    "mhp": 9,
+    "mov": 3,
+    "mv": 0,
+    "acted": true,
+    "frozen": 0,
+    "ko": false,
+    "face": 1
+   },
+   "snow": {
+    "id": "sbL",
+    "k": "snowball",
+    "x": 2,
+    "y": 15,
+    "z": 2,
+    "sz": 3,
+    "snowN": 10,
+    "gone": true
+   }
+  },
+  "cell": [
+   2,
+   1
+  ],
+  "stale": true
+ },
+ {
+  "delay": 33,
+  "old": {
+   "frame": 169,
+   "revision": 12,
+   "camera": {
+    "k": 1,
+    "tx": 252,
+    "ty": 258,
+    "zoom": 0.75,
+    "c": 6.123233995736766e-17,
+    "s": -1,
+    "cx": 7,
+    "cy": 7
+   },
+   "point": [
+    639.0629575402636,
+    352.5
+   ],
+   "target": "sbL",
+   "preview": {
+    "k": "push",
+    "ref": {
+     "o": "sbL"
+    },
+    "dir": 1
+   },
+   "candidates": [
+    "雪玉",
+    "ガルド"
+   ],
+   "index": 0,
+   "damage": {
+    "e1": 5
+   },
+   "commit": null,
+   "gard": {
+    "id": "gard",
+    "k": "gard",
+    "team": "h",
+    "x": 3,
+    "y": 3,
+    "z": 6,
+    "hp": 9,
+    "mhp": 9,
+    "mov": 3,
+    "mv": 3,
+    "acted": false,
+    "frozen": 0,
+    "ko": false,
+    "face": 1
+   },
+   "snow": {
+    "id": "sbL",
+    "k": "snowball",
+    "x": 2,
+    "y": 3,
+    "z": 6,
+    "sz": 1
+   }
+  },
+  "click": {
+   "delta": 55.89999985694885,
+   "time": 3554.0999999046326,
+   "css": [
+    755,
+    399
+   ],
+   "shown": {
+    "frame": 173,
+    "revision": 12,
+    "camera": {
+     "k": 1,
+     "tx": 252,
+     "ty": 258,
+     "zoom": 0.75,
+     "c": 6.123233995736766e-17,
+     "s": -1,
+     "cx": 7,
+     "cy": 7
+    },
+    "point": [
+     707.4670571010249,
+     359.0625
+    ],
+    "target": "sbL",
+    "preview": {
+     "k": "push",
+     "ref": {
+      "o": "sbL"
+     },
+     "dir": 1
+    },
+    "candidates": [
+     "雪玉",
+     "ガルド"
+    ],
+    "index": 0,
+    "damage": {
+     "e1": 5
+    },
+    "commit": null,
+    "gard": {
+     "id": "gard",
+     "k": "gard",
+     "team": "h",
+     "x": 2,
+     "y": 2,
+     "z": 6,
+     "hp": 9,
+     "mhp": 9,
+     "mov": 3,
+     "mv": 0,
+     "acted": true,
+     "frozen": 0,
+     "ko": false,
+     "face": 1
+    },
+    "snow": {
+     "id": "sbL",
+     "k": "snowball",
+     "x": 2,
+     "y": 15,
+     "z": 2,
+     "sz": 3,
+     "snowN": 10,
+     "gone": true
+    }
+   }
+  },
+  "after": {
+   "frame": 173,
+   "revision": 12,
+   "camera": {
+    "k": 1,
+    "tx": 252,
+    "ty": 258,
+    "zoom": 0.75,
+    "c": 6.123233995736766e-17,
+    "s": -1,
+    "cx": 7,
+    "cy": 7
+   },
+   "point": [
+    707.4670571010249,
+    359.0625
+   ],
+   "target": null,
+   "preview": null,
+   "candidates": [
+    "雪玉",
+    "ガルド"
+   ],
+   "index": 0,
+   "damage": null,
+   "commit": {
+    "frameId": 173,
+    "stateRevision": 12,
+    "camera": {
+     "k": 1,
+     "tx": 252,
+     "ty": 258,
+     "zoom": 0.75,
+     "c": 6.123233995736766e-17,
+     "s": -1,
+     "cx": 7,
+     "cy": 7
+    },
+    "point": [
+     707.4670571010249,
+     359.0625
+    ],
+    "hero": "gard",
+    "intent": {
+     "k": "push",
+     "ref": {
+      "o": "sbL"
+     },
+     "dir": 1
+    },
+    "damage": {
+     "e1": 5
+    }
+   },
+   "gard": {
+    "id": "gard",
+    "k": "gard",
+    "team": "h",
+    "x": 2,
+    "y": 2,
+    "z": 6,
+    "hp": 9,
+    "mhp": 9,
+    "mov": 3,
+    "mv": 0,
+    "acted": true,
+    "frozen": 0,
+    "ko": false,
+    "face": 1
+   },
+   "snow": {
+    "id": "sbL",
+    "k": "snowball",
+    "x": 2,
+    "y": 15,
+    "z": 2,
+    "sz": 3,
+    "snowN": 10,
+    "gone": true
+   }
+  },
+  "cell": [
+   2,
+   1
+  ],
+  "stale": true
+ },
+ {
+  "delay": 100,
+  "old": {
+   "frame": 210,
+   "revision": 15,
+   "camera": {
+    "k": 1,
+    "tx": 252,
+    "ty": 258,
+    "zoom": 0.75,
+    "c": 6.123233995736766e-17,
+    "s": -1,
+    "cx": 7,
+    "cy": 7
+   },
+   "point": [
+    639.0629575402636,
+    352.5
+   ],
+   "target": "sbL",
+   "preview": {
+    "k": "push",
+    "ref": {
+     "o": "sbL"
+    },
+    "dir": 1
+   },
+   "candidates": [
+    "雪玉",
+    "ガルド"
+   ],
+   "index": 0,
+   "damage": {
+    "e1": 5
+   },
+   "commit": null,
+   "gard": {
+    "id": "gard",
+    "k": "gard",
+    "team": "h",
+    "x": 3,
+    "y": 3,
+    "z": 6,
+    "hp": 9,
+    "mhp": 9,
+    "mov": 3,
+    "mv": 3,
+    "acted": false,
+    "frozen": 0,
+    "ko": false,
+    "face": 1
+   },
+   "snow": {
+    "id": "sbL",
+    "k": "snowball",
+    "x": 2,
+    "y": 3,
+    "z": 6,
+    "sz": 1
+   }
+  },
+  "click": {
+   "delta": 113.40000009536743,
+   "time": 4274.200000047684,
+   "css": [
+    755,
+    399
+   ],
+   "shown": {
+    "frame": 217,
+    "revision": 15,
+    "camera": {
+     "k": 1,
+     "tx": 252,
+     "ty": 258,
+     "zoom": 0.75,
+     "c": 6.123233995736766e-17,
+     "s": -1,
+     "cx": 7,
+     "cy": 7
+    },
+    "point": [
+     707.4670571010249,
+     359.0625
+    ],
+    "target": "sbL",
+    "preview": {
+     "k": "push",
+     "ref": {
+      "o": "sbL"
+     },
+     "dir": 1
+    },
+    "candidates": [
+     "雪玉",
+     "ガルド"
+    ],
+    "index": 0,
+    "damage": {
+     "e1": 5
+    },
+    "commit": null,
+    "gard": {
+     "id": "gard",
+     "k": "gard",
+     "team": "h",
+     "x": 2,
+     "y": 2,
+     "z": 6,
+     "hp": 9,
+     "mhp": 9,
+     "mov": 3,
+     "mv": 0,
+     "acted": true,
+     "frozen": 0,
+     "ko": false,
+     "face": 1
+    },
+    "snow": {
+     "id": "sbL",
+     "k": "snowball",
+     "x": 2,
+     "y": 15,
+     "z": 2,
+     "sz": 3,
+     "snowN": 10,
+     "gone": true
+    }
+   }
+  },
+  "after": {
+   "frame": 217,
+   "revision": 15,
+   "camera": {
+    "k": 1,
+    "tx": 252,
+    "ty": 258,
+    "zoom": 0.75,
+    "c": 6.123233995736766e-17,
+    "s": -1,
+    "cx": 7,
+    "cy": 7
+   },
+   "point": [
+    707.4670571010249,
+    359.0625
+   ],
+   "target": null,
+   "preview": null,
+   "candidates": [
+    "雪玉",
+    "ガルド"
+   ],
+   "index": 0,
+   "damage": null,
+   "commit": {
+    "frameId": 217,
+    "stateRevision": 15,
+    "camera": {
+     "k": 1,
+     "tx": 252,
+     "ty": 258,
+     "zoom": 0.75,
+     "c": 6.123233995736766e-17,
+     "s": -1,
+     "cx": 7,
+     "cy": 7
+    },
+    "point": [
+     707.4670571010249,
+     359.0625
+    ],
+    "hero": "gard",
+    "intent": {
+     "k": "push",
+     "ref": {
+      "o": "sbL"
+     },
+     "dir": 1
+    },
+    "damage": {
+     "e1": 5
+    }
+   },
+   "gard": {
+    "id": "gard",
+    "k": "gard",
+    "team": "h",
+    "x": 2,
+    "y": 2,
+    "z": 6,
+    "hp": 9,
+    "mhp": 9,
+    "mov": 3,
+    "mv": 0,
+    "acted": true,
+    "frozen": 0,
+    "ko": false,
+    "face": 1
+   },
+   "snow": {
+    "id": "sbL",
+    "k": "snowball",
+    "x": 2,
+    "y": 15,
+    "z": 2,
+    "sz": 3,
+    "snowN": 10,
+    "gone": true
+   }
+  },
+  "cell": [
+   2,
+   1
+  ],
+  "stale": true
+ },
+ {
+  "delay": "painted",
+  "old": {
+   "frame": 254,
+   "revision": 18,
+   "camera": {
+    "k": 1,
+    "tx": 252,
+    "ty": 258,
+    "zoom": 0.75,
+    "c": 6.123233995736766e-17,
+    "s": -1,
+    "cx": 7,
+    "cy": 7
+   },
+   "point": [
+    639.0629575402636,
+    352.5
+   ],
+   "target": "sbL",
+   "preview": {
+    "k": "push",
+    "ref": {
+     "o": "sbL"
+    },
+    "dir": 1
+   },
+   "candidates": [
+    "雪玉",
+    "ガルド"
+   ],
+   "index": 0,
+   "damage": {
+    "e1": 5
+   },
+   "commit": null,
+   "gard": {
+    "id": "gard",
+    "k": "gard",
+    "team": "h",
+    "x": 3,
+    "y": 3,
+    "z": 6,
+    "hp": 9,
+    "mhp": 9,
+    "mov": 3,
+    "mv": 3,
+    "acted": false,
+    "frozen": 0,
+    "ko": false,
+    "face": 1
+   },
+   "snow": {
+    "id": "sbL",
+    "k": "snowball",
+    "x": 2,
+    "y": 3,
+    "z": 6,
+    "sz": 1
+   }
+  },
+  "click": {
+   "delta": 323.5,
+   "time": 5200.799999952316,
+   "css": [
+    755,
+    399
+   ],
+   "shown": {
+    "frame": 273,
+    "revision": 18,
+    "camera": {
+     "k": 1,
+     "tx": 252,
+     "ty": 258,
+     "zoom": 0.75,
+     "c": 6.123233995736766e-17,
+     "s": -1,
+     "cx": 7,
+     "cy": 7
+    },
+    "point": [
+     707.4670571010249,
+     359.0625
+    ],
+    "target": null,
+    "preview": {
+     "k": "move",
+     "x": 2,
+     "y": 1
+    },
+    "candidates": [
+     "床（2,1・6段）"
+    ],
+    "index": 0,
+    "damage": {},
+    "commit": null,
+    "gard": {
+     "id": "gard",
+     "k": "gard",
+     "team": "h",
+     "x": 3,
+     "y": 3,
+     "z": 6,
+     "hp": 9,
+     "mhp": 9,
+     "mov": 3,
+     "mv": 3,
+     "acted": false,
+     "frozen": 0,
+     "ko": false,
+     "face": 1
+    },
+    "snow": {
+     "id": "sbL",
+     "k": "snowball",
+     "x": 2,
+     "y": 3,
+     "z": 6,
+     "sz": 1
+    }
+   }
+  },
+  "after": {
+   "frame": 275,
+   "revision": 18,
+   "camera": {
+    "k": 1,
+    "tx": 252,
+    "ty": 258,
+    "zoom": 0.75,
+    "c": 6.123233995736766e-17,
+    "s": -1,
+    "cx": 7,
+    "cy": 7
+   },
+   "point": [
+    707.4670571010249,
+    359.0625
+   ],
+   "target": null,
+   "preview": {
+    "k": "move",
+    "x": 2,
+    "y": 1
+   },
+   "candidates": [
+    "床（2,1・6段）"
+   ],
+   "index": 0,
+   "damage": {},
+   "commit": null,
+   "gard": {
+    "id": "gard",
+    "k": "gard",
+    "team": "h",
+    "x": 3,
+    "y": 3,
+    "z": 6,
+    "hp": 9,
+    "mhp": 9,
+    "mov": 3,
+    "mv": 3,
+    "acted": false,
+    "frozen": 0,
+    "ko": false,
+    "face": 1
+   },
+   "snow": {
+    "id": "sbL",
+    "k": "snowball",
+    "x": 2,
+    "y": 3,
+    "z": 6,
+    "sz": 1
+   }
+  },
+  "cell": [
+   2,
+   1
+  ],
+  "stale": false
+ }
+]
