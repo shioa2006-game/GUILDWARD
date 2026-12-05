@@ -1,8 +1,9 @@
 # GUILDWARD — v0.4.1 の保存データから、v0.5（灰色の狼・雪喰い大猪・氷瀑・第二章の結末）へ続けられるかの確認
 # （Playwright + Edge ヘッドレス。人の保存データには触れない：まっさらなブラウザの文脈だけを使う）
 # 使い方:
-#   git archive c94eb4c beyond2 | tar -x -C <作業用フォルダ>      … v0.4.1 のゲーム本体を取りだす（c94eb4c は v0.4.1 のコミット）
-#   python tools/migrate_v041_test.py --v041 <作業用フォルダ>/beyond2 [--shots DIR]
+#   git archive --format=zip -o snapshot.zip 297aebd5d864
+#   Expand-Archive snapshot.zip <作業用フォルダ>
+#   python tools/migrate_v041_test.py --v041 <作業用フォルダ> [--shots DIR]
 # 手順：
 #   1. v0.4.1 のコードで「峠の三つの依頼のうち二つ（m9・m10）を済ませた」記録（予告の札「灰色の狼の足あと」が出ている）をつくる
 #   2. 同じ文脈で v0.5 を開く。「つづきから」→ ギルド → 予告の札は消え、本物の m12 が NEW で貼られている。m12 を受けて出発できる
@@ -10,11 +11,12 @@
 import json, os, sys
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 from playwright.sync_api import sync_playwright
+from archived_save import LEGACY, open_with_archived_save
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from board_nav import reveal_req, click_canvas
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-KEY = 'beyond2_guildward_save'
+
 BUILD = '''(() => {
   const S = window.S21, D = window.D21, C = window.C21, A = window.APP21;
   const p = C.newProfile();
@@ -69,7 +71,7 @@ def main():
         pg.on('pageerror', lambda e: errs.append(str(e)))
         # ---- 1. v0.4.1 で「三つのうち二つ」まで済ませた記録 ----
         pg.goto(url(old, '?test=4')); pg.wait_for_timeout(700)
-        ok(pg.evaluate(f'!localStorage.getItem("{KEY}")'), 'はじめは保存がない（まっさらなブラウザ）')
+        ok(pg.evaluate(f'!localStorage.getItem("{LEGACY}")'), 'はじめは保存がない（まっさらなブラウザ）')
         info = pg.evaluate(BUILD)
         print('  v0.4.1 の記録:', info)
         pg.evaluate('window.HUB21.enter(null)'); pg.wait_for_timeout(500)
@@ -78,7 +80,7 @@ def main():
         ok('req_ch2c' in keys or any(k.startswith('boardtab_') for k in keys), 'v0.4.1 の依頼板には、予告の札「灰色の狼の足あと（準備中）」が出ている')
         shot(pg, 'v041_board')
         # ---- 2. v0.5 で「つづきから」 ----
-        pg.goto(url(ROOT, '?test=4')); pg.wait_for_timeout(800)
+        open_with_archived_save(pg, url(ROOT, '?test=4')); pg.wait_for_timeout(800)
         ok(click_btn(pg, 'cont'), 'v0.5 のタイトルに「つづきから」がある')
         pg.wait_for_timeout(1000)
         ok(pg.evaluate('G21.scene()') == 'guild', 'v0.5 で、v0.4.1 の記録からギルドに入れた')
@@ -107,10 +109,10 @@ def main():
         pg2.evaluate("(() => { const r = G21.act('riko', { k: 'move', x: 7, y: 8 }); })()")
         pg2.wait_for_timeout(2500)
         pg2.evaluate('window.APP21.save()')
-        sv = pg2.evaluate(f'JSON.parse(localStorage.getItem("{KEY}"))')
+        sv = pg2.evaluate(f'JSON.parse(localStorage.getItem("{LEGACY}"))')
         mode = sv.get('play') and sv['play']['st'].get('mode')
         ok(sv.get('play') and sv['play'].get('req') == 'm11', 'v0.4.1 で、m11 の途中（' + str(mode) + '）を保存した')
-        pg2.goto(url(ROOT, '?test=4')); pg2.wait_for_timeout(800)
+        open_with_archived_save(pg2, url(ROOT, '?test=4')); pg2.wait_for_timeout(800)
         click_btn(pg2, 'cont'); pg2.wait_for_timeout(1200)
         ok(pg2.evaluate("G21.scene() === 'play' && G21.state().sec === 'm11'") and pg2.evaluate('G21.state().mode') == mode, 'v0.5 で、v0.4.1 の「依頼のつづき」（m11・' + str(mode) + '）をその場面から再開できた')
         if mode == 'combat':

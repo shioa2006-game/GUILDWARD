@@ -1,5 +1,5 @@
 // GUILDWARD 設計資料 — 地図の下書き（maps_draft.js）から、仕様書に載せる図と表をつくる
-// 使い方: beyond2/ で  node design/data/render_maps.js
+// 使い方: リポジトリ直下で  node design/data/render_maps.js
 // missions/chapter2/*.md の中の  <!-- MAP:m7:begin --> 〜 <!-- MAP:m7:end -->  の間を書きかえる（何度実行しても同じ結果）。
 // 地図を直したら、maps_draft.js を直す → check_maps.js → このスクリプト、の順に実行する。
 'use strict';

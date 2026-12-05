@@ -68,6 +68,6 @@ dy = P sin30° (−X sinθ + Y cosθ) − g Z
 2. 新しい出力先を取る一括コマンドをSpriteStack側で用意し、納品物の `REPRODUCE.md` に実際に動いたコマンドを貼る。入力にはこの8 ID、投影ID、クリップ一覧、レシピ版、変換順、出力先を含める。Python/NumPy/Pillowの実版、ソースSHA、設定パス、使用した固定seed（該当時）、比較元アトラスと採用セルも記録。同一条件で新規ディレクトリへ再出力し、デコードRGBAと正規化JSONが一致すること。
 3. `node research/verify_catalog.cjs` は既存登録の検証用。入力に応じ `research.verify_character / verify_walk / verify_attack`、`research.lake_monsters.verify`、`research.verify_objects`、`research.objects01a.verify_scale` の該当検査と、専用プロファイルの検査を行う。標準24°に対する回帰値をそのまま30°の合格値にしない。台帳への公開登録は納品条件に含めない。
 4. 検査結果は `VALIDATION.md` に素材・状態別に記載。PNG/JSONの存在・寸法、連続8方向、空セル・端での欠け、足/底/取付点の位置、時間配列と末尾挙動、イベントの前後1コマ、発動点・引継ぎ点、支持点の投影差（丸め後1論理px以内）を含める。左右装備は部位ID・持ち手と各方向の原寸で照合し、体の裏の自然な遮蔽は許容。歩行は動く床と支持足を重ね、狼は四足、柱は1～3区画の接続と終端を確認。1×の8方向一覧と必要な前後コマ/短い動画を添え、FAIL/WARNING/SKIPを理由付きで記録する。
-5. 引渡しは相対配置を保った出力ディレクトリ一式、manifest、26組、実行手順・検査結果、ファイルハッシュと原寸比較。格納先の候補はゲームの `beyond2/assets/spritestack/gw30/`。JSONから直接起動用のclassic JSを作るのはGUILDWARD担当。配布版は外部Pagesを必要としない。
+5. 引渡しは相対配置を保った出力ディレクトリ一式、manifest、26組、実行手順・検査結果、ファイルハッシュと原寸比較。格納先の候補は[GUILDWARDリポジトリ](https://github.com/shioa2006-game/GUILDWARD)直下の `assets/spritestack/gw30/`。JSONから直接起動用のclassic JSを作るのはGUILDWARD担当。配布版は外部Pagesを必要としない。
 
 採否を保留するのは人物サイズとテンポ、押しに槌を使う自然さ、柱の変形と短い橋の着地、床の読みやすさ。第1便を小さなゲーム盤面に置き、人間が判断してから全章用の仕様版と素材数を決めます。

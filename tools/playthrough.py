@@ -574,7 +574,7 @@ def main():
             first_board_by_world[0] = False
         elif '--resume-file' in args:
             with open(args[args.index('--resume-file')+1],encoding='utf-8') as file:
-                pg.evaluate("payload=>localStorage.setItem('beyond2_guildward_save',payload)",file.read())
+                pg.evaluate("payload=>localStorage.setItem('guildward_save',payload)",file.read())
             pg.reload()
             pg.wait_for_function("window.G21 && G21.buttons().some(b => b.key === 'cont')")
             setup()
@@ -767,7 +767,7 @@ def main():
 
         def reload_and_continue():
             if checkpoints:
-                payload=pg.evaluate("localStorage.getItem('beyond2_guildward_save')")
+                payload=pg.evaluate("localStorage.getItem('guildward_save')")
                 with open(os.path.join(checkpoints,'after_'+str(len(pg.evaluate('Object.keys(G21.prof().done)')))+'.json'),'w',encoding='utf-8') as file:
                     file.write(payload)
             wait(300)

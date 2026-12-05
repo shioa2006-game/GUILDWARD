@@ -85,7 +85,7 @@
 
 ## 保存・移行・Undo・再開
 
-`python tools/v08_save_check.py --old <v0.7.2 の beyond2>`。v0.7.2（`782be66`）の本体を `git archive` で取り出し、そのページの中で、本体の達成・購入の処理を通して通常の記録を作った。生文字列を v0.8 のページに入れて「つづきから」で開く。Edge の使い捨てプロファイル。人の保存は使っていない。
+`python tools/v08_save_check.py --old <展開した v0.7.2 のルート>`。v0.7.2（`782be66`）の本体を `git archive` で取り出し、そのページの中で、本体の達成・購入の処理を通して通常の記録を作った。生文字列を v0.8 のページに入れて「つづきから」で開く。Edge の使い捨てプロファイル。人の保存は使っていない。
 
 | 旧版の状態 | v0.8 で開いた結果 |
 |---|---|
@@ -145,7 +145,7 @@
 
 ## 再現方法
 
-`beyond2` を作業ディレクトリとして実行する。画面の検証には Python・Playwright・Microsoft Edge、ルールの検証には Node.js を使う。
+独立版ではゲームのルートで実行する。旧版と新しいSHAの対応は [移管記録](MIGRATION_REPORT.md) を参照。画面の検証には Python・Playwright・Microsoft Edge、ルールの検証には Node.js を使う。
 
 ```powershell
 node tools/rules_test.js
@@ -159,7 +159,7 @@ node tools/solve_check.js
 node tools/solve_check.js --full
 node tools/v07_routes.js --boss --model=Rn
 node tools/v07_stay.js
-python tools/v08_save_check.py --old <v0.7.2 の beyond2>
+python tools/v08_save_check.py --old <展開した v0.7.2 のルート>
 python tools/v07_save_check.py
 python tools/v071_save_check.py
 python tools/v072_dialogue_check.py
@@ -171,4 +171,4 @@ python tools/playthrough.py --fast --test --ch2 m7:GT,m8:ST,m9:GS,m10:GT,m11:SN,
 python tools/playthrough.py --reload --order m1:GS,m2:GS,m3:GS,m4:GT,m5:GS,m6:GT --replay m2:ST --ch2 m7:ST,m8:GS,m9:TN,m10:SN,m11:GN,m12:SN,m14:GN,m13:ST --nagi-replay m4:SN
 ```
 
-v0.7.2 の本体は、リポジトリの直下で `git archive 782be66 beyond2` を別のディレクトリに展開して使う。`searchall` は 16 の CPU で十数分（m13 の計画型の探索と、m12 ガルド・ナギ標準の幅 10/10 が重い）。比較用のモデルで固定手順を試すには `node tools/v07_routes.js m10 GT greedy --model=R`（v0.7 の R の手順は `tools/v07_plans.json`）。
+v0.7.2 の本体は、リポジトリの直下で `git archive --format=zip -o snapshot.zip 415205b2b992` を別のディレクトリに展開して使う。`searchall` は 16 の CPU で十数分（m13 の計画型の探索と、m12 ガルド・ナギ標準の幅 10/10 が重い）。比較用のモデルで固定手順を試すには `node tools/v07_routes.js m10 GT greedy --model=R`（v0.7 の R の手順は `tools/v07_plans.json`）。

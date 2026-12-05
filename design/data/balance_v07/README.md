@@ -7,7 +7,7 @@
 - 乱数はない。同じ条件なら、同じ結果になる。
 - 基準は v0.6（コミット `e9a004f`）。`node balance_check.js run sanity` で、`tools/v06_sim.js m13bot` の記録（ガルド＋トビ 11手番・30%／セナ＋トビ 9手番・18%／トビ＋ナギ 12手番・68%）と同じ数字が出る。
 
-## 動かし方（`beyond2/` で）
+## 動かし方（リポジトリ直下 で）
 
 ```
 node design/data/balance_v07/balance_check.js list                 実験とモデルの一覧

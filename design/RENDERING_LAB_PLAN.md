@@ -4,7 +4,7 @@
 
 ## 共有するコードと表示の境界
 
-将来の配置案は `beyond2/tools/rendering-lab/` の検証ページと、`beyond2/js/` のゲーム側でも使うCanvas描画部品。検証ページは通常のタイトルや本編セーブに接続しない。`sim.js` を本編と同じ順序で読み、`S.create(def,carry)`、`surface/reach/plan/preview/apply`、`startCombat/endPlayerPhase` をそのまま呼ぶ。`S.apply` の前に表示盤面を複製し、返った `walk/group/act/arrow/bomb/boom/slide/dmg/ko/topple/collect` 等を一度だけ演出する。`endPlayerPhase` の敵行動/護衛移動も同じ再生口を使う。Undoは手の前の盤面複製へ戻す。実験のリセットは同じ定義・装備から `create` を再実行する。
+将来の配置案は `tools/rendering-lab/` の検証ページと、`js/` のゲーム側でも使うCanvas描画部品。検証ページは通常のタイトルや本編セーブに接続しない。`sim.js` を本編と同じ順序で読み、`S.create(def,carry)`、`surface/reach/plan/preview/apply`、`startCombat/endPlayerPhase` をそのまま呼ぶ。`S.apply` の前に表示盤面を複製し、返った `walk/group/act/arrow/bomb/boom/slide/dmg/ko/topple/collect` 等を一度だけ演出する。`endPlayerPhase` の敵行動/護衛移動も同じ再生口を使う。Undoは手の前の盤面複製へ戻す。実験のリセットは同じ定義・装備から `create` を再実行する。
 
 `render.js`・`sprites.js` は旧対照に使う。新側は「投影とカメラ → 状態/イベントの表示変換 → 地形/部材/スプライト/FXの描画リスト → 表示フレームのヒット情報」を共用する。`main.js` の `segs/evDur`、`deriveIntent` の優先度、`disp/odisp`、`drawWorld` の呼出境界から必要な表示処理を抽出する。Lab専用にコピーした戦闘やクリック選択を後で捨てる構成は避ける。`main.js` 全体はタイトル・DOM・音・ストレージを起動するためLabから直接起動しない。旧描画の可変グローバル `R.rot/cam` を対照アダプター内だけで設定する。比較表示は一つの凍結盤面・仮想時刻を読み、実行ボタンは共通の1か所に置く。
 

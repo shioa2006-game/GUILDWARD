@@ -7,10 +7,10 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
-parser.add_argument('--game', type=Path, default=ROOT, help='比較する版のbeyond2ディレクトリ')
+parser.add_argument('--game', type=Path, default=ROOT, help='比較する版のゲームのルート')
 args = parser.parse_args()
 EDGE = 'ふちへ来たな。そこなら、わしでも押せる'
-KEY = 'beyond2_guildward_eval'
+KEY = 'beyond2_guildward_eval' if "'beyond2_guildward_eval'" in (args.game / 'js/main.js').read_text(encoding='utf-8') else 'guildward_eval'
 
 
 with sync_playwright() as pw:

@@ -15,11 +15,11 @@ parser.add_argument('--shots',type=Path,required=True)
 args = parser.parse_args()
 args.shots.mkdir(parents=True,exist_ok=True)
 if args.serve:
-    server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=Path(__file__).resolve().parents[2]))
+    server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=Path(__file__).resolve().parents[1]))
     Thread(target=server.serve_forever,daemon=True).start()
     atexit.register(server.server_close)
     atexit.register(server.shutdown)
-    args.url=f'http://127.0.0.1:{server.server_port}/beyond2/index.html'
+    args.url=f'http://127.0.0.1:{server.server_port}/index.html'
 with sync_playwright() as pw:
     br=pw.chromium.launch(channel='msedge')
     pg=br.new_page(viewport={'width':1280,'height':720})

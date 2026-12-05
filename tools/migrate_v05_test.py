@@ -1,8 +1,9 @@
 # GUILDWARD — v0.5 の保存データから、v0.7 へ続けられるかの確認（REVIEW_v0.5_UI_SPEC.md の U-13 の 13.2・U-1 の 1.5 の5）
 # （Playwright + Edge ヘッドレス。人の保存データには触れない：まっさらなブラウザの文脈だけを使う）
 # 使い方:
-#   git archive cb059e9 beyond2 | tar -x -C <作業用フォルダ>      … v0.5 のゲーム本体を取りだす（cb059e9 は v0.5。e4707e4 でも本体は同じ）
-#   python tools/migrate_v05_test.py --v05 <作業用フォルダ>/beyond2 [--shots DIR]
+#   git archive --format=zip -o snapshot.zip 866dfa3e9b58
+#   Expand-Archive snapshot.zip <作業用フォルダ>
+#   python tools/migrate_v05_test.py --v05 <作業用フォルダ> [--shots DIR]
 # 手順（それぞれ別のまっさらな文脈で）：
 #   1. v0.5 で m12 の合図の戦いの途中を保存 → v0.7：タイトルは「つづきから（ギルド・…）」と地図の版の一行。ギルドの記録は同じ。m12 は受けなおせる
 #   2. v0.5 で m13 の二つの戦いの間を保存 → v0.7：同じ
@@ -11,11 +12,12 @@
 import json, os, sys
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 from playwright.sync_api import sync_playwright
+from archived_save import CURRENT, LEGACY, open_with_archived_save
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from board_nav import reveal_req, click_canvas
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-KEY = 'beyond2_guildward_save'
+
 # v0.5 のコードで、第二章の後半まで進めた記録（m12 が貼られている。m10 の印①を v0.5 の条件で持っている）
 BUILD = '''(() => {
   const S = window.S21, D = window.D21, C = window.C21, A = window.APP21;
@@ -42,7 +44,7 @@ BUILD_DONE = '''(() => {
   A.save();
   return { done: Object.keys(p.done).join(','), stamps: Object.keys(p.stamps).sort().join(','), coins: p.coins };
 })()'''
-SNAP = '''(() => { const p = JSON.parse(localStorage.getItem('beyond2_guildward_save')).prof; return JSON.stringify({ coins: p.coins, merit: p.merit, rank: p.rank, roster: p.roster, up: p.up, charms: p.charms, equip: p.equip, stamps: p.stamps, done: Object.keys(p.done).sort(), partyLog: p.partyLog, chests: p.chests, trophies: p.trophies, ledger: p.ledger }); })()'''
+SNAP = '''key => { const p = JSON.parse(localStorage.getItem(key)).prof; return JSON.stringify({ coins: p.coins, merit: p.merit, rank: p.rank, roster: p.roster, up: p.up, charms: p.charms, equip: p.equip, stamps: p.stamps, done: Object.keys(p.done).sort(), partyLog: p.partyLog, chests: p.chests, trophies: p.trophies, ledger: p.ledger }); }'''
 
 
 def url(d, q=''):
@@ -92,7 +94,7 @@ def main():
             pg = ctx.new_page()
             pg.on('pageerror', lambda e: errs.append(tag + ': ' + str(e)))
             pg.goto(url(old, '?test=4')); pg.wait_for_timeout(700)
-            ok(pg.evaluate(f'!localStorage.getItem("{KEY}")'), tag + '：はじめは保存がない（まっさらなブラウザ）')
+            ok(pg.evaluate(f'!localStorage.getItem("{LEGACY}")'), tag + '：はじめは保存がない（まっさらなブラウザ）')
             info = pg.evaluate(BUILD)
             print('  v0.5 の記録:', info)
             return ctx, pg
@@ -119,10 +121,10 @@ def main():
                 pg.evaluate("id => G21.mission(id, ['gard','tobi'])", req)
                 pg.wait_for_timeout(900)
             pg.evaluate('window.APP21.save()')
-            sv = pg.evaluate(f'JSON.parse(localStorage.getItem("{KEY}"))')
+            sv = pg.evaluate(f'JSON.parse(localStorage.getItem("{LEGACY}"))')
             ok(sv.get('play') and sv['play'].get('req') == req and not sv['play'].get('rev'), '%s：v0.5 で、依頼の途中（%s）を保存した（地図の版の番号はない）' % (req, sv['play']['st'].get('mode') if sv.get('play') else '-'))
-            before = pg.evaluate(SNAP)
-            pg.goto(url(ROOT, '?test=4')); pg.wait_for_timeout(900)
+            before = pg.evaluate(SNAP, LEGACY)
+            open_with_archived_save(pg, url(ROOT, '?test=4')); pg.wait_for_timeout(900)
             lab = [b['label'] for b in pg.evaluate('G21.buttons()') if b['key'] == 'cont']
             ok(lab and lab[0].startswith('つづきから（ギルド'), '%s：v0.7 のタイトルは「%s」' % (req, lab[0] if lab else '-'))
             ok(pg.evaluate('(() => { const s = G21.loadSave(); return !!(s && s.revDropped); })()'), '%s：地図が新しくなった一行が出る（%s）' % (req, pg.evaluate('G21.loadSave().revDropped')))
@@ -130,7 +132,7 @@ def main():
             click_btn(pg, 'cont'); pg.wait_for_timeout(1000)
             ok(pg.evaluate('G21.scene()') == 'guild', '%s：ギルドから再開' % req)
             pg.evaluate('window.APP21.save()')
-            after = pg.evaluate(SNAP)
+            after = pg.evaluate(SNAP, CURRENT)
             ok(before == after, '%s：銀貨・功績・ランク・道具・仲間・お守りと持たせ方・印・達成と編成の記録・宝箱・飾り棚・帳面が、保存の前と同じ' % req)
             st = pg.evaluate("(r) => G21.C.reqState(G21.prof(), G21.D.req(r))", req)
             ok(st not in ('locked', 'hidden'), '%s：依頼板から受けなおせる（%s）' % (req, st))
@@ -146,7 +148,7 @@ def main():
         idle(pg)
         pg.evaluate('window.APP21.save()')
         turn0 = pg.evaluate('G21.state().turn')
-        pg.goto(url(ROOT, '?test=4')); pg.wait_for_timeout(900)
+        open_with_archived_save(pg, url(ROOT, '?test=4')); pg.wait_for_timeout(900)
         lab = [b['label'] for b in pg.evaluate('G21.buttons()') if b['key'] == 'cont']
         ok(lab and '米倉' in lab[0], 'm5：v0.7 のタイトルは「%s」（依頼のつづき）' % (lab[0] if lab else '-'))
         click_btn(pg, 'cont'); pg.wait_for_timeout(200)
@@ -165,11 +167,11 @@ def main():
         ctx, pg = fresh_ctx('guild')
         info = pg.evaluate(BUILD_DONE)
         print('  v0.5 の記録（m12・m13 も）:', info)
-        before = pg.evaluate(SNAP)
-        pg.goto(url(ROOT, '?test=4')); pg.wait_for_timeout(900)
+        before = pg.evaluate(SNAP, LEGACY)
+        open_with_archived_save(pg, url(ROOT, '?test=4')); pg.wait_for_timeout(900)
         click_btn(pg, 'cont'); pg.wait_for_timeout(1000)
         pg.evaluate('window.APP21.save()')
-        after = pg.evaluate(SNAP)
+        after = pg.evaluate(SNAP, CURRENT)
         ok(before == after, 'guild：記録と印が、そのまま（%s）' % info['stamps'])
         stamps = json.loads(after)['stamps']
         ok('m10a' in stamps and ('m13a' in stamps or 'm13b' in stamps), 'guild：条件の変わった印（m10①・m13①②）を持っている人は、そのまま（%s）' % ','.join(k for k in stamps if k.startswith('m10') or k.startswith('m13')))

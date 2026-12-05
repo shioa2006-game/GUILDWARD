@@ -14,8 +14,8 @@
     gohei: '#8aa8c8', fa: '#8aa8c8', mitsu: '#e8a860', fb: '#e8a860', fisher: '#8aa8c8', otane: '#c8a0c8', hanzo: '#a8b0c0' };
   const QS = new URLSearchParams(location.search);
   const evaluating = QS.has('eval');
-  const SAVE_KEY = evaluating ? 'beyond2_guildward_eval' : 'beyond2_guildward_save';
-  const OPT_KEY = evaluating ? 'beyond2_guildward_eval_opt' : 'beyond2_guildward_opt';
+  const SAVE_KEY = evaluating ? 'guildward_eval' : 'guildward_save';
+  const OPT_KEY = evaluating ? 'guildward_eval_opt' : 'guildward_opt';
   // 確認用（開発者向け）：URL に ?test（または ?test=倍率）を付けたときだけ、時間を速く進める（既定 4 倍）。ふつうに遊ぶときは変わらない
   const TEST_SCALE = QS.has('test') ? Math.max(1, Math.min(10, +QS.get('test') || 4)) : 1;
   const VERBNAME = { move: '歩く', push: '押す', shoot: '射る', rope: '鉤縄をかけて渡る', freeze: '凍らせる', blast: '発破', light: '灯す', pull: '引き鉤で引く', waft: 'あおぐ' };

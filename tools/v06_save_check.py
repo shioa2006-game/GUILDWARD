@@ -93,7 +93,7 @@ with sync_playwright() as p:
 
     def fresh(req, party):
         pg.goto(URL); W(600)
-        pg.evaluate('localStorage.clear()')
+        pg.evaluate("localStorage.removeItem('guildward_save'); localStorage.removeItem('guildward_opt')")
         pg.goto(URL); W(600)
         pg.evaluate("([r, pa]) => { G21.newProfile(); G21.mission(r, pa); }", [req, party])
         W(300); skip_intro()
@@ -172,11 +172,11 @@ with sync_playwright() as p:
         g0 = pos('gard')
         # 保存の関数を差しかえる：戻すの履歴が二つ以上入る保存は、容量で失敗したことにする（検証のときだけ）
         pg.evaluate('''() => { const raw = Storage.prototype.setItem; window.__failSave = true;
-          Storage.prototype.setItem = function (k, v) { if (window.__failSave && k === 'beyond2_guildward_save') { const m = /"undo":\\[(.*)\\]\\}\\}$/.exec(v); const n = m && m[1] ? (m[1].match(/"mode":/g) || []).length : 0; if (n >= 2) { const e = new Error('QuotaExceededError'); e.name = 'QuotaExceededError'; throw e; } } return raw.call(this, k, v); }; }''')
+          Storage.prototype.setItem = function (k, v) { if (window.__failSave && k === 'guildward_save') { const m = /"undo":\\[(.*)\\]\\}\\}$/.exec(v); const n = m && m[1] ? (m[1].match(/"mode":/g) || []).length : 0; if (n >= 2) { const e = new Error('QuotaExceededError'); e.name = 'QuotaExceededError'; throw e; } } return raw.call(this, k, v); }; }''')
         t1 = step_to_free('gard'); act('gard', {'k': 'move', 'x': t1[0], 'y': t1[1]})
         t2 = step_to_free('sena'); act('sena', {'k': 'move', 'x': t2[0], 'y': t2[1]})
         info = pg.evaluate('G21.G.saveInfo')
-        sv = pg.evaluate("JSON.parse(localStorage.getItem('beyond2_guildward_save'))")
+        sv = pg.evaluate("JSON.parse(localStorage.getItem('guildward_save'))")
         check(info and info['ok'] and info['cut'], '【1.5 の6】容量で失敗 → 履歴を減らして保存できた（保存の中の履歴 %d・印 undoCut=%s）' % (len(sv['play']['undo']), sv['play'].get('undoCut')))
         check(sv['play']['phaseStart'] is not None and sv['play']['combat'] is not None and sv['play']['entry'] is not None, '【1.5 の6】手番の始め・戦いの前・依頼の始めは残っている')
         reload_continue()
@@ -186,7 +186,7 @@ with sync_playwright() as p:
         btn('retryPhase'); W(400); idle()
         check(pos('gard') == g0, '【1.5 の6】「この手番の始めから」は効く（ガルド %s／始め %s）' % (pos('gard'), g0))
         # どうしても保存できないとき：だまって古い保存のままにしない
-        pg.evaluate('''() => { Storage.prototype.setItem = function (k, v) { if (k === 'beyond2_guildward_save') { const e = new Error('QuotaExceededError'); e.name = 'QuotaExceededError'; throw e; } }; }''')
+        pg.evaluate('''() => { Storage.prototype.setItem = function (k, v) { if (k === 'guildward_save') { const e = new Error('QuotaExceededError'); e.name = 'QuotaExceededError'; throw e; } }; }''')
         t3 = step_to_free('gard')
         if t3:
             act('gard', {'k': 'move', 'x': t3[0], 'y': t3[1]})

@@ -105,7 +105,7 @@ with sync_playwright() as p:
 
     def fresh(req, party, fn=None):
         pg.goto(URL + '?test=4'); W(500)
-        pg.evaluate('localStorage.clear()')
+        pg.evaluate("localStorage.removeItem('guildward_save'); localStorage.removeItem('guildward_opt')")
         pg.goto(URL + '?test=4'); W(500)
         if fn:
             pg.evaluate('([r, pa, f]) => { G21.newProfile(); G21.mission(r, pa, new Function("st", "prof", f)); }', [req, party, fn])

@@ -197,7 +197,7 @@ with sync_playwright() as p:
     # ===== ⑦ 前の版の「依頼のつづき」から再開（依頼2。鉄の輪がない保存） =====
     pg.evaluate("""(() => { G21.mission('m2', ['gard', 'sena']); const st = G21.state(); st.objs = st.objs.filter(o => o.id !== 'anFar'); G21.G.entry.objs = G21.G.entry.objs.filter(o => o.id !== 'anFar'); window.APP21.save(); })()""")
     W(300)
-    before = pg.evaluate("(() => { const s = JSON.parse(localStorage.getItem('beyond2_guildward_save')); return s.play ? s.play.st.objs.some(o => o.id === 'anFar') : null; })()")
+    before = pg.evaluate("(() => { const s = JSON.parse(localStorage.getItem('guildward_save')); return s.play ? s.play.st.objs.some(o => o.id === 'anFar') : null; })()")
     pg.reload(); W(800); pg.evaluate("G21.setOpt({fast: true})")
     btn('cont'); W(900); idle()
     after = pg.evaluate("(() => { const st = G21.state(); const o = st && st.objs.find(q => q.id === 'anFar'); return o ? [o.x, o.y, o.z] : null; })()")

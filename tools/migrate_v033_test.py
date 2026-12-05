@@ -1,7 +1,8 @@
 # GUILDWARD — v0.3.3 の保存データから、v0.4（峠の三つの依頼）へ続けられるかの確認（Playwright + Edge ヘッドレス。人の保存データには触れない）
 # 使い方:
-#   git archive 67ddc3e beyond2 | tar -x -C <作業用フォルダ>      … v0.3.3 のゲーム本体を取りだす（67ddc3e は v0.3.3 のコミット）
-#   python tools/migrate_v033_test.py --v033 <作業用フォルダ>/beyond2 [--shots DIR]
+#   git archive --format=zip -o snapshot.zip c003d5b1eb58
+#   Expand-Archive snapshot.zip <作業用フォルダ>
+#   python tools/migrate_v033_test.py --v033 <作業用フォルダ> [--shots DIR]
 # 手順：
 #   1. まっさらなブラウザ（Playwright の新しい文脈。保存は空）で v0.3.3 を開き、v0.3.3 のコードで「依頼8まで済ませた」記録をつくる
 #      （依頼1〜8を達成・ナギ加入・大うちわ・鷹の目・印・お守り。ギルドで保存）
@@ -10,11 +11,12 @@
 import json, os, sys
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 from playwright.sync_api import sync_playwright
+from archived_save import LEGACY, open_with_archived_save
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from board_nav import reveal_req, click_canvas   # 依頼板の章のタブ（v0.4.1）
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-KEY = 'beyond2_guildward_save'
+
 BUILD = '''(() => {
   const S = window.S21, D = window.D21, C = window.C21, A = window.APP21;
   const p = C.newProfile();
@@ -68,13 +70,13 @@ def main():
         # ---- 1. v0.3.3 で「依頼8まで済ませた」記録 ----
         pg.goto(url(old, '?test=4'))
         pg.wait_for_timeout(700)
-        ok(pg.evaluate(f'!localStorage.getItem("{KEY}")'), 'はじめは保存がない（まっさらなブラウザ）')
+        ok(pg.evaluate(f'!localStorage.getItem("{LEGACY}")'), 'はじめは保存がない（まっさらなブラウザ）')
         ver = pg.evaluate("(() => { const b = (window.G21 ? G21.buttons() : []); return document.title; })()")
         info = pg.evaluate(BUILD)
         print('  v0.3.3 の記録:', info)
         ok(info['v'] == 2 and 'm8' in info['done'] and 'nagi' in info['roster'], 'v0.3.3 のコードで、依頼8まで済ませた記録ができた（保存の形 v2）')
         # ---- 2. v0.4 で「つづきから」 ----
-        pg.goto(url(ROOT, '?test=4'))
+        open_with_archived_save(pg, url(ROOT, '?test=4'))
         pg.wait_for_timeout(800)
         shot(pg, 'm1_title_v04')
         ok(click_btn(pg, 'cont'), 'v0.4 のタイトルに「つづきから」がある')
@@ -101,9 +103,9 @@ def main():
         pg2.evaluate(BUILD)
         pg2.evaluate("(() => { G21.mission('m8', ['gard', 'nagi'], (st) => { st.units.find(u => u.id === 'riko').x = 7; st.units.find(u => u.id === 'riko').y = 10; }); window.APP21.save(); })()")
         pg2.wait_for_timeout(800)
-        sv = pg2.evaluate(f'JSON.parse(localStorage.getItem("{KEY}"))')
+        sv = pg2.evaluate(f'JSON.parse(localStorage.getItem("{LEGACY}"))')
         ok(sv.get('play') and sv['play'].get('req') == 'm8', 'v0.3.3 で、依頼8の受けなおしの途中（依頼のつづき）を保存した')
-        pg2.goto(url(ROOT, '?test=4')); pg2.wait_for_timeout(800)
+        open_with_archived_save(pg2, url(ROOT, '?test=4')); pg2.wait_for_timeout(800)
         click_btn(pg2, 'cont'); pg2.wait_for_timeout(1000)
         if pg2.evaluate('G21.scene()') != 'play':
             click_btn(pg2, 'resume'); pg2.wait_for_timeout(1000)

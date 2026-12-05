@@ -1,5 +1,7 @@
 # 第一章・第二章のアセット対応表
 
+調査当時のゲームSHAは旧リポジトリのもの。独立後の同一ツリーは [旧新コミット対応表](../migration/commit-map.tsv) で参照できます。
+
 調査時点はゲーム `33a95bfbedd7ec8883791dbf10622bade3dbfd2b`、SpriteStack `61a7f40fd3bdbf47cf5d1c1ff6537ad24bc1a983`。ゲームの `D21.MAPS.m1…m14/HUB/PEOPLE` の実配置、`S21.HERO/ENEMY/surface`、動的に生じる物体、`drawObj/drawDeco/drawTrophy` を、台帳とディスク上のPNG・JSONに照合した。今回の数え方ではGUILDWARD所属または候補は60 ID、基本176シートと猪の11差分。一般作例や研究だけの画像は素材IDを水増ししない。[配置](../js/data.js) ／ [動的状態](../js/sim.js) ／ [固定版台帳](https://github.com/shioa2006-game/SpriteStack_Character_Lab/blob/61a7f40fd3bdbf47cf5d1c1ff6537ad24bc1a983/docs/catalog.js)
 
 **表の読み方**　「既存」は列挙した標準ビューの実ファイルあり。「一部」は不足する状態・接続点等あり。「未制作」は今回の台帳・公開先・object原型に対応専用品なし。「未確認」は候補の転用可否を実機で判定するもの。いずれもv0.9採用済みを意味しない。「再投影」は元モデル・動作を使い `gw30` で専用出力、「アトラス照合」は研究用の30°出力を先に照合し、一致なら再パック、外れた状態だけ再生成。「制作」は後工程の候補。依頼が同じでもインスタンスIDと描画種別 `k` を別に保持し、名前や登場順に依存しない。

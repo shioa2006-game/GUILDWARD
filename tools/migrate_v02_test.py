@@ -1,7 +1,8 @@
 # GUILDWARD — v0.2 の保存データから、v0.3 の第二章へ進めるかの確認（Playwright + Edge ヘッドレス。人の保存データには触れない）
 # 使い方:
-#   git archive aaa4da5 beyond2 | tar -x -C <作業用フォルダ>      … v0.2 のゲーム本体を取りだす（aaa4da5 は v0.2 のコミット）
-#   python tools/migrate_v02_test.py --v02 <作業用フォルダ>/beyond2 [--shots DIR]
+#   git archive --format=zip -o snapshot.zip 1e2d0f875013
+#   Expand-Archive snapshot.zip <作業用フォルダ>
+#   python tools/migrate_v02_test.py --v02 <作業用フォルダ> [--shots DIR]
 # 手順：
 #   1. まっさらなブラウザ（Playwright の新しい文脈。保存は空）で v0.2 を開き、v0.2 のコードで「第一章の結末まで見た」記録をつくる
 #      （依頼1〜6を達成・印・お守り・道具。ギルドで保存）
@@ -9,11 +10,12 @@
 #   3. v0.2 の「依頼のつづき」（依頼5の途中）も、v0.3 でそのまま再開できる（保存の形は v: 2 のまま）
 import json, os, sys
 from playwright.sync_api import sync_playwright
+from archived_save import CURRENT, LEGACY, open_with_archived_save
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from board_nav import reveal_req, click_canvas   # 依頼板の章のタブ（v0.4.1）
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-KEY = 'beyond2_guildward_save'
+
 
 
 def url(d):
@@ -52,7 +54,7 @@ def main():
         # ---- 1. v0.2 で「第一章の結末まで見た」記録をつくる ----
         pg.goto(url(v02))
         pg.wait_for_timeout(600)
-        ok(pg.evaluate(f'!localStorage.getItem("{KEY}")'), 'はじめは保存がない（まっさらなブラウザ）')
+        ok(pg.evaluate(f'!localStorage.getItem("{LEGACY}")'), 'はじめは保存がない（まっさらなブラウザ）')
         v2 = pg.evaluate('''(() => {
           const S = window.S21, D = window.D21, C = window.C21, A = window.APP21;
           const p = C.newProfile();
@@ -70,9 +72,9 @@ def main():
         if shots:
             pg.screenshot(path=os.path.join(shots, 'v02_saved.png'))
         # ---- 2. v0.3 を開いて、第二章へ ----
-        pg.goto(url(ROOT))
+        open_with_archived_save(pg, url(ROOT))
         pg.wait_for_timeout(900)
-        raw0 = pg.evaluate(f'localStorage.getItem("{KEY}")')
+        raw0 = pg.evaluate(f'localStorage.getItem("{CURRENT}")')
         ok(json.loads(raw0) == v2, 'タイトルを見ただけでは、保存は書きかえない')
         bs = pg.evaluate('G21.buttons()')
         cont = [b for b in bs if b['key'] == 'cont']
@@ -111,7 +113,7 @@ def main():
             pg.wait_for_timeout(100)
         pg.evaluate("G21.act('riko', { k: 'shoot', ref: { o: 'icA' } })")
         pg.wait_for_timeout(2500)
-        saved = json.loads(pg.evaluate(f'localStorage.getItem("{KEY}")'))
+        saved = json.loads(pg.evaluate(f'localStorage.getItem("{CURRENT}")'))
         ok(saved['v'] == 2 and saved['play'] and saved['play']['req'] == 'm7', '依頼の途中の保存（v=2・m7）')
         ok(saved['play'] and saved['play']['st']['t'][10 * 14 + 6] == 'i', '保存に、つららでできた氷の飛び石 (6,10) も入っている')
         pg.reload(); pg.wait_for_timeout(900)
@@ -142,9 +144,9 @@ def main():
         pg2.evaluate("G21.act('riko', { k: 'shoot', ref: { u: 'e1' } })")
         pg2.wait_for_timeout(1800)
         before = pg2.evaluate("JSON.stringify([G21.state().turn, G21.state().units.map(u => [u.id, u.x, u.y, u.hp, u.acted]), G21.state().raid])")
-        sv = json.loads(pg2.evaluate(f'localStorage.getItem("{KEY}")'))
+        sv = json.loads(pg2.evaluate(f'localStorage.getItem("{LEGACY}")'))
         ok(sv['v'] == 2 and sv['play'] and sv['play']['req'] == 'm5', 'v0.2 の依頼の途中の保存（依頼5の戦いの途中）')
-        pg2.goto(url(ROOT))
+        open_with_archived_save(pg2, url(ROOT))
         pg2.wait_for_timeout(900)
         bs = pg2.evaluate('G21.buttons()')
         cont = [b for b in bs if b['key'] == 'cont']

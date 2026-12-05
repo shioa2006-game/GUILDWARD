@@ -1,17 +1,19 @@
 # GUILDWARD — v0.1 の保存データを v0.2 で読みこめるかの確認（Playwright + Edge ヘッドレス。人の保存データには触れない）
 # 使い方:
-#   git archive abb2b75 beyond2 | tar -x -C <作業用フォルダ>      … v0.1 のゲーム本体を取りだす（abb2b75 は v0.1 の最後のコミット）
-#   python tools/migrate_test.py --v01 <作業用フォルダ>/beyond2 [--shots DIR]
+#   git archive --format=zip -o snapshot.zip 1ace6df635e5
+#   Expand-Archive snapshot.zip <作業用フォルダ>
+#   python tools/migrate_test.py --v01 <作業用フォルダ> [--shots DIR]
 # 手順：
 #   1. まっさらなブラウザ（Playwright の新しい文脈。保存は空）で v0.1 を開き、v0.1 のコードで第一章の途中まで進めた記録をつくる
 #      （依頼1〜5を達成・受けなおし・道具・銀貨。最後に依頼6の途中で保存＝「依頼のつづき」）
-#   2. 同じ文脈で v0.2 を開く（file:// なので localStorage は同じ場所）。タイトルの表示・「つづきから」・移行後の記録を確かめる
+#   2. 同じ文脈で v0.2 を開く（旧版の保存を検証用に明示的に渡す）。タイトルの表示・「つづきから」・移行後の記録を確かめる
 #   3. v0.2 で保存しなおした記録の形、依頼の途中の保存と再開（v0.2 の形）も確かめる
 import json, os, sys
 from playwright.sync_api import sync_playwright
+from archived_save import CURRENT, open_with_archived_save
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-KEY = 'beyond2_guildward_save'
+
 
 
 def url(d):
@@ -62,10 +64,10 @@ def main():
         if shots:
             pg.screenshot(path=os.path.join(shots, 'm0_v01_saved.png'))
         # ---- 2. v0.2 を開く ----
-        pg.goto(url(ROOT))
+        open_with_archived_save(pg, url(ROOT))
         pg.wait_for_timeout(900)
         ok(pg.evaluate('document.title') == 'GUILDWARD', 'v0.2 を開く')
-        raw0 = pg.evaluate(f'localStorage.getItem("{KEY}")')
+        raw0 = pg.evaluate(f'localStorage.getItem("{CURRENT}")')
         ok(json.loads(raw0)['v'] == 1, 'タイトルを見ただけでは、保存は書きかえない（v=1 のまま）')
         bs = pg.evaluate('G21.buttons()')
         cont = [b for b in bs if b['key'] == 'cont']
@@ -87,7 +89,7 @@ def main():
         ok(prof['chests'] == {'m1': ['o3'], 'm2': ['o5'], 'm3': ['o5'], 'm4': ['o2'], 'm5': []}, '達成ずみの依頼の宝箱は、持ち帰ったものとして埋まる → ' + json.dumps(prof['chests']))
         ok(prof['firstParty'] == {'m1': 'gard+sena', 'm2': 'gard+sena', 'm3': 'gard+sena', 'm4': 'sena+tobi', 'm5': 'gard+tobi'}, '初回の二人は partyLog の最初から → ' + json.dumps(prof['firstParty']))
         ok(prof['rank'] == 3, 'ランク★3（功績8）')
-        saved = json.loads(pg.evaluate(f'localStorage.getItem("{KEY}")'))
+        saved = json.loads(pg.evaluate(f'localStorage.getItem("{CURRENT}")'))
         ok(saved['v'] == 2 and saved['play'] is None and saved['prof']['v'] == 2, 'ギルドに入ると、v0.2 の形で保存しなおす（依頼の途中の保存はない）')
         if shots:
             pg.screenshot(path=os.path.join(shots, 'm2_guild_after_migration.png'))
@@ -114,7 +116,7 @@ def main():
         pg.evaluate("G21.act('riko', { k: 'shoot', ref: { u: 'e2' } })")
         pg.wait_for_timeout(1500)
         before = pg.evaluate("JSON.stringify([G21.state().turn, G21.state().units.map(u => [u.id, u.x, u.y, u.hp, u.acted])])")
-        saved = json.loads(pg.evaluate(f'localStorage.getItem("{KEY}")'))
+        saved = json.loads(pg.evaluate(f'localStorage.getItem("{CURRENT}")'))
         ok(saved['v'] == 2 and saved['play'] and saved['play']['req'] == 'm6', 'v0.2 の依頼の途中の保存（v=2・依頼6）')
         pg.reload(); pg.wait_for_timeout(900)
         bs = pg.evaluate('G21.buttons()')

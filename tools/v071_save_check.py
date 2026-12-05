@@ -1,4 +1,4 @@
-"""m12の自動保存と再開。--v07には修正前のbeyond2ディレクトリを渡せる。"""
+"""m12の自動保存と再開。--v07には展開した修正前のゲームのルートを渡せる。"""
 import argparse
 import json
 import subprocess
@@ -7,7 +7,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-KEY = 'beyond2_guildward_eval'
+KEY = 'guildward_eval'
 parser = argparse.ArgumentParser()
 parser.add_argument('--v07', type=Path)
 args = parser.parse_args()
@@ -62,7 +62,8 @@ with sync_playwright() as pw:
     no_gard = ['…風見鶏の者か', '腕をやられた', 'す、すみません', '下の段のねぐらから', '群れは三つだ']
 
     def raw():
-        return pg.evaluate('k=>localStorage.getItem(k)', KEY)
+        legacy = args.v07 and pg.url.split('?')[0] == (args.v07.resolve() / 'index.html').as_uri()
+        return pg.evaluate('k=>localStorage.getItem(k)', 'beyond2_guildward_eval' if legacy else KEY)
 
     def load_game(payload):
         open_game(ROOT)

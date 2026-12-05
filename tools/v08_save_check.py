@@ -1,11 +1,11 @@
 """v0.7.2 の通常セーブを v0.8 で開く（Edge の使い捨てプロファイル。人の保存には触れない）。
 
-旧版の本体（--old：v0.7.2 の beyond2 フォルダー）で通常の記録を作り、その生文字列を v0.8 のページに入れて「つづきから」で開く。
+旧版の本体（--old：展開した v0.7.2 のルート フォルダー）で通常の記録を作り、その生文字列を v0.8 のページに入れて「つづきから」で開く。
   - ギルドの記録（銀貨・功績・ランク・仲間・装備・お守り・印・宝物・攻略記録）が、読みこむ前と一字も変わらない
   - 始めていた依頼（探索中・戦闘中）は、旧条件（モデル R）の盤面のまま続き、戦闘の途中で敵が増えない。手を戻せる
   - 対象外の依頼の途中も、そのまま続く（ギルドへ戻されない）
   - 次に受けた依頼から、正式なモデル（S.OFFICIAL_MODEL）の敵の数になる
-使い方：python tools/v08_save_check.py --old <v0.7.2 の beyond2>
+使い方：python tools/v08_save_check.py --old <展開した v0.7.2 のルート>
 """
 import argparse
 import json
@@ -13,7 +13,8 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-NORMAL = 'beyond2_guildward_save'
+LEGACY = 'beyond2_guildward_save'
+NORMAL = 'guildward_save'
 parser = argparse.ArgumentParser()
 parser.add_argument('--old', type=Path, required=True, help='v0.7.2 の index.html のあるディレクトリ')
 args = parser.parse_args()
@@ -62,7 +63,6 @@ with sync_playwright() as pw:
     def make_old(case, last, buys, setup):
         """旧版で通常の記録を作って、その生文字列を返す"""
         open_page(OLD)
-        pg.evaluate("() => localStorage.clear()")
         pg.evaluate("([last, buys]) => { G21.G.prof = (" + PROFILE + ")([last, buys]); }", [last, buys])
         if setup:
             pg.evaluate(setup)
@@ -71,13 +71,13 @@ with sync_playwright() as pw:
             pg.evaluate("() => G21.guild()")
             idle()
         pg.evaluate("() => G21.save()")
-        raw = pg.evaluate("(k) => localStorage.getItem(k)", NORMAL)
+        raw = pg.evaluate("(k) => localStorage.getItem(k)", LEGACY)
         assert raw and json.loads(raw)['prof'], case
         return raw
 
     def open_new(raw):
         open_page(NEW)
-        pg.evaluate("([k, v]) => { localStorage.clear(); localStorage.setItem(k, v); }", [NORMAL, raw])
+        pg.evaluate("([k, v]) => { localStorage.setItem(k, v); }", [NORMAL, raw])
         open_page(NEW)
         info = pg.evaluate("() => { const s = G21.loadSave(); return { play: !!s.play, migrated: !!s.migratedPlay, rev: s.revDropped || null }; }")
         click('cont')
@@ -145,7 +145,7 @@ with sync_playwright() as pw:
       G21.endTurn(); }"""
     raw = make_old('m12 combat', 11, BUYS2[:-1], setup)
     pg.evaluate("() => { G21.act('riko', {k: 'move', x: 10, y: 9}); G21.save(); }")
-    raw = pg.evaluate("(k) => localStorage.getItem(k)", NORMAL)
+    raw = pg.evaluate("(k) => localStorage.getItem(k)", LEGACY)
     info = open_new(raw)
     assert info['play'] and not info['migrated'], info
     st = pg.evaluate("() => { const s = G21.state(); return { model: s.model, mode: s.mode, turn: s.turn, hidden: (s.hidden || []).length, waves: s.waves.map(w => w.units.length) }; }")

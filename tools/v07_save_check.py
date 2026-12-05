@@ -4,7 +4,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-NORMAL, EVAL = 'beyond2_guildward_save', 'beyond2_guildward_eval'
+NORMAL, EVAL = 'guildward_save', 'guildward_eval'
 parser = argparse.ArgumentParser()
 parser.add_argument('--v06', type=Path, help='v0.6 の index.html のあるディレクトリ')
 args = parser.parse_args()
@@ -25,7 +25,7 @@ with sync_playwright() as pw:
         const orig=base[method];
         base[method]=function(key,...rest){
           const forbidden=new URLSearchParams(location.search).has('eval')
-            ? 'beyond2_guildward_save':'beyond2_guildward_eval';
+            ? 'guildward_save':'guildward_eval';
           if(key===forbidden)window.recordWrongKey([location.search,method,key]);
           return orig.call(this,key,...rest);
         }
@@ -135,9 +135,10 @@ with sync_playwright() as pw:
         for mid in ['m7','m8','m10','m12','m13','m14']:
             open_page(old)
             pg.evaluate("""([mid,p])=>{G21.G.prof=p;G21.mission(mid,['gard','nagi'],st=>{});G21.save()}""",[mid,prof])
-            payload=raw(NORMAL)
+            payload=raw('beyond2_guildward_save')
             open_page(url+'?test=4')
             pg.evaluate('([k,v])=>localStorage.setItem(k,v)',[NORMAL,payload])
+            open_page(url+'?test=4')
             migrated=pg.evaluate('G21.loadSave()')
             import json
             legacy=json.loads(payload)
@@ -145,8 +146,9 @@ with sync_playwright() as pw:
             if mid in ('m7','m8'):
                 assert migrated['play']['st']['units']==legacy['play']['st']['units']
             else: assert migrated['play'] is None
-            click('cont');idle()
-            assert pg.evaluate('G21.scene()')==('play' if mid in ('m7','m8') else 'guild')
+            click('cont')
+            pg.wait_for_function('scene=>G21.scene()===scene',arg='play' if mid in ('m7','m8') else 'guild')
+            idle()
             print(mid,'旧版の全プロフィール一致。',pg.evaluate('G21.scene()'))
     assert not errors,errors
     assert not wrong_keys,wrong_keys

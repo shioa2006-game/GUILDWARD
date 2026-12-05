@@ -1,5 +1,5 @@
 // GUILDWARD 設計資料 — v0.3 実プレイ評価のあとの設計レビュー（design/REVIEW_v0.3.md）の確認
-// 使い方: beyond2/ で  node design/data/review_v03_check.js
+// 使い方: リポジトリ直下で  node design/data/review_v03_check.js
 // ・現行の js/sim.js・js/data.js・tools/bot.js を「読むだけ」。ゲーム本体は書きかえない。
 // ・提案する地図の差分（鉄の輪・レバー・流れのある水）と、ルールの差分（救助の順）は、メモリの中の写しにだけ当てる。
 // ・探索は手順、戦いは現行のボット。ボットの手番数を、難しさとはみなさない。
