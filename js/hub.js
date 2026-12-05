@@ -596,7 +596,7 @@
       if (on && !fixed) { ctx.strokeStyle = `rgba(255,233,160,${0.3 + 0.3 * Math.sin(G.t * 4)})`; ctx.lineWidth = 2; ctx.strokeRect(x - 3, y - 3, w + 6, h + 6); }
       const fr = SP.frame(id, 0, on ? 'act' : 'idle');
       ctx.imageSmoothingEnabled = false;
-      if (fr) { ctx.globalAlpha = lock ? 0.35 : 1; const sc = fr.h > 23 ? 4.5 : 5; ctx.drawImage(fr.c, x + w / 2 - fr.w * sc / 2, y + 14 + (on ? Math.round(Math.sin(G.t * 5) * 2) : 0), fr.w * sc, Math.min(fr.h * sc, 118)); ctx.globalAlpha = 1; }
+      if (fr) { ctx.globalAlpha = lock ? 0.35 : 1; const sc = Math.min((w-16)/fr.w,118/fr.h); ctx.drawImage(fr.c, x + w/2-fr.w*sc/2, y+132-fr.h*sc, fr.w*sc, fr.h*sc); ctx.globalAlpha = 1; }
       txt(S.HERO[id].name, x + w / 2, y + 148, 24, on ? '#fff' : '#cfc8e8', 'center');
       txt(S.HERO[id].role + '　「' + S.verbLabel(id, p.up) + '」', x + w / 2, y + 174, w < 240 && S.verbLabel(id, p.up).length > 6 ? 13 : 15, col, 'center');
       const hpb = C.rankIndex(p.merit);
@@ -773,7 +773,7 @@
       ctx.fillStyle = sel ? 'rgba(70,62,112,0.97)' : it.owned ? 'rgba(36,52,42,0.9)' : 'rgba(34,30,54,0.92)'; ctx.fillRect(LX, y, LW, RH);
       ctx.strokeStyle = sel ? '#e8c860' : it.owned ? 'rgba(122,200,138,0.6)' : 'rgba(170,160,210,0.4)'; ctx.lineWidth = sel ? 3 : 1.5; ctx.strokeRect(LX + 1, y + 1, LW - 2, RH - 2);
       if (charm) txt('◆', LX + 28, y + 40, 26, '#e8c860', 'center');
-      else { const fr = SP.frame(s.who, 0, 'idle'); if (fr) { ctx.imageSmoothingEnabled = false; ctx.drawImage(fr.c, LX + 12, y + 5, fr.w * 2, Math.min(48, fr.h * 2)); } }
+      else { const fr = SP.frame(s.who, 0, 'idle'); if (fr) { ctx.imageSmoothingEnabled = false; const sc=Math.min(2,48/fr.h);ctx.drawImage(fr.c,LX+12,y+5,fr.w*sc,fr.h*sc); } }
       txt(s.name, LX + 56, y + 25, 18, it.owned ? '#cfe8d4' : '#f4ecd8');
       txt(charm ? 'お守り' : S.HERO[s.who].name + 'の道具', LX + 56, y + 47, 13, charm ? '#e8c860' : S.HERO[s.who].color, 'left', 'normal');
       const st = it.owned ? (charm ? '持っている' : '鍛えずみ') : it.needFirst ? '先に一段目を' : '銀貨 ' + s.cost;
@@ -793,7 +793,7 @@
     ctx.fillStyle = 'rgba(26,22,44,0.94)'; ctx.fillRect(DX, DY, DW, DH);
     ctx.strokeStyle = it.owned ? 'rgba(122,200,138,0.7)' : 'rgba(232,200,96,0.6)'; ctx.lineWidth = 2; ctx.strokeRect(DX + 1, DY + 1, DW - 2, DH - 2);
     if (charm) txt('◆', DX + 70, DY + 104, 72, '#e8c860', 'center');
-    else { const fr = SP.frame(s.who, 0, 'idle'); if (fr) { ctx.imageSmoothingEnabled = false; ctx.drawImage(fr.c, DX + 70 - fr.w * 2, DY + 18, fr.w * 4, Math.min(112, fr.h * 4)); } }
+    else { const fr = SP.frame(s.who, 0, 'idle'); if (fr) { ctx.imageSmoothingEnabled = false; const sc=Math.min(4,112/fr.h);ctx.drawImage(fr.c,DX+70-fr.w*sc/2,DY+18,fr.w*sc,fr.h*sc); } }
     txt(s.name, DX + 140, DY + 58, 26, '#f4ecd8');
     txt(charm ? 'お守り（一人に一つ持たせる）' : S.HERO[s.who].name + 'の道具', DX + 140, DY + 90, 15, charm ? '#e8c860' : S.HERO[s.who].color, 'left', 'normal');
     let yy = DY + 160;
@@ -851,7 +851,7 @@
         const x = X + (k % 2) * (CW + 20), y = Y + ((k / 2) | 0) * RH;
         ctx.fillStyle = 'rgba(30,26,46,0.85)'; ctx.fillRect(x, y, CW, RH - 10);
         const fr = SP.frame(id, 0, 'idle');
-        if (fr) { ctx.imageSmoothingEnabled = false; ctx.drawImage(fr.c, x + 12, y + 10, fr.w * 3, Math.min(78, fr.h * 3)); }
+        if (fr) { ctx.imageSmoothingEnabled = false; const sc=Math.min(3,78/fr.h);ctx.drawImage(fr.c,x+12,y+10,fr.w*sc,fr.h*sc); }
         txt(S.HERO[id].name, x + 76, y + 28, 19, S.HERO[id].color);
         txt(S.HERO[id].role + '　' + S.verbLabel(id, p.up) + ' ' + (p.stats.acts[id] || 0) + '回　倒した敵 ' + (p.stats.kills[id] || 0), x + 76, y + 50, 13, '#ddd', 'left', 'normal');
         const gear = D.SHOP.filter(q => q.who === id && p.up[q.id]).map(q => q.name).concat(id === 'riko' && p.up.rope2 ? ['長い鉤縄'] : []).concat(id === 'riko' && p.up.hook ? ['引き鉤'] : []);
@@ -974,6 +974,7 @@
     const { D } = app();
     if (who === 'narr') return null;
     if (who==='dan' || who==='m2') return 'dan';
+    if (who==='bolo' || who==='m1') return 'miner';
     if (who==='tb') return 'tobi';
     const P = D.PEOPLE.find(p => p.id === who || p.hero === who);
     return P ? P.k : who;

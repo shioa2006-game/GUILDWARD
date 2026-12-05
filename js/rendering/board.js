@@ -91,7 +91,8 @@
         }
         const sprite={id:e.id,e,clip,row,frame,pos,box,rect,hits:itemHits,image,paint(c) {
           if (e.team) {
-            c.fillStyle='rgba(28,31,32,.28)';c.beginPath();c.ellipse(x0,y0,7*factor,3*factor,0,0,7);c.fill();
+            const [rx,ry]=game?game.shadow(e):[7,3];
+            c.fillStyle='rgba(28,31,32,.28)';c.beginPath();c.ellipse(x0,y0,rx*factor,ry*factor,0,0,7);c.fill();
             if (e.id===selected || e.ring) polygon(c,face(e.x,e.y,e.z),null,e.ring || '#ffe394');
           }
           c.save();c.globalAlpha=e.alpha ?? (e.ko ? .52 : 1);image(c);
@@ -120,6 +121,8 @@
             const a=P(...fx.from), b=P(...fx.to), ang=Math.atan2(b[1]-a[1],b[0]-a[0]);
             c.save();c.rotate(ang);
             c.fillStyle='#5c3427';c.fillRect(-10,0,10,2);c.fillStyle='#fff0c1';c.fillRect(-2,-1,3,3);c.restore();
+          } else if (fx.type==='water') {
+            c.fillStyle='#5fafd1';c.fillRect(-3,-2,6,4);c.fillStyle='#d9f8ff';c.fillRect(-1,-2,3,1);
           } else if (fx.type==='bomb') {c.fillStyle='#22283c';c.fillRect(-3,-3,6,6);c.fillStyle='#aaa9da';c.fillRect(-2,-2,2,2);}
           else {
             const dust=fx.type==='dust', radius=(dust?10:22)*Math.sin(Math.PI*p);

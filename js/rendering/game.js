@@ -40,6 +40,12 @@
       const tint=view.tint?.[i];
       if (tint) {c.save();c.globalAlpha=tint.a;R.polygon(c,poly,tint.c);c.restore();}
     },
+    shadow(e){
+      const data=A.data(e.asset),r=data.clips.idle.geometry?.shadow_radii_xy;
+      if(r)return r;
+      const w=data.dimensions?.[0];
+      return w ? [Math.min(16,w*.46),Math.min(8,w*.23)] : [6,3];
+    },
     rect(e,clip,[x,y],box,z) {
       if (e.team) {
         const idle=A.clip(e.asset,'idle'),g=idle.geometry || {},size=A.data(e.asset).dimensions;
@@ -57,6 +63,7 @@
       return [x-w,y-h,w*2,h+z];
     },
     extra(e,view,cam,add) {
+      if(e.team || e.asset){A.missing(e.asset || e.k,e.motion);return;}
       const st=view.st,t=view.clock/1000;
       const [x,y,z]=[e.x,e.y,e.z || 0], [px,py]=R.project(cam,x,y,z);
       add(x,y,z,e.k==='plate'?-1:1,{id:e.id,box:[px-60,py-96,120,132],paint(c){
@@ -140,7 +147,7 @@
     if(e.k==='bridge'){
       const [x,y]=e.hinge || e.cells[0], [a,b]=e.cells[0];
       e.x=(x+a)/2;e.y=(y+b)/2;e.heading=R.direction(a-x,b-y);
-      if(e.down)e.support=e.cells.map(([cx,cy])=>[cx,cy,e.z]);
+      if(e.down && e.motion!=='lowering')e.support=e.cells.map(([cx,cy])=>[cx,cy,e.z]);
     } else if(['crate','block','iceblock','beam','rubble'].includes(e.k)) e.support=[[e.x,e.y,e.z+(e.rh||1)]];
     e.motion=stateClip(st,e);
     return e;

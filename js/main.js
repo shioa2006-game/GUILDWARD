@@ -273,7 +273,7 @@
   function ropeHand(e) {
     const u=U('riko');if(!u)return e.from;
     const heading=GWRender.direction(e.to[0]-e.from[0],e.to[1]-e.from[1],GWRender.faces[u.face]);
-    return R.socket(G.vs,u,'hand_R',{heading,motion:'idle'}) || e.from;
+    return R.socket(G.vs,u,'rope_grip',{heading,motion:'idle'}) || e.from;
   }
   function releasePoint(e) {
     const a=lastAttack;
@@ -1216,7 +1216,12 @@
     if (G.scene === 'title') { if (k === 'Enter' || k === ' ') { const b = G.buttons.find(b => b.key === 'cont') || G.buttons.find(b => b.key === (evaluating ? 'eval_start' : 'new')); if (b) b.fn(); } return; }
     if (G.scene === 'story') { if (k === 'Enter' || k === ' ' || k === 'Escape') storyNext(k === 'Escape'); return; }
     if ((G.scene === 'play' && !G.menu && !G.help || G.scene === 'guild' && !HUB21.debug().panel) && cameraKey(k)) { ev.preventDefault(); return; }
-    if (G.scene === 'guild') { if (window.HUB21) window.HUB21.key(k, ev); return; }
+    if (G.scene === 'guild') {
+      const delta={ArrowLeft:[-24,0],ArrowRight:[24,0],ArrowUp:[0,-20],ArrowDown:[0,20],a:[-24,0],d:[24,0],w:[0,-20],s:[0,20]}[k];
+      if(delta && !HUB21.debug().panel){G.camOff[0]+=delta[0];G.camOff[1]+=delta[1];ev.preventDefault();}
+      else window.HUB21.key(k, ev);
+      return;
+    }
     if (G.scene !== 'play') return;
     if (G.help) { if (k === 'Escape' || k === 'Enter' || k === ' ' || k === '?') G.help = false; return; }
     if (G.menu) { if (k === 'Escape') G.menu = false; return; }
@@ -1256,7 +1261,7 @@
     if (b) { A.sfx('click'); b.fn(); return; }
     if (G.scene === 'story') { storyNext(false); return; }
     if (G.scene === 'guild') { if (window.HUB21) window.HUB21.click(x, y); return; }
-    if (G.scene !== 'play') return;
+    if (G.scene !== 'play' || GWRender.assets.loading()) return;
     if (G.menu || G.help || G.loseMenu || G.trans) return;
     if (G.camLook && G.camLook.intro) { G.camLook = null; G.camLooks = []; return; }
     if (overBubble(x, y)) { G.bubbles.shift(); G.bubbleRect = null; A.sfx('click'); return; }
@@ -1270,7 +1275,7 @@
       shown={x,y,hv:G.hv,frame};
       if(previous && JSON.stringify(previous)!==JSON.stringify(G.hv?.plan?.intent))return;
     }
-    if (shown.frame!==frame) return;
+    if (shown.frame!==frame || shown.hv!==G.hv) return;
     const hv = shown.hv;
     if (!hv) return;
     if (hv.intent && hv.intent.k === 'select') { selectHero(hv.intent.id); return; }
@@ -1324,7 +1329,7 @@
     else if (key==='+' || key==='=') zoomBy(1);
     else if (key==='-') zoomBy(-1);
     else if (key==='0') zoomBy((R.baseZoom-R.zoom)*4);
-    else if (key==='Home') {G.camOff=[0,0];rotate(-R.k);}
+    else if (key==='Home') {G.camOff=[0,0];R.zoom=R.baseZoom;rotate(-R.k);}
     else return false;
     return true;
   }
@@ -1342,7 +1347,7 @@
     G.rotT = 0.25;
     boxCache = null;
     snapCam();
-    if (G.scene==='play') refresh();
+    if (G.scene==='play') {G.ovl=null;G.hv=null;shown=null;hoverKey='';}
     save();
   }
   function toggleSound() { G.opt.on = !G.opt.on; A.setOn(G.opt.on); saveOpt(); }
@@ -1524,6 +1529,9 @@
       keep = inside || performance.now() - ov.outside < 300;
       if (!keep) G.ovl = null;
     }
+    if(keep && !onChip && !ov.cycled && R.frame && (ov.tx!==R.frame.camera.tx || ov.ty!==R.frame.camera.ty)){
+      keep=false;G.ovl=null;
+    }
     if (keep) { mx = ov.ax; my = ov.ay; }
     else if (hitButton(mx, my) || inUI(mx, my)) { G.ovl = null; return; }
     if (overBubble(mx, my)) { G.ovl = null; return; }
@@ -1576,7 +1584,7 @@
       const objs = st.objs.filter(o => !o.gone && o.x === x && o.y === y && ['crate', 'block', 'iceblock', 'boulder', 'snowball', 'pillar', 'anchor', 'target', 'chest', 'crack', 'crystal', 'lever', 'chime', 'icepillar', 'statue'].includes(o.k));
       if (objs.length) objs.sort((a, b) => (b.z || 0) - (a.z || 0)), hv.obj = objs[0];
       const u = S.unitAt(st, x, y);
-      if (u && !hv.obj) hv.unit = u;
+      if (u && !hv.obj && u.team!=='e') hv.unit = u;
     }
     deriveIntent(hv);
     // トビ：甲羅ではじかれるだけの敵の絵が別の升にかかっていたら、その升での発破にする（大亀の奥の升をねらえるように）
@@ -1602,6 +1610,7 @@
   const OVL_KINDS = ['crate', 'block', 'iceblock', 'boulder', 'snowball', 'pillar', 'anchor', 'target', 'chest', 'crack', 'crystal', 'lever', 'chime', 'icepillar', 'statue', 'icicle', 'fall', 'rubble', 'bridge'];
   function hvKey(hv) {
     if (!hv) return '';
+    if (hv.moveOnly) return 'walk:'+hv.cell.join(',');
     if (hv.unit) return 'u:' + hv.unit.id;
     if (hv.obj) return 'o:' + hv.obj.id;
     if (hv.cell) return 'c:' + hv.cell[0] + ',' + hv.cell[1];
@@ -1649,17 +1658,28 @@
       if (!u && !os.length) add({ cell, unit: null, obj: null });
     }
     for (const hit of R.frame?.sec===st.sec ? GWRender.candidates(R.frame,[lxp,lyp]) : []) {
-      if(hit.type!=='floor' || !S.surface(st,hit.x,hit.y).stand)continue;
+      if(hit.type!=='floor' || !st.objs.some(o=>!o.gone && o.x===hit.x && o.y===hit.y && ['crate','block','iceblock','rubble','beam'].includes(o.k)))continue;
       const h={cell:[hit.x,hit.y],unit:null,obj:null};
       if(!out.some(q=>hvKey(q)===hvKey(h)))out.push(h);
+    }
+    if(R.frame?.sec===st.sec && st.mode==='combat'){
+      const u=S.unitById(st,G.sel);
+      for(const hit of GWRender.candidates(R.frame,[lxp,lyp])){
+        if(hit.type!=='floor' || !G.reachTint?.[S.idx(st,hit.x,hit.y)] || !u || u.acted)continue;
+        const primary=hv0.plan?.intent;
+        if(primary?.k==='move' && primary.x===hit.x && primary.y===hit.y)continue;
+        const h={cell:[hit.x,hit.y],moveOnly:true};
+        if(!out.some(q=>hvKey(q)===hvKey(h)))out.push(h);
+      }
     }
     return out;
   }
   function candName(h) {
     const st = G.st;
+    if (h.moveOnly) return 'この床に移動';
     if (h.unit) return h.unit.team === 'e' ? S.ENEMY[h.unit.k].name : (nameOf(h.unit.id) || h.unit.name || '');
     if (h.obj) return h.obj.k === 'lever' && h.obj.done ? 'レバー（もう引いた）' : h.obj.k === 'chest' ? (h.obj.item && D.ITEM[h.obj.item] ? D.ITEM[h.obj.item] : '宝箱') : S.objName(h.obj);
-    if (h.cell) { const sf = S.surface(st, h.cell[0], h.cell[1]); return sf.void ? '谷' : '升（高さ' + sf.z + '）'; }
+    if (h.cell) { const sf = S.surface(st, h.cell[0], h.cell[1]); return sf.void ? '谷' : '床（' + h.cell.join(',') + '・' + sf.z + '段）'; }
     return '';
   }
   function overlapPick(hv0, mx, my, onChip) {
@@ -1674,7 +1694,7 @@
     }
     ov.n = cands.length;
     ov.cands = cands;
-    ov.camX = R.cam.x; ov.camY = R.cam.y;
+    ov.camX = R.cam.x; ov.camY = R.cam.y; ov.tx=R.frame?.camera.tx;ov.ty=R.frame?.camera.ty;
     ov.names = cands.map(candName);
     if (!onChip && !ov.shown) { ov.ax = mx; ov.ay = my; }
     if (ov.idx >= cands.length) ov.idx = 0;
@@ -1758,44 +1778,41 @@
     const [sx, sy] = R.proj(st, ent.x, ent.y, ent.z || 0);
     const mid = (ent.k === 'pillar' ? 14 : (ent.k === 'turtle' ? 10 : 6))*R.zoom; // 背の高い物は、中ほどを中心に
     const dx = lxp - sx, dy = lyp - (sy - mid);
-    let best=0,score=-Infinity;
-    for (const [dir,[a,b]] of S.DIRS.entries()) {
-      const tip=GWRender.project(R.frame.camera,ent.x+a,ent.y+b,ent.z||0);
-      const vx=tip[0]-sx,vy=tip[1]-sy,n=(dx*vx+dy*vy)/Math.hypot(vx,vy);
-      if(n>score){score=n;best=dir;}
-    }
-    return best;
+    return GWRender.directions(R.frame.camera,[ent.x,ent.y,ent.z||0],[dx,dy],S.DIRS).map(choice=>choice.dir);
   }
   function pushPlan(st, actor, ref, ent, hv) {
-    const want = quadDir(st, ent, (G.hoverPt || G.mouse)[0] / 2, (G.hoverPt || G.mouse)[1] / 2);
+    const order = quadDir(st, ent, (G.hoverPt || G.mouse)[0] / 2, (G.hoverPt || G.mouse)[1] / 2);
+    const want=order[0];
     let p = S.plan(st, actor, { k: 'push', ref, dir: want });
     const valid = [];
     for (let d = 0; d < 4; d++) { const q = S.plan(st, actor, { k: 'push', ref, dir: d }); if (q.ok) valid.push(q); }
     hv.pushValid = valid.map(q => q.intent.dir);
     if (!p.ok && valid.length) {
-      for (const d of [(want + 1) % 4, (want + 3) % 4, (want + 2) % 4]) { const q = valid.find(v => v.intent.dir === d); if (q) { p = q; break; } }
+      for (const d of order) { const q = valid.find(v => v.intent.dir === d); if (q) { p = q; break; } }
     }
     return p;
   }
   // 物の、マウスを寄せた側の升で発破する計画（吹き飛ぶ向き＝寄せた側の反対）。届かなければ、ほかの側をためす
   function blastPushPlan(st, actor, ent, hv) {
-    const want = quadDir(st, ent, (G.hoverPt || G.mouse)[0] / 2, (G.hoverPt || G.mouse)[1] / 2);
+    const order = quadDir(st, ent, (G.hoverPt || G.mouse)[0] / 2, (G.hoverPt || G.mouse)[1] / 2);
+    const want=order[0];
     const tryDir = (d) => { const [dx, dy] = S.DIRS[d]; const x = ent.x - dx, y = ent.y - dy; if (!S.inside(st, x, y)) return null; const b = S.blastSet(st, x, y); if (!b.push.some(q => q.ref.o === ent.id)) return null; const p = S.plan(st, actor, { k: 'blast', x, y }); return p.ok ? p : null; };
     const valid = [];
     for (let d = 0; d < 4; d++) if (tryDir(d)) valid.push(d);
     hv.pushValid = valid;
     if (!valid.length) return null;
-    for (const d of [want, (want + 1) % 4, (want + 3) % 4, (want + 2) % 4]) if (valid.includes(d)) return tryDir(d);
+    for (const d of order) if (valid.includes(d)) return tryDir(d);
     return null;
   }
   // 引き鉤：マウスを寄せた側（寄ってくる向き）を選ぶ。その向きで引けなければ、ほかの向きをためす（押すと同じ選び方）
   function pullPlan(st, actor, ref, ent, hv) {
-    const want = quadDir(st, ent, (G.hoverPt || G.mouse)[0] / 2, (G.hoverPt || G.mouse)[1] / 2);
+    const order = quadDir(st, ent, (G.hoverPt || G.mouse)[0] / 2, (G.hoverPt || G.mouse)[1] / 2);
+    const want=order[0];
     const valid = [];
     for (let d = 0; d < 4; d++) { const q = S.plan(st, actor, { k: 'pull', ref, dir: d }); if (q.ok) valid.push(q); }
     hv.pushValid = valid.map(q => q.intent.dir);
     let p = valid.find(v => v.intent.dir === want);
-    if (!p) for (const d of [(want + 1) % 4, (want + 3) % 4, (want + 2) % 4]) { p = valid.find(v => v.intent.dir === d); if (p) break; }
+    if (!p) for (const d of order) { p = valid.find(v => v.intent.dir === d); if (p) break; }
     return p || S.plan(st, actor, { k: 'pull', ref, dir: want });
   }
   // あおぐ：マウスを寄せた側（運ぶ向き）を選ぶ。その向きであおげなければ、ほかの向きをためす（押すと同じ選び方）
@@ -1805,13 +1822,14 @@
   // トビの切りかえ：置く（置き発破を持っていて、戦いの中）。Shift で反対に（v0.4）
   function tobiSet(st) { return !!(st.up && st.up.setbomb) && st.mode === 'combat' && (!!G.bombSet !== !!G.keyShift); }
   function waftPlan(st, actor, ref, ent, hv) {
-    const want = quadDir(st, ent, (G.hoverPt || G.mouse)[0] / 2, (G.hoverPt || G.mouse)[1] / 2);
+    const order = quadDir(st, ent, (G.hoverPt || G.mouse)[0] / 2, (G.hoverPt || G.mouse)[1] / 2);
+    const want=order[0];
     const valid = [];
     const W = (dir) => waftShort(st) ? { k: 'waft', ref, dir, d: 2 } : { k: 'waft', ref, dir };
     for (let d = 0; d < 4; d++) { const q = S.plan(st, actor, W(d)); if (q.ok) valid.push(q); }
     hv.pushValid = valid.map(q => q.intent.dir);
     let p = valid.find(v => v.intent.dir === want);
-    if (!p) for (const d of [(want + 1) % 4, (want + 3) % 4, (want + 2) % 4]) { p = valid.find(v => v.intent.dir === d); if (p) break; }
+    if (!p) for (const d of order) { p = valid.find(v => v.intent.dir === d); if (p) break; }
     return p || S.plan(st, actor, W(want));
   }
   function NM(id) { return nameOf(id); }
@@ -1825,6 +1843,10 @@
     const st = G.st, combat = st.mode === 'combat';
     const selU = S.unitById(st, G.sel);
     let actor = G.sel;
+    if(hv.moveOnly){
+      const [x,y]=hv.cell;hv.actor=actor;hv.plan=S.plan(st,actor,{k:'move',x,y});
+      finishPlan(hv);return;
+    }
     if (hv.unit && hv.unit.team === 'h') {
       // ナギを選んで、ほかの仲間を指したら「あおぐ」（運べるときだけ。選ぶときは札か Tab。v0.3）
       const tgt = hv.unit;
@@ -1995,6 +2017,10 @@
     dt *= TEST_SCALE;
     try {
       update(dt); draw();
+      if(G.scene==='play' || G.scene==='guild'){
+        const msg=GWRender.assets.error() || (GWRender.assets.loading()?'素材を読み込み中…':'');
+        if(msg)txt(msg,1270,600,14,'#ffe6a2','right');
+      }
       if (evaluating && G.scene !== 'title' && G.prof && G.prof.evaluation) {
         const label = evaluationLabel(G.prof.evaluation);
         ctx.font = '13px ' + FONT;
@@ -2092,15 +2118,26 @@
   let boxCache = null;
   function mapBox() {
     const st = G.vs;
-    const key = st.sec + '|' + R.k + '|' + R.zoom;
+    const key = [st.sec,R.k,R.zoom,R.revision].join('|');
+    const cam=R.cameraFor(st,true);
     if (boxCache && boxCache.key === key) return boxCache;
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     for (let y = 0; y < st.H; y++) for (let x = 0; x < st.W; x++) {
       const i = S.idx(st, x, y);
       if (st.t[i] === 'v') continue;
-      const [a, b] = R.rawProj(st, x, y, st.h[i]);
-      const [, b2] = R.rawProj(st, x, y, -1);
-      x0 = Math.min(x0, a - 16); x1 = Math.max(x1, a + 16); y0 = Math.min(y0, b - 8); y1 = Math.max(y1, b2 + 8);
+      for(const [a,b] of GWRender.tile(cam,x,y,st.h[i])){
+        x0=Math.min(x0,a);x1=Math.max(x1,a);y0=Math.min(y0,b);y1=Math.max(y1,b);
+      }
+      for(const [,b] of GWRender.tile(cam,x,y,Math.min(-2,st.h[i])))y1=Math.max(y1,b);
+    }
+    for(const e of [...st.units,...st.objs]){
+      if(e.gone || e.hidden || !Number.isFinite(e.x))continue;
+      const asset=GWRender.assets.data(GWRender.assets.resolve(e));
+      const clip=asset?.clips.idle || asset?.clips.empty;
+      if(!clip)continue;
+      const [a,b]=GWRender.project(cam,e.x,e.y,e.z);
+      x0=Math.min(x0,a-clip.anchor[0]*cam.zoom);x1=Math.max(x1,a+(clip.cell[0]-clip.anchor[0])*cam.zoom);
+      y0=Math.min(y0,b-clip.anchor[1]*cam.zoom);y1=Math.max(y1,b+(clip.cell[1]-clip.anchor[1])*cam.zoom);
     }
     boxCache = { key, x0, x1, y0, y1 };
     return boxCache;
@@ -3250,7 +3287,7 @@
       ['働きかける', '物や敵を指すと、だれが・どこに立って・どうなるかが先に見える。押すとその場所まで歩いて行う'],
       ['戦い', '敵に気づかれると手番制。みんなそれぞれ「動いて、一つ行動」。赤い線は手番を終えたときの敵の動き'],
       ['地形で倒す', '崖・谷・水のそばへ押しだすと一押しで倒せる。高い所から射ると強い'],
-      ['戻す・回す', 'Z（右クリック）で一つ前に戻す（戦いは手番の中だけ）。Q・E で見る向きを回す。ホイール・右ドラッグで見わたす'],
+      ['戻す・回す', 'Z（右クリック）で一つ前に戻す（戦いは手番の中だけ）。Q・E で見る向きを回す。ホイールで拡大・縮小、右ドラッグで見わたす'],
       ['依頼を終える', '目的を果たすと「依頼達成」。右上の「ギルドへ帰る」で帰還。寄り道してから帰ってもいい'],
       ['困ったら', 'H でヒント（場所に光る印が出る）。やり直しはメニュー（Esc）'],
     ];

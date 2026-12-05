@@ -5,12 +5,30 @@
   for (const [id, asset] of Object.entries(pack.assets))
     for (const key of asset.ids) if (!aliases.has(key)) aliases.set(key, id);
   function resolve(e) {
-    if (e.k === 'miner' && (e.id === 'm2' || e.id === 'dan')) return 'dan';
+    if (e.k === 'miner') return e.id==='m2' || e.id==='dan' ? 'dan' : 'miner';
     if (e.k === 'boar') return e.furOff ? 'boarbare' : 'boar';
     if (e.k === 'rubble' && e.snow) return 'snowball';
     return aliases.get(e.k + '.' + e.sub) || aliases.get(e.k) || (pack.assets[e.k] && e.k);
   }
   const entries = new Map(), portraits = new Map(), errors = new Map();
+  const pending=[];
+  let decoding=0;
+  function pump(){
+    while(decoding<6 && pending.length){
+      const {rec,path,finish}=pending.shift();
+      if(entries.get(path)!==rec){finish();continue;}
+      decoding++;
+      const start=performance.now();
+      rec.im.src='assets/spritestack/gw30-v1/'+path;
+      rec.im.decode().then(()=>{
+        rec.ready=true;rec.ms=performance.now()-start;
+        errors.delete(path);
+      }).catch(err=>{
+        const msg=rec.id+'/'+rec.name+' '+err.message;
+        errors.set(path,msg);console.error(msg);
+      }).finally(()=>{decoding--;rec.finished=true;finish();pump();});
+    }
+  }
   function image(id, name) {
     const c = pack.assets[id]?.clips[name];
     if (!c) return;
@@ -19,16 +37,8 @@
       const im = new Image();
       rec = {id, name, im, ready:false};
       entries.set(c.png, rec);
-      im.src = 'assets/spritestack/gw30-v1/' + c.png;
-      const start = performance.now();
-      rec.promise = im.decode().then(() => {
-        rec.ready = true;
-        rec.ms = performance.now() - start;
-      }, err => {
-        const msg = id + '/' + name + ' ' + err.message;
-        errors.set(c.png, msg);
-        console.error(msg);
-      });
+      rec.promise=new Promise(finish=>pending.push({rec,path:c.png,finish}));
+      pump();
     }
     return rec.ready ? rec.im : null;
   }
@@ -55,11 +65,16 @@
     if (!im) return null;
     const [w,h] = c.cell;
     const cv = document.createElement('canvas');
-    cv.width = w; cv.height = h;
-    cv.getContext('2d').drawImage(im, R.mod(1 + dir * 2) * w, 0, w, h, 0, 0, w, h);
-    const result = {c:cv,w,h};
+    const row=R.mod(1+dir*2),[l,t,r,b]=c.portraits[row];
+    cv.width=r-l;cv.height=b-t;
+    cv.getContext('2d').drawImage(im,row*w+l,t,cv.width,cv.height,0,0,cv.width,cv.height);
+    const result = {c:cv,w:cv.width,h:cv.height};
     portraits.set(key,result);
     return result;
+  }
+  function missing(id,name){
+    const key=id+'/'+name;
+    if(!errors.has(key)){errors.set(key,key+' の正式クリップがありません');console.error(errors.get(key));}
   }
   function stats() {
     const loaded = [...entries.values()].filter(r => r.ready);
@@ -67,6 +82,7 @@
       rgba:loaded.reduce((n,r) => n + r.im.naturalWidth*r.im.naturalHeight*4,0),
       decodeMaxMs:Math.max(0,...loaded.map(r=>r.ms)), errors:[...errors.values()]};
   }
-  R.assets = {resolve, image, prepare, portrait, stats, clip:(id,name)=>pack.assets[id]?.clips[name],
+  R.assets = {resolve, image, prepare, portrait, stats, missing, loading:()=>pending.length+decoding,
+    error:()=>errors.size?[...errors.values()][0]:null, clip:(id,name)=>pack.assets[id]?.clips[name],
     data:id=>pack.assets[id], ready:()=>Promise.all([...entries.values()].map(r=>r.promise))};
 })(GWRender, GWAssets);
