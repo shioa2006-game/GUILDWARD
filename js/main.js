@@ -283,11 +283,14 @@
   function projectile(e) {
     const a=lastAttack;
     if(!a?.marker.handoff_model_xyz)return null;
-    const to=e.target && R.socket(G.vs,O(e.target),'center') ||
+    const to=e.target && shotSocket(G.vs,O(e.target)) ||
       [e.to[0],e.to[1],e.to[2]+(e.k==='bomb'?.4:1)];
     const {start,passed}=GWRender.flight(a.origin,to,a.heading,a.marker,1);
     return {k:e.k==='bomb'?'bomb':a.marker.name==='water_release'?'water':'arrow',from:start,to,
       dur:passed?0:Math.max(.10,Math.min(.33,.07*Math.hypot(start[0]-to[0],start[1]-to[1]))),start:animationTime};
+  }
+  function shotSocket(st,o) {
+    return o && R.socket(st,o,o.k==='icicle'?'mount':'center');
   }
   function segs(path, stepT) {
     const out = []; let tot = 0, distance = 0;
@@ -449,7 +452,7 @@
         if (e.verb === 'blast') A.sfx('fuse');
         if (e.verb === 'pull') A.sfx('draw');
         if (e.verb === 'waft') d.heading=GWRender.direction(e.tx-u.x,e.ty-u.y);
-        G.camFocusOverride = [e.tx, e.ty, e.tz];
+        G.camFocusOverride = e.target && shotSocket(G.vs,O(e.target)) || [e.tx, e.ty, e.tz];
         break;
       }
       case 'arrow': case 'bomb': {
@@ -847,7 +850,13 @@
       }
       case 'freezeFall': { const o = O(e.o); if (o && p > 0.3 && !o.frozen) { A.sfx('crack'); o.frozen = true; burst(o.bx, o.by, o.bz + 2, 20, '#dff8ff', 2.2); } break; }
       case 'crystal': { const o = O(e.o); if (o && p > 0.4 && !o.lit) { A.sfx('ding'); o.lit = true; } break; }
-      case 'icicle': { const d = G.odisp[e.o] || (G.odisp[e.o] = Object.assign({}, O(e.o))); d.x = e.x; d.y = e.y; d.z = lerp(e.z0, e.z1, p * p) - (S.ICICLE_Z || 3); break; }
+      case 'icicle': {
+        const d=G.odisp[e.o];
+        const start=R.socket(G.vs,o,'origin'), tip=R.socket(G.vs,o,'tip');
+        // 待機時と同じ表示原点で歯を外し、歯先がsimの衝突点に届くまで落とす。
+        d.z=start[2]+(e.z1-tip[2])*p*p;
+        break;
+      }
       case 'waft': {
         // 弧を描いて、ふわりと下りる（押す・発破の重い手ごたえとの対比。m8 の9章）
         const key = e.ref.u || e.ref.o;
@@ -891,7 +900,7 @@
       case 'act': { const d = G.disp[e.id]; if (d) d.pose = 'act'; break; }
       case 'zip': { const u = U(e.id); if (u) { u.x = e.to[0]; u.y = e.to[1]; u.z = e.to[2]; } delete G.disp[e.id]; land(e.to[0], e.to[1], e.to[2], 1); break; }
       case 'rope': { const L = e.link; G.vs.links = G.vs.links.filter(l => l.o !== L.o); G.vs.links.push(L); A.sfx('thunk'); break; }
-      case 'arrow': if (e.target) { const o = O(e.target); if (o) o.hit = true; } A.sfx('thunk'); break;
+      case 'arrow': if (e.target) { const o = O(e.target); if (o?.k==='target') o.hit = true; } A.sfx('thunk'); break;
       case 'slide': {
         const key = e.ref.u || e.ref.o; const last = e.path[e.path.length - 1];
         const ent = e.ref.u ? U(key) : O(key);
@@ -2552,7 +2561,8 @@
       if (tgt) {
         const ic = !I.ref.u && tgt.k === 'icicle';
         const [x0, y0] = R.projF(st, p.stand[0], p.stand[1], standZ + 1.6);
-        const [x1, y1] = R.projF(st, tgt.x, tgt.y, (tgt.z || 0) + (I.ref.u ? 1 : ic ? (S.ICICLE_Z || 3) : 1.8));
+        const aim=!I.ref.u && shotSocket(st,tgt) || [tgt.x,tgt.y,(tgt.z || 0)+(I.ref.u ? 1 : 1.8)];
+        const [x1,y1]=R.projF(st,...aim);
         dashed(c, x0, y0, x1, y1, col, 3, 2);
         // つらら：落ちる升と、残る物（氷のかたまり・飛び石）を半透明で（v0.3）
         if (ic && pv) {

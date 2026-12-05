@@ -76,7 +76,7 @@
         if (mask.width<box[2]) mask.width=box[2];
         if (mask.height<box[3]) mask.height=box[3];
         const [x0,y0]=pos, wide=(e.team?e.k==='wolf'?8:5.5:8)*factor, high=(clip.pickHeight ?? heights[e.k] ?? 16)*factor;
-        const rect=game ? game.rect(e,clip,pos,box,zoom) : [x0-wide,y0-high,wide*2,high+2*factor];
+        const rect=game ? game.rect(e,clip,pos,box,zoom,row) : [x0-wide,y0-high,wide*2,high+2*factor];
         const itemHits=[], type=e.team?'unit':'object';
         if (game && e.support) {
           for (const [x,y,z] of e.support) itemHits.push(gridHit(x,y,z,face(x,y,z)));

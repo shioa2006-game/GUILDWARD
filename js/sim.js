@@ -1904,8 +1904,8 @@
     const o = objById(st, ref.o);
     if (o.k === 'icicle') {
       const hz = o.z + ICICLE_Z;
-      evs.push({ k: 'act', id: r.id, verb: 'shoot', tx: o.x, ty: o.y, tz: hz });
-      evs.push({ k: 'arrow', from: [r.x, r.y, r.z], to: [o.x, o.y, hz], hit: true });
+      evs.push({ k: 'act', id: r.id, verb: 'shoot', tx: o.x, ty: o.y, tz: hz, target:o.id });
+      evs.push({ k: 'arrow', from: [r.x, r.y, r.z], to: [o.x, o.y, hz], hit: true, target: o.id });
       const res = dropIcicle(st, o, evs, credit);
       credit.text = icicleCaption(res);
       return;

@@ -5,6 +5,29 @@
   const library={clip:(kind,motion,id)=>A.clip(id,motion), image:A.image};
   const floors={r:'#335c80',f:'#747990',g:'#648255',d:'#9a7756',p:'#996f49',m:'#aca8b4',
     x:'#555264',i:'#a0daeb',c:'#956948',w:'#457699',k:'#585769',s:'#b09770',n:'#dce6ef'};
+  // 崖の天面から取付点まで張り出す氷棚。氷の歯が落ちた後も棚は崖に残る。
+  function addIceShelf(e,cam,add) {
+    const [cx,cy,cz]=e.root, dx=e.x-cx, dy=e.y-cy, length=Math.hypot(dx,dy);
+    const point=(along,across,depth)=>R.project(cam,
+      cx+along*dx-across*dy/length, cy+along*dy+across*dx/length,
+      cz+(e.z-cz)*along-depth).map(Math.round);
+    const rim=[[.04,-.40],[.24,-.53],[.70,-.32],[1,-.20],[1,.21],[.65,.38],[.18,.46]];
+    const top=rim.map(([u,v])=>point(u,v,0));
+    const base=rim.map(([u,v])=>point(u,v,.85-.45*u));
+    const xs=top.map(p=>p[0]), ys=top.concat(base).map(p=>p[1]);
+    const left=Math.min(...xs)-1, upper=Math.min(...ys)-1;
+    add((cx+e.x)/2,(cy+e.y)/2,(cz+e.z)/2,0,{id:e.id,
+      box:[left,upper,Math.max(...xs)-left+2,Math.max(...ys)-upper+2],paint(c){
+        for(let i=0;i<rim.length;i++){
+          const j=(i+1)%rim.length;
+          if(top[j][0]>=top[i][0])continue; // 手前を向いた縁だけ
+          R.polygon(c,[top[i],top[j],base[j],base[i]],'#83b5c9','#587e95');
+        }
+        R.polygon(c,top,'#cce9f1','#789eaf');
+        R.polygon(c,[top[0],top[1],top[2],point(.48,-.12,0)],'#eff8fa');
+        R.polygon(c,[top[6],point(.42,.12,0),top[4],top[5]],'#b5dbe8');
+      }});
+  }
   const game={
     floor:(st,i)=>floors[st.t[i]] || floors.f,
     wall:(st,i,dx)=>st.t[i]==='i'?(dx?'#638fa9':'#82afc4'):(dx?'#525263':'#686775'),
@@ -46,7 +69,7 @@
       const w=data.dimensions?.[0];
       return w ? [Math.min(16,w*.46),Math.min(8,w*.23)] : [6,3];
     },
-    rect(e,clip,[x,y],box,z) {
+    rect(e,clip,[x,y],box,z,row) {
       if (e.team) {
         const idle=A.clip(e.asset,'idle'),g=idle.geometry || {},size=A.data(e.asset).dimensions;
         const w=Math.min(11,Math.max(4,g.body_half_width || (size?size[0]/2:6)))*z;
@@ -58,11 +81,16 @@
           !['crate','block','iceblock','boulder','snowball','pillar','chest','target','anchor','crack',
           'crystal','lever','icicle','chime'].includes(e.k) &&
           !(W.hubPick && ['counter','board','shelf','anvil','desk','hearth'].includes(e.sub))) return null;
-      if (e.k==='icicle') return [x-7*z,y-27*z,14*z,16*z];
+      if (e.k==='icicle') {
+        if(e.motion!=='idle')return null;
+        const [l,t,r,b]=clip.portraits[row], sx=box[2]/clip.cell[0], sy=box[3]/clip.cell[1];
+        return [box[0]+l*sx,box[1]+t*sy,(r-l)*sx,(b-t)*sy];
+      }
       const w=Math.min(10,clip.cell[0]*0.30)*z,h=Math.max(5,clip.anchor[1]-3)*z;
       return [x-w,y-h,w*2,h+z];
     },
     extra(e,view,cam,add) {
+      if(e.k==='iceShelf'){addIceShelf(e,cam,add);return;}
       if(e.team || e.asset){A.missing(e.asset || e.k,e.motion);return;}
       const st=view.st,t=view.clock/1000;
       const [x,y,z]=[e.x,e.y,e.z || 0], [px,py]=R.project(cam,x,y,z);
@@ -143,6 +171,11 @@
     e.asset=A.resolve(e);
     e.heading=e.heading ?? R.faces[e.face ?? e.dir] ?? 0;
     e.ms=e.ms ?? t*1000;
+    if(e.k==='icicle'){
+      const shelf=D21.map(st.sec)?.iceShelves?.[e.id];
+      // 落下中の表示原点はイベントが補間する。待機時だけ4段の吊り上げを足す。
+      if(shelf && e.motion!=='falling')e.z+=shelf.lift;
+    }
     if(e.sub==='banner' && st.sec==='hub') { e.y-=.48;e.z+=2.5; }
     if(e.sub==='hearth' && st.sec==='hub'){
       // 西壁の内面に暖炉の背を合わせ、炉口を広間（東）へ向ける。
@@ -186,6 +219,13 @@
     const units=st.units.map(u=>entity(st,u,view.disp?.[u.id],t));
     const objects=st.objs.filter(o=>!o.hidden && o.id!=='counter2').map(o=>entity(st,o,view.odisp?.[o.id],t));
     const objs=objects.filter(o=>!o.hide);
+    const shelves=D21.map(st.sec)?.iceShelves;
+    if(shelves)for(const [id,shelf] of Object.entries(shelves)){
+      const o=S.objById(st,id);
+      if(!o)continue;
+      const [x,y,z]=W.socket(st,o,'mount'), [cx,cy]=shelf.cliff;
+      objs.push({id:id+'-shelf',k:'iceShelf',x,y,z:z+.7,root:[cx,cy,st.h[S.idx(st,cx,cy)]+.12]});
+    }
     if(st.setBomb)objs.push({...st.setBomb,id:'setbomb',k:'setbomb'});
     for(const e of view.beams || [])objs.push(entity(st,e,null,t));
     const drawView={...view,st:{...st,units,objs},fx:view.projectiles || [],clock:t*1000};
