@@ -116,6 +116,45 @@ def check(browser, url, suite):
         print("ブラウザ起動・一周・移動・射撃・Undo・Storage OK",url)
         context.close()
         return
+    if suite == "occlusion":
+        scene("field");compare();click("pause")
+        # 基準視点ではガルドの中央が奥のリコと重なる。前面の不透明な画素を素材と直接照合する。
+        for mode in ["B","C"]:
+            select("mode",mode)
+            counts=q("""(()=>{
+              const sprite=id=>frame.sprites.find(s=>s.id===id),front=sprite('gard'),back=sprite('riko');
+              const x=Math.round(front.pos[0])-3,y=front.box[1],w=6,h=front.box[3];
+              function layer(s){
+                const c=document.createElement('canvas');c.width=w;c.height=h;
+                const ctx=c.getContext('2d');ctx.translate(-x,-y);ctx.imageSmoothingEnabled=false;s.image(ctx);
+                return ctx.getImageData(0,0,w,h).data;
+              }
+              const a=layer(front),b=layer(back),out=board.getContext('2d').getImageData(x,y,w,h).data;
+              let overlap=0,mismatch=0;
+              for(let i=0;i<a.length;i+=4){
+                if(a[i+3]!==255 || b[i+3]!==255)continue;
+                overlap++;if(a[i]!==out[i] || a[i+1]!==out[i+1] || a[i+2]!==out[i+2])mismatch++;
+              }
+              return [overlap,mismatch]})()""")
+            assert counts[0]>0 and counts[1]==0,(mode,counts)
+        select("mode","B")
+        # 画面上の選択切替と狼の噛み付き。描画先で足元の線と被弾時の白マスク・数値を観測する。
+        pg.evaluate("""()=>{window.cues=new Set();const proto=CanvasRenderingContext2D.prototype;
+          for(const method of ['stroke','fillRect','fillText']){
+            const fn=proto[method];
+            proto[method]=function(...args){
+              if(this.canvas===board && method==='stroke' && this.strokeStyle==='#ffe394') cues.add('ring');
+              if(method==='fillRect' && this.globalCompositeOperation==='source-in' && this.fillStyle==='#ffffff') cues.add('flash');
+              if(this.canvas===board && method==='fillText' && args[0].startsWith('−')) cues.add('damage');
+              return fn.apply(this,args);
+            };
+          }
+        }""")
+        pg.locator("[data-id=gard]").click()
+        assert q("cues.has('ring')") and pg.locator("[data-id=gard]").get_attribute("aria-pressed")=="true"
+        scene("wolf");click("pause");click("end")
+        step_to(q("seq.tracks.find(t=>t.type==='dmg').start"))
+        assert q("view.byId.riko.flash && view.byId.riko.hp===4 && cues.has('flash') && cues.has('damage')")
     if suite == "boulder":
         scene("push");compare();click("pause")
         first=q("JSON.stringify(st)")
@@ -541,7 +580,7 @@ def check(browser, url, suite):
 
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument("suites",nargs="*",default=["smoke","interaction","zoom","zoom-dpr","zoom-input","zoom-performance"])
+    p.add_argument("suites",nargs="*",default=["smoke","interaction","occlusion","zoom","zoom-dpr","zoom-input","zoom-performance"])
     args=p.parse_args()
     REVIEW.mkdir(parents=True,exist_ok=True)
     server=ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=ROOT))

@@ -193,3 +193,7 @@ python -X utf8 tools/rendering-lab/browser_check.py boulder smoke interaction
 node tools/rendering-lab/check.js
 python -X utf8 tools/rendering-lab/assets.py --check
 ```
+
+## 追記　奥の仲間の遮蔽
+
+大岩の修正 `e395a08` の後、仲間の重なりが読みづらいという評価を受け、新描画B・Cで遮蔽部分に重ねていた肌色を外した。Edgeの基準視点でリコとガルドを重ね、両者が不透明なガルド中央の帯を元のガルド画像と照合し、両モードとも画素差0を確認した。仲間一覧で選択を変えると足元マークを描画し、雪狼の噛み付きでは被弾時の白い点滅・ダメージ数値・リコの残りHP 4を確認した。再現コマンドは `python -X utf8 tools/rendering-lab/browser_check.py occlusion`。

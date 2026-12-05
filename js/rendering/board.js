@@ -137,16 +137,12 @@
           const e=view.byId[q.id]; if (e) hits.push({id:q.id,type:e.team?'unit':'object',x:e.x,y:e.y,z:e.z,rect:[q.x,q.y,q.w,q.h]});
         }
       }
-      if (!legacy) for (let i=0;i<list.length;i++) {
-        const s=list[i]; if (s.e?.team!=='h' && !(s.e?.team && (s.e.flash || s.e.frozen))) continue;
-        const occluders=list.slice(i+1).filter(it=>overlap(it.box,s.box) && it.hits && (!it.terrain || it.z>s.z && it.d>s.d));
-        if (!occluders.length && !s.e.flash && !s.e.frozen) continue;
+      if (!legacy) for (const s of sprites) {
+        if (!s.e.team || !(s.e.flash || s.e.frozen)) continue;
         const [x,y,w,h]=s.box;
         mc.clearRect(0,0,mask.width,mask.height); mc.save();mc.translate(-x,-y);mc.imageSmoothingEnabled=false;
-        if (s.e.flash || s.e.frozen) {mc.fillStyle='white';mc.fillRect(...s.box);}
-        else for (const it of occluders) (it.image||it.paint)(mc);
-        mc.globalCompositeOperation='destination-in';s.image(mc);
-        mc.globalCompositeOperation='source-in';mc.fillStyle=s.e.flash?'white':s.e.frozen?'#aeeafa':'#f5d793';mc.fillRect(...s.box);mc.restore();
+        s.image(mc);
+        mc.globalCompositeOperation='source-in';mc.fillStyle=s.e.flash?'white':'#aeeafa';mc.fillRect(...s.box);mc.restore();
         ctx.globalAlpha=.63;ctx.drawImage(mask,0,0,w,h,x,y,w,h);ctx.globalAlpha=1;
       }
       for (const s of sprites) {
