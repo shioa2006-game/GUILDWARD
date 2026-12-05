@@ -35,10 +35,12 @@ def check(browser, url, suite):
     pg.add_init_script("""window.storageCalls=[];for(const name of ['localStorage','sessionStorage']){
       const get=Object.getOwnPropertyDescriptor(window,name).get;
       Object.defineProperty(window,name,{get(){storageCalls.push(name);return get.call(this)}});}""")
-    pg.goto(url + "?test")
+    pg.goto(url + ("?scene=chest&test" if suite == "chest" else "?test"))
     pg.wait_for_function("!!window.labProbe", timeout=10000)
     pg.set_default_timeout(4500)
     assert not pg.locator("#errors").text_content()
+    if suite == "chest":
+        assert pg.locator("#scene").input_value() == "chest"
     q = lambda expr: pg.evaluate("() => {const {frame,view,st,seq,elapsed,shown,clock,diagnostics}=labProbe();return (" + expr + ")}")
     click = lambda key: pg.locator("#" + key).click()
     select = lambda key, value: pg.locator("#" + key).select_option(str(value))
@@ -103,6 +105,52 @@ def check(browser, url, suite):
         print("ブラウザ起動・一周・移動・射撃・Undo・Storage OK",url)
         context.close()
         return
+    if suite == "chest":
+        scene("chest"); compare(); click("pause")
+        chest = "frame.sprites.find(s=>s.id==='ch')"
+        first = q("JSON.stringify(st)")
+        assert pg.locator("#chestShape").input_value() == "chest_original"
+        crops = []
+        def compare_chest(motion, thumb=False):
+            signature = q("[JSON.stringify(st),clock,elapsed,frame.stateRevision]")
+            for k in range(8):
+                pair = []
+                for shape in ("treasure_chest", "chest_original"):
+                    select("chestShape", shape)
+                    s = q(f"((s)=>[s.e.motion,s.clip.png,s.pos,s.row,s.frame])({chest})")
+                    assert s[0] == motion and ("chest-original/" in s[1]) == (shape == "chest_original")
+                    pair.append(s[2:])
+                    if thumb and k == 0:
+                        x, y = map(round, s[2])
+                        crops.append(pixels().crop((x-31,y-32,x+31,y+14)))
+                assert pair[0] == pair[1]
+                click("right")
+            assert q("[JSON.stringify(st),clock,elapsed,frame.stateRevision]") == signature
+        compare_chest("idle", True)
+        select("mode","A")
+        assert pg.locator("#chestShape").is_disabled()
+        select("mode","C")
+        assert q(f"{chest}.clip.png").startswith("../chest-original/")
+        select("mode","B")
+        act("ch")
+        start = q("seq.tracks.find(t=>t.type==='opening').start")
+        step_to(start+190)
+        compare_chest("opening")
+        skip()
+        act("@1,6"); skip()
+        compare_chest("open", True)
+        act("ch"); skip()
+        assert q("st.coins") == 1
+        for _ in range(3): click("undo")
+        assert q("JSON.stringify(st)") == first
+        # 行は同じ盤面の開閉前後。列は第1便と原型比率。最近傍で整数倍にする。
+        zoom = 3
+        w, h = crops[0].size
+        sheet = Image.new("RGB",(2*w*zoom,2*h*zoom),"#24354b")
+        for i, crop in enumerate(crops):
+            sheet.paste(crop.resize((w*zoom,h*zoom),Image.Resampling.NEAREST),
+                        (i%2*w*zoom,i//2*h*zoom))
+        sheet.save(OUT/"chest-shape.png")
     if suite == "gallery":
         scene("field"); compare(); click("pause")
         # 原寸は実際に描画済みのCanvas画素。通常倍率はブラウザの画面を別途取得。
@@ -283,7 +331,7 @@ def check(browser, url, suite):
         select("mode","B");retained["return-B"]=census()
         result=dict(browser=browser.version,platform=platform.platform(),processor=platform.processor(),
                     viewport=[1440,1000],deviceScaleFactor=1,load_ms=load,ready_ms=q("diagnostics.readyMs"),
-                    resources=q("performance.getEntriesByType('resource').filter(r=>r.name.includes('/assets/spritestack/')).map(r=>[r.name.split('/gw30/')[1],r.decodedBodySize])"),
+                    resources=q("performance.getEntriesByType('resource').filter(r=>r.name.includes('/assets/spritestack/')).map(r=>[r.name.split('/assets/spritestack/')[1],r.decodedBodySize])"),
                     retained=retained,rows=rows)
         (OUT/"performance.json").write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf-8")
     assert not errors, errors
@@ -294,7 +342,7 @@ def check(browser, url, suite):
 
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument("suites",nargs="*",default=["smoke","interaction","gallery","input","performance"])
+    p.add_argument("suites",nargs="*",default=["smoke","interaction","chest","gallery","input","performance"])
     args=p.parse_args()
     OUT.mkdir(parents=True,exist_ok=True)
     server=ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=ROOT))

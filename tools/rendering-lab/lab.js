@@ -2,7 +2,8 @@
   'use strict';
   const started=performance.now(), $=id=>document.getElementById(id), S=S21, R=GWRender;
   const board=$('board');
-  const lib=R.library(GW30), render=R.renderer(board,lib,R.legacy), input=R.planner(S);
+  const lib=R.library({...GW30,clips:{...GW30.clips,chest_original:GWChestOriginal}});
+  const render=R.renderer(board,lib,R.legacy), input=R.planner(S);
   const party=['riko','gard','tobi'], verbs={riko:'shoot',gard:'push',tobi:'blast'};
   const names={move:'移動',shoot:'射る',push:'押す',blast:'発破'};
   const diagnostics={samples:[],log:[],loadMs:0,ticks:0};
@@ -134,6 +135,7 @@
     const start=performance.now();
     view=R.sample(st,seq,elapsed,clock,size(),lib);
     frame=render.draw(view,currentCam(now),{scale:size(),selected:hero,legacy:$('mode').value==='A',
+      appearances:$('mode').value==='A'?undefined:{chest:$('chestShape').value},
       debug:$('debug').checked,revision:rev,reach:verb==='move' && st.mode==='combat' && !busy()?reach:null});
     shown=null;
     if (!busy() && !st.lost) {
@@ -231,8 +233,8 @@
   $('scene').onchange=scene;$('variant').onchange=reset;$('reset').onclick=reset;
   $('left').onclick=()=>rotate(-1);$('right').onclick=()=>rotate(1);
   $('home').onclick=()=>{k=0;tx=320;ty=192;travel=orbit=null;clearTarget();draw();};
-  $('mode').onchange=()=>{if($('mode').value!=='B') k-=k%2;orbit=null;clearTarget();draw();};
-  $('size').onchange=()=>{clearTarget();draw();};
+  $('mode').onchange=()=>{if($('mode').value!=='B') k-=k%2;$('chestShape').disabled=$('mode').value==='A';orbit=null;clearTarget();draw();};
+  $('chestShape').onchange=$('size').onchange=()=>{clearTarget();draw();};
   $('pause').onclick=()=>{paused=!paused;draw();};
   $('step').onclick=()=>{paused=true;
     let delta=1000/60;
@@ -263,6 +265,8 @@
     b.onclick=()=>{choose(id,'move');draw();};$('party').append(b);
   }
   for (const [id,val] of Object.entries(GWScenes.cases)) $('scene').add(new Option(val[0],id));
+  const initialScene=new URLSearchParams(location.search).get('scene');
+  if (Object.hasOwn(GWScenes.cases,initialScene)) $('scene').value=initialScene;
   scene();diagnostics.loadMs=performance.now()-started;diagnostics.readyMs=performance.now();
   // 検証側は表示フレームを読む。ゲーム操作は通常のUIだけから行う。
   if (new URLSearchParams(location.search).has('test')) window.labProbe=()=>({st,frame,shown,view,seq,elapsed,clock,diagnostics});

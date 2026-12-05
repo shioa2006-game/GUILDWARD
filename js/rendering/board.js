@@ -54,7 +54,7 @@
       }
       for (const e of [...st.objs,...st.units]) {
         if (e.gone || (e.ko && e.team==='e' && e.alpha===undefined)) continue;
-        const clip=lib.clip(e.k,e.motion);
+        const clip=lib.clip(e.k,e.motion,options.appearances?.[e.k]);
         if (!clip) continue;
         const factor=e.team?scale:1, pos=P(e.x,e.y,e.z);
         const row=R.imageRow(cam.k,e.heading), frame=e.frame ?? R.frameAt(clip,e.ms);
@@ -62,7 +62,7 @@
         const box=[Math.round(pos[0]-ax*factor),Math.round(pos[1]-ay*factor),Math.round(w*factor),Math.round(h*factor)];
         if (mask.width<box[2]) mask.width=box[2];
         if (mask.height<box[3]) mask.height=box[3];
-        const [x0,y0]=pos, wide=(e.team?e.k==='wolf'?8:5.5:8)*factor, high=(heights[e.k]||16)*factor;
+        const [x0,y0]=pos, wide=(e.team?e.k==='wolf'?8:5.5:8)*factor, high=(clip.pickHeight ?? heights[e.k] ?? 16)*factor;
         const rect=[x0-wide,y0-high,wide*2,high+2];
         const itemHits=[], type=e.team?'unit':'object';
         if (e.k==='crate' || e.k==='beam') {

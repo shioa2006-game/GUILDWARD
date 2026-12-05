@@ -14,7 +14,15 @@
 
 ローカルの納品コミットをGitアーカイブとして読み、manifestが列挙する8素材26組をそのまま取り込んだ。人物・狼の各4組、箱1組、岩2組、柱4組、宝箱3組で計928セル。PNG 584,457 B、正本のJSON 42,774 B、manifest 3,909 B。全PNGをRGBAとして復号し、ファイルと画素のSHA-256、寸法、行・列、アンカー、ヨー、クリップ時間、単発の遷移先、イベント、踏面、占有セルを検査した。岩・柱・宝箱の `source_z_to_model` は8/14、他は1。各セルの寸法・コマ数・元の検収値は納品表にある。[納品manifest](assets/spritestack/gw30/manifest.json) ／ [シート別検収表](assets/spritestack/gw30/VALIDATION.md) ／ [再生成条件](assets/spritestack/gw30/REPRODUCE.md)
 
-同梱のSHA256SUMSは納品ディレクトリ全体の原本で、制作側に残した証跡も列挙する。ゲーム側では `assets.py --check` が同梱分を照合する。ファイル直開き用の `catalog.js` はJSONから決定的に生成した。実行時の素材通信はこのJSと26枚のPNGのみ。画像の失敗試験ではリコの待機PNGを通信失敗にし、該当パス・復号エラーと代替表示を確認して移動を実行した。
+同梱のSHA256SUMSは納品ディレクトリ全体の原本で、制作側に残した証跡も列挙する。ゲーム側では `assets.py --check` が同梱分を照合する。ファイル直開き用の `catalog.js` はJSONから決定的に生成した。第1便の実行用素材はこのJSと26枚のPNG。画像の失敗試験ではリコの待機PNGを通信失敗にし、該当パス・復号エラーと代替表示を確認して移動を実行した。
+
+### 追加比較　宝箱の原型比率
+
+木箱には踏面があり、地形と天板の高さを合わせる必要がある。宝箱の配置情報は床の1マスで、取得はそのマスへの進入で決まる。新描画B・Cの初期表示には、原型の幅17・奥行11.5・高さ11を保った候補を使用した。第1便の縦補正は比較欄で選べる。両方とも仰角30°、床上の原点、横の縮尺、蓋の回転軸は共通。閉じた正面の不透明領域は第1便が30×15px、原型が30×23px。蓋が開くときの判定は閉じた胴の高さに固定した。[閉じた状態と取得後の盤面比較](verification/rendering-lab/chest-shape.png)
+
+納品コミットの `objects/treasure_chest/object.json` と `model.npz` を読み、GUILDWARD側で8方向の画像を別出力した。追加分はPNG 3枚41,387 B、展開RGBA 629,248 B、classic JS 583 B。再生成は同じ納品コミットの制作環境で `..\SpriteStack_Character_Lab\.venv\Scripts\python.exe -B tools/rendering-lab/chest_art.py ../SpriteStack_Character_Lab`。正式納品時は宝箱の出力条件に原型の等方比率を指定できる。
+
+Edgeで閉・開き途中・開の各姿勢を8視点から切り替え、造形の切替前後で盤面、表示時刻、底面位置、方向、フレーム番号の一致を確認した。蓋は8コマ・500msで104°まで開く。取得後に隣へ移動して再び宝箱へ入り、銀貨が1枚のままであること、Undoで取得前へ戻ることを確認した。
 
 ## 本編との接続
 
@@ -66,6 +74,8 @@
 
 ## 描画負荷
 
+以下は第1便だけを読み込んだ時点の実測。宝箱の造形比較を追加した版は、上述の3枚とメタデータを追加で読み込む。
+
 Windows 11 build 26300、Intel Family 6 Model 165、Edge 158.0.4370.45（headless）、1440×1000、DPR 1。新規コンテキストのループバックHTTP。画面は640×360のCanvasをCSSで拡大。各場面は通常更新120フレーム、発破45、転動100。以下の値は描画・予告・HUD更新に要したメインスレッド時間で、GPUの完了時間は含まない。回転はQ/Eによる一周を含む測定窓。フレーム間隔は別途requestAnimationFrameで計測した。
 
 | 場面 | B 新8視点 p50 / p95 (ms) | A 旧4視点 p50 / p95 (ms) |
@@ -109,7 +119,7 @@ Edgeの一時プロファイルでHTTP、Pagesと同じサブパスのローカ�
 ```powershell
 python -X utf8 tools/rendering-lab/assets.py --check
 node tools/rendering-lab/check.js
-python -X utf8 tools/rendering-lab/browser_check.py smoke interaction gallery input performance
+python -X utf8 tools/rendering-lab/browser_check.py smoke interaction chest gallery input performance
 node tools/rules_test.js
 node design/data/check_maps.js
 node tools/v08_routes.js

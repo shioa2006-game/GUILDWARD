@@ -16,6 +16,7 @@
 <details id="comparison"><summary>描画と再生の比較</summary><div class="controls">
 <label>描画方式<select id="mode"><option value="B">B · 新素材 / 8視点</option><option value="A">A · v0.8 / 4視点</option><option value="C">C · 新素材 / 4視点</option></select></label>
 <label>人物サイズ<select id="size"><option value="1">基準 100%</option><option value=".85">縮小 85%</option></select></label>
+<label>宝箱の造形<select id="chestShape"><option value="chest_original">原型の比率</option><option value="treasure_chest">第1便の比率</option></select></label>
 <label>演出速度<select id="speed"><option value="1">標準 1×</option><option value="1.6">高速 1.6×</option></select></label>
 <button id="pause">一時停止</button><button id="step">1コマ送り</button><button id="skip">終端へ</button><label><input id="sound" type="checkbox">効果音</label></div></details>
 <details id="inspector"><summary>検証表示・カメラ試験</summary><div class="controls"><label><input id="debug" type="checkbox"> 配置と判定</label>
@@ -23,7 +24,7 @@
 <footer>Q / E 回転　·　Home 基準視点　·　F / Shift＋F 候補切替　·　Z Undo</footer>
 <div id="errors" role="alert" hidden></div></main>
 <script src="../../js/sim.js"></script><script src="../../js/sprites.js"></script><script src="../../js/render.js"></script><script src="../../js/audio.js"></script>
-<script src="../../assets/spritestack/gw30/catalog.js"></script><script src="../../js/rendering/space.js"></script>
+<script src="../../assets/spritestack/gw30/catalog.js"></script><script src="../../assets/spritestack/chest-original/catalog.js"></script><script src="../../js/rendering/space.js"></script>
 <script src="../../js/rendering/playback.js"></script><script src="../../js/rendering/board.js"></script><script src="../../js/rendering/input.js"></script>
 <script src="../../js/rendering/legacy.js"></script>
 <script src="scenes.js"></script><script src="lab.js"></script></body></html>

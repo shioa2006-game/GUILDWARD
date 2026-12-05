@@ -64,7 +64,7 @@
       for (const k of asset.game_ids) mapping[k]=id;
     }
     const images = new Map();
-    const clip=(kind, motion)=>pack.clips[mapping[kind]]?.[motion];
+    const clip=(kind, motion, assetId=mapping[kind])=>pack.clips[assetId]?.[motion];
     async function load(base) {
       const errors=[];
       await Promise.all(Object.entries(pack.clips).flatMap(([id, clips])=>Object.values(clips).map(async c=>{
