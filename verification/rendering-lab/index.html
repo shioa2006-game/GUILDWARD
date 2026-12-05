@@ -1,0 +1,24 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rendering Lab 比較画像</title>
+<style>
+:root{color-scheme:dark}body{max-width:1400px;margin:auto;padding:24px;background:#172227;color:#eaece3;font:15px/1.6 system-ui,sans-serif}h1{font:normal 36px Georgia,serif;color:#f0dcae}h2{margin:2em 0 .6em;font-size:20px}a{color:#b0decf}section>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}figure{margin:0;background:#253237;border:1px solid #425155}img{width:100%;height:auto;image-rendering:pixelated;display:block}figcaption{padding:6px 12px}nav a{margin-right:14px}p{max-width:72em}
+</style></head><body><h1>Rendering Lab <small>比較画像</small></h1>
+<nav><a href="../../tools/rendering-lab/index.html">Labで操作する</a><a href="performance.json">負荷測定</a><a href="input.json">U-10入力記録</a><a href="captures.json">撮影時刻・視点</a></nav>
+<p>画像を開くと実際の画素を確認できます。盤面は640×360、通常倍率の見本は1280×720です。接地一覧は各画面の足元周辺を原寸で切り出しています。</p><main></main>
+<script>
+const groups=[
+ ['同じ盤面と仮想時刻',[['field-A','A　v0.8'],['field-B','B　gw30・8視点'],['field-C','C　gw30・旧4視点'],['field-B-2x','通常倍率 2×']]],
+ ['カメラを一周',Array.from({length:8},(_,i)=>['view-'+i,i*45+'°'])],
+ ['接地と人物サイズ',[['contacts','箱・階段・梁・密集を8視点で比較'],['support-2','地形3段・100%'],['support-85','同じ位置・85%'],['bridge-crossing','ガルドの渡河']]],
+ ['焼き込みからゲーム側への引き継ぎ',[['shoot-1-360','リコ・遠距離　離弦'],['shoot-1-400','遠距離　ゲームの矢'],['shoot-0-360','隣接　焼き込まれた先端'],['shoot-0-400','隣接　即着弾'],['blast-0-470','トビ　離手'],['blast-0-530','ゲームの玉'],['blast-4-800','谷際の爆風'],['wolf-bite','雪狼の噛み付き']]],
+ ['物体の運動と終端',[['push-0-540','槌の発動・転動開始'],['push-0-1120','岩と雪狼の接触'],['bridge-0-970','石柱の転倒中'],['bridge-0-1060','横倒し'],...[0,1,2,3].map(n=>['bridge-length-'+n,'梁 '+n+'本']),['chest-0-end','取得後の開いた宝箱']]],
+ ['混み合った盤面',[['crowd','雪狼14体'],['crowd-16','雪狼16体'],['selection','胴体・画像セル・足元の検証表示'],['interface','通常の操作画面']]]
+];
+for(const [title,items] of groups){
+  const section=document.createElement('section'),heading=document.createElement('h2'),grid=document.createElement('div');
+  heading.textContent=title;section.append(heading,grid);document.querySelector('main').append(section);
+  for(const [file,caption] of items){
+    const fig=document.createElement('figure'),link=document.createElement('a'),img=new Image(),label=document.createElement('figcaption');
+    link.href=img.src=file+'.png';img.alt=label.textContent=caption;img.loading='lazy';link.append(img);fig.append(link,label);grid.append(fig);
+  }
+}
+</script></body></html>

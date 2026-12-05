@@ -1,0 +1,324 @@
+{
+  "browser": "158.0.4370.45",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 165 Stepping 5, GenuineIntel",
+  "viewport": [
+    1440,
+    1000
+  ],
+  "deviceScaleFactor": 1,
+  "load_ms": 75.40000009536743,
+  "ready_ms": 181.60000014305115,
+  "resources": [
+    [
+      "catalog.js",
+      12323
+    ],
+    [
+      "boulder/idle.png",
+      2869
+    ],
+    [
+      "boulder/roll.png",
+      29786
+    ],
+    [
+      "gard/attack.png",
+      77668
+    ],
+    [
+      "gard/breathe.png",
+      23825
+    ],
+    [
+      "gard/idle.png",
+      9330
+    ],
+    [
+      "gard/walk.png",
+      43960
+    ],
+    [
+      "rico/attack.png",
+      48224
+    ],
+    [
+      "rico/breathe.png",
+      16849
+    ],
+    [
+      "rico/idle.png",
+      6169
+    ],
+    [
+      "rico/walk.png",
+      28689
+    ],
+    [
+      "stone_pillar/beam.png",
+      2262
+    ],
+    [
+      "stone_pillar/fallen.png",
+      7326
+    ],
+    [
+      "stone_pillar/idle.png",
+      2295
+    ],
+    [
+      "stone_pillar/topple.png",
+      61017
+    ],
+    [
+      "tobi/attack.png",
+      59046
+    ],
+    [
+      "tobi/breathe.png",
+      16709
+    ],
+    [
+      "tobi/idle.png",
+      7125
+    ],
+    [
+      "tobi/walk.png",
+      32950
+    ],
+    [
+      "treasure_chest/idle.png",
+      2762
+    ],
+    [
+      "treasure_chest/open.png",
+      4131
+    ],
+    [
+      "treasure_chest/opening.png",
+      20640
+    ],
+    [
+      "wolf/attack.png",
+      32688
+    ],
+    [
+      "wolf/breathe.png",
+      16579
+    ],
+    [
+      "wolf/idle.png",
+      6061
+    ],
+    [
+      "wolf/walk.png",
+      23374
+    ],
+    [
+      "wooden_crate/idle.png",
+      2123
+    ]
+  ],
+  "retained": {
+    "B": {
+      "HTMLImageElement": {
+        "count": 26,
+        "pixels": 3634416
+      },
+      "HTMLCanvasElement": {
+        "count": 5,
+        "pixels": 259080
+      }
+    },
+    "A": {
+      "HTMLImageElement": {
+        "count": 26,
+        "pixels": 3634416
+      },
+      "HTMLCanvasElement": {
+        "count": 1149,
+        "pixels": 642264
+      }
+    },
+    "return-B": {
+      "HTMLImageElement": {
+        "count": 26,
+        "pixels": 3634416
+      },
+      "HTMLCanvasElement": {
+        "count": 1149,
+        "pixels": 642264
+      }
+    }
+  },
+  "rows": [
+    {
+      "tag": "B-idle",
+      "n": 120,
+      "draw_ms": [
+        1.0,
+        2
+      ],
+      "raf_ms": [
+        16.7,
+        16.8
+      ],
+      "over_20ms": 0,
+      "longest": 0
+    },
+    {
+      "tag": "B-rotate",
+      "n": 120,
+      "draw_ms": [
+        1.0,
+        1.6
+      ],
+      "raf_ms": [
+        16.7,
+        16.8
+      ],
+      "over_20ms": 0,
+      "longest": 0
+    },
+    {
+      "tag": "B-dense14",
+      "n": 120,
+      "draw_ms": [
+        1.3,
+        2.1
+      ],
+      "raf_ms": [
+        16.7,
+        16.8
+      ],
+      "over_20ms": 0,
+      "longest": 0
+    },
+    {
+      "tag": "B-dense16",
+      "n": 120,
+      "draw_ms": [
+        1.4,
+        2.2
+      ],
+      "raf_ms": [
+        16.7,
+        16.8
+      ],
+      "over_20ms": 0,
+      "longest": 0
+    },
+    {
+      "tag": "B-blast",
+      "n": 45,
+      "draw_ms": [
+        1.5,
+        2.2
+      ],
+      "raf_ms": [
+        16.7,
+        16.7
+      ],
+      "over_20ms": 0,
+      "longest": 0
+    },
+    {
+      "tag": "B-roll",
+      "n": 100,
+      "draw_ms": [
+        1.2,
+        3.4
+      ],
+      "raf_ms": [
+        16.7,
+        16.8
+      ],
+      "over_20ms": 0,
+      "longest": 0
+    },
+    {
+      "tag": "A-idle",
+      "n": 120,
+      "draw_ms": [
+        1.5,
+        2.5
+      ],
+      "raf_ms": [
+        16.7,
+        16.8
+      ],
+      "over_20ms": 2,
+      "longest": 1
+    },
+    {
+      "tag": "A-rotate",
+      "n": 120,
+      "draw_ms": [
+        1.7,
+        2.8
+      ],
+      "raf_ms": [
+        16.7,
+        16.9
+      ],
+      "over_20ms": 0,
+      "longest": 0
+    },
+    {
+      "tag": "A-dense14",
+      "n": 120,
+      "draw_ms": [
+        1.5,
+        2.4
+      ],
+      "raf_ms": [
+        16.7,
+        16.8
+      ],
+      "over_20ms": 0,
+      "longest": 0
+    },
+    {
+      "tag": "A-dense16",
+      "n": 120,
+      "draw_ms": [
+        1.25,
+        2.2
+      ],
+      "raf_ms": [
+        16.7,
+        16.8
+      ],
+      "over_20ms": 0,
+      "longest": 0
+    },
+    {
+      "tag": "A-blast",
+      "n": 45,
+      "draw_ms": [
+        1.4,
+        2.2
+      ],
+      "raf_ms": [
+        16.7,
+        16.8
+      ],
+      "over_20ms": 0,
+      "longest": 0
+    },
+    {
+      "tag": "A-roll",
+      "n": 100,
+      "draw_ms": [
+        1.4,
+        2.6
+      ],
+      "raf_ms": [
+        16.7,
+        16.8
+      ],
+      "over_20ms": 0,
+      "longest": 0
+    }
+  ]
+}

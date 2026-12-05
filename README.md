@@ -26,7 +26,7 @@
 
 `index.html` と `js/` がゲーム本体です。ゲーム設計は [DESIGN.md](DESIGN.md)、拡張設計は [design/](design/00_README.md)、実行ツールは [tools/](tools/)、歴代の検証結果・画面記録は [verification/](verification/) にあります。履歴の対応・旧版の展開方法は [移管記録](MIGRATION_REPORT.md) を参照してください。
 
-次は [SpriteStack Asset Lab](https://github.com/shioa2006-game/SpriteStack_Character_Lab) に代表素材の生成を依頼し、小規模な描画実証と人の評価を経て第一章・第二章へ統合します。第三章の着手は v0.9 完成後です。[出力依頼書](design/SPRITESTACK_EXPORT_REQUEST.md) ／ [v0.9 実装計画](design/RENDERING_V09_IMPLEMENTATION_PLAN.md)
+v0.9の [Rendering Lab](tools/rendering-lab/index.html) では、代表素材を使って8方向の視点と戦闘演出を試せます。人物の大きさ・動き・操作感は独立した検証用の盤面で比較できます。[評価ガイド](RENDERING_LAB_GUIDE.md) ／ [v0.9 実装計画](design/RENDERING_V09_IMPLEMENTATION_PLAN.md)
 
 ## 主人公リコ
 

@@ -1,0 +1,370 @@
+{
+  "field-B": {
+    "k": 0,
+    "clock": 33.299999999999955,
+    "elapsed": 0,
+    "tx": 320,
+    "ty": 192,
+    "revision": 13
+  },
+  "view-0": {
+    "k": 0,
+    "clock": 33.299999999999955,
+    "elapsed": 0,
+    "tx": 320,
+    "ty": 192,
+    "revision": 13
+  },
+  "view-1": {
+    "k": 1,
+    "clock": 33.299999999999955,
+    "elapsed": 0,
+    "tx": 252.68629150101523,
+    "ty": 201.25483399593904,
+    "revision": 13
+  },
+  "view-2": {
+    "k": 2,
+    "clock": 33.299999999999955,
+    "elapsed": 0,
+    "tx": 194,
+    "ty": 184,
+    "revision": 13
+  },
+  "view-3": {
+    "k": 3,
+    "clock": 33.299999999999955,
+    "elapsed": 0,
+    "tx": 173.49033200812192,
+    "ty": 150.34314575050763,
+    "revision": 13
+  },
+  "view-4": {
+    "k": 4,
+    "clock": 33.299999999999955,
+    "elapsed": 0,
+    "tx": 208,
+    "ty": 140,
+    "revision": 13
+  },
+  "view-5": {
+    "k": 5,
+    "clock": 33.299999999999955,
+    "elapsed": 0,
+    "tx": 275.31370849898474,
+    "ty": 126.2253967444162,
+    "revision": 13
+  },
+  "view-6": {
+    "k": 6,
+    "clock": 33.299999999999955,
+    "elapsed": 0,
+    "tx": 336,
+    "ty": 140,
+    "revision": 13
+  },
+  "view-7": {
+    "k": 7,
+    "clock": 33.299999999999955,
+    "elapsed": 0,
+    "tx": 354.5096679918781,
+    "ty": 161.65685424949237,
+    "revision": 13
+  },
+  "field-A": {
+    "k": 0,
+    "clock": 33.299999999999955,
+    "elapsed": 0,
+    "tx": 320,
+    "ty": 192,
+    "revision": 13
+  },
+  "field-C": {
+    "k": 0,
+    "clock": 33.299999999999955,
+    "elapsed": 0,
+    "tx": 320,
+    "ty": 192,
+    "revision": 13
+  },
+  "support-0": {
+    "k": 0,
+    "clock": 33.40000000000009,
+    "elapsed": 0,
+    "tx": 320,
+    "ty": 192,
+    "revision": 16
+  },
+  "support-1": {
+    "k": 0,
+    "clock": 33.200000000000045,
+    "elapsed": 0,
+    "tx": 320,
+    "ty": 192,
+    "revision": 19
+  },
+  "support-2": {
+    "k": 0,
+    "clock": 33.30000000000018,
+    "elapsed": 0,
+    "tx": 320,
+    "ty": 192,
+    "revision": 22
+  },
+  "support-85": {
+    "k": 0,
+    "clock": 33.30000000000018,
+    "elapsed": 0,
+    "tx": 320,
+    "ty": 192,
+    "revision": 22
+  },
+  "shoot-1-360": {
+    "k": 0,
+    "clock": 393.4000000000001,
+    "elapsed": 360,
+    "tx": 320,
+    "ty": 192,
+    "revision": 26
+  },
+  "shoot-1-400": {
+    "k": 0,
+    "clock": 433.4000000000001,
+    "elapsed": 400,
+    "tx": 320,
+    "ty": 192,
+    "revision": 26
+  },
+  "shoot-1-end": {
+    "k": 0,
+    "clock": 843.2549311157886,
+    "elapsed": 809.8549311157885,
+    "tx": 320,
+    "ty": 192,
+    "revision": 26
+  },
+  "shoot-0-360": {
+    "k": 0,
+    "clock": 393.3000000000002,
+    "elapsed": 360,
+    "tx": 320,
+    "ty": 192,
+    "revision": 30
+  },
+  "shoot-0-400": {
+    "k": 0,
+    "clock": 433.3000000000002,
+    "elapsed": 400,
+    "tx": 320,
+    "ty": 192,
+    "revision": 30
+  },
+  "shoot-0-end": {
+    "k": 0,
+    "clock": 673.3000000000002,
+    "elapsed": 640,
+    "tx": 320,
+    "ty": 192,
+    "revision": 30
+  },
+  "blast-0-470": {
+    "k": 0,
+    "clock": 503.3000000000002,
+    "elapsed": 470,
+    "tx": 320,
+    "ty": 192,
+    "revision": 34
+  },
+  "blast-0-530": {
+    "k": 0,
+    "clock": 563.3000000000002,
+    "elapsed": 530,
+    "tx": 320,
+    "ty": 192,
+    "revision": 34
+  },
+  "blast-0-end": {
+    "k": 0,
+    "clock": 963.3000000000002,
+    "elapsed": 930,
+    "tx": 320,
+    "ty": 192,
+    "revision": 34
+  },
+  "blast-4-530": {
+    "k": 0,
+    "clock": 563.1999999999998,
+    "elapsed": 530,
+    "tx": 320,
+    "ty": 192,
+    "revision": 38
+  },
+  "blast-4-800": {
+    "k": 0,
+    "clock": 883.1999999999998,
+    "elapsed": 850,
+    "tx": 320,
+    "ty": 192,
+    "revision": 38
+  },
+  "blast-4-end": {
+    "k": 0,
+    "clock": 1193.1999999999998,
+    "elapsed": 1160,
+    "tx": 320,
+    "ty": 192,
+    "revision": 38
+  },
+  "push-0-540": {
+    "k": 0,
+    "clock": 573.4000000000001,
+    "elapsed": 540,
+    "tx": 320,
+    "ty": 192,
+    "revision": 42
+  },
+  "push-0-1120": {
+    "k": 0,
+    "clock": 1153.4,
+    "elapsed": 1120,
+    "tx": 320,
+    "ty": 192,
+    "revision": 42
+  },
+  "push-0-end": {
+    "k": 0,
+    "clock": 1878.4,
+    "elapsed": 1845,
+    "tx": 320,
+    "ty": 192,
+    "revision": 42
+  },
+  "bridge-0-540": {
+    "k": 0,
+    "clock": 573.3999999999996,
+    "elapsed": 540,
+    "tx": 320,
+    "ty": 192,
+    "revision": 46
+  },
+  "bridge-0-970": {
+    "k": 0,
+    "clock": 1003.3999999999996,
+    "elapsed": 970,
+    "tx": 320,
+    "ty": 192,
+    "revision": 46
+  },
+  "bridge-0-1060": {
+    "k": 0,
+    "clock": 1173.3999999999996,
+    "elapsed": 1140,
+    "tx": 320,
+    "ty": 192,
+    "revision": 46
+  },
+  "bridge-0-end": {
+    "k": 0,
+    "clock": 1173.3999999999996,
+    "elapsed": 1140,
+    "tx": 320,
+    "ty": 192,
+    "revision": 46
+  },
+  "bridge-2-910": {
+    "k": 0,
+    "clock": 943.3999999999996,
+    "elapsed": 910,
+    "tx": 320,
+    "ty": 192,
+    "revision": 50
+  },
+  "bridge-2-end": {
+    "k": 0,
+    "clock": 1173.3999999999996,
+    "elapsed": 1140,
+    "tx": 320,
+    "ty": 192,
+    "revision": 50
+  },
+  "chest-0-end": {
+    "k": 0,
+    "clock": 1583.3000000000002,
+    "elapsed": 1550,
+    "tx": 320,
+    "ty": 192,
+    "revision": 54
+  },
+  "crowd-16": {
+    "k": 0,
+    "clock": 33.399999999999636,
+    "elapsed": 0,
+    "tx": 320,
+    "ty": 192,
+    "revision": 57
+  },
+  "crowd": {
+    "k": 0,
+    "clock": 33.400000000000546,
+    "elapsed": 0,
+    "tx": 320,
+    "ty": 192,
+    "revision": 60
+  },
+  "selection": {
+    "k": 0,
+    "clock": 33.400000000000546,
+    "elapsed": 0,
+    "tx": 320,
+    "ty": 192,
+    "revision": 60
+  },
+  "bridge-crossing": {
+    "k": 0,
+    "clock": 3073.3,
+    "elapsed": 1750,
+    "tx": 320,
+    "ty": 192,
+    "revision": 65
+  },
+  "bridge-length-3": {
+    "k": 0,
+    "clock": 1223.199999999999,
+    "elapsed": 1140,
+    "tx": 320,
+    "ty": 192,
+    "revision": 94
+  },
+  "bridge-length-2": {
+    "k": 0,
+    "clock": 1206.5,
+    "elapsed": 1140,
+    "tx": 320,
+    "ty": 192,
+    "revision": 98
+  },
+  "bridge-length-1": {
+    "k": 0,
+    "clock": 1223.3999999999978,
+    "elapsed": 1140,
+    "tx": 320,
+    "ty": 192,
+    "revision": 102
+  },
+  "bridge-length-0": {
+    "k": 0,
+    "clock": 1206.5999999999985,
+    "elapsed": 1140,
+    "tx": 320,
+    "ty": 192,
+    "revision": 106
+  },
+  "wolf-bite": {
+    "k": 0,
+    "clock": 1063.2999999999993,
+    "elapsed": 1030,
+    "tx": 320,
+    "ty": 192,
+    "revision": 110
+  }
+}
