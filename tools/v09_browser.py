@@ -17,7 +17,9 @@ def server():
     class Quiet(SimpleHTTPRequestHandler):
         def log_message(self, *args):
             pass
-    http = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(ROOT.parent)))
+    class LocalServer(ThreadingHTTPServer):
+        request_queue_size = 128
+    http = LocalServer(("127.0.0.1", 0), partial(Quiet, directory=str(ROOT.parent)))
     thread = Thread(target=http.serve_forever, daemon=True)
     thread.start()
     try:
@@ -56,20 +58,36 @@ def main():
             for n in range(1,15):
                 mid = f"m{n}"
                 pg.evaluate("id=>G21.mission(id)",mid)
-                pg.wait_for_function("R21.frame.sec===G21.state().sec")
+                pg.wait_for_function("R21.frame?.sec===G21.state().sec")
                 pg.evaluate("GWRender.assets.ready()")
                 pg.wait_for_timeout(280)
                 pg.keyboard.press("Space")
                 pg.keyboard.up("Space")
                 pg.wait_for_timeout(250)
                 capture(pg,mid)
+                roster=pg.evaluate("""()=>{
+                  const st=G21.state(),f=R21.frame, A=GWRender.assets;
+                  return {rings:f.sprites.filter(s=>s.e.k==='anchor').map(s=>[s.id,s.e.motion,s.e.heading,s.e.x,s.e.y]),
+                    characters:st.units.map(u=>[u.id,u.k,A.resolve(u)]),
+                    omitted:[...st.objs,...st.units].filter(e=>!e.hidden && !e.gone && !(e.ko && e.team==='e')
+                      && A.resolve(e) && !f.sprites.some(s=>s.id===e.id)).map(e=>e.id),
+                    procedural:[...new Set(st.objs.filter(o=>!A.resolve(o)).map(o=>o.sub||o.k))]};
+                }""")
+                assert all(row[2] for row in roster['characters']) and not roster['omitted'],(mid,roster)
+                if mid=='m3':
+                    miners={uid:asset for uid,kind,asset in roster['characters'] if kind=='miner'}
+                    assert miners=={'m1':'miner','m2':'dan'},miners
+                if mid=='m11':
+                    assert roster['rings']==[['an','idle',0,13,4.5]],roster['rings']
+                else:
+                    assert all(r[1]=='freestanding' for r in roster['rings']),roster['rings']
                 views=[]
                 for k in range(8):
                     pg.keyboard.press("e")
                     pg.wait_for_function("R21.frame.camera.k===R21.k")
                     views.append(pg.evaluate("R21.frame.camera.k"))
                 assert len(set(views))==8, mid
-                metrics.append(dict(id=mid,views=views,assets=pg.evaluate("GWRender.assets.stats()")))
+                metrics.append(dict(id=mid,views=views,assets=pg.evaluate("GWRender.assets.stats()"),**roster))
             (OUT/"scenes.json").write_text(json.dumps(metrics,ensure_ascii=False,indent=2),encoding="utf8")
         br.close()
         assert not errors,errors[:10]

@@ -128,7 +128,7 @@
     case 'chime': return e.rung?'rung':'idle';
     case 'bridge': return e.down?'lowered':'idle';
     case 'snowball': return e.sz>1?'size'+e.sz:'idle';
-    case 'anchor': return st.t[S.idx(st,e.x,e.y)]==='x'?'idle':'freestanding';
+    case 'anchor': return 'freestanding';
     }
     switch(e.sub) {
     case 'shelf': return 'empty';
@@ -144,6 +144,17 @@
     e.heading=e.heading ?? R.faces[e.face ?? e.dir] ?? 0;
     e.ms=e.ms ?? t*1000;
     if(e.sub==='banner' && st.sec==='hub') { e.y-=.48;e.z+=2.5; }
+    if(e.k==='anchor' && !e.motion){
+      // 輪の背板を隣接する壁面に合わせる。作用する升は元のsim座標。
+      const wall=S.DIRS.find(([dx,dy])=>{
+        const x=e.x+dx,y=e.y+dy,i=S.idx(st,x,y);
+        return S.inside(st,x,y) && st.t[i]==='x' && st.h[i]>=e.z+2;
+      });
+      if(wall){
+        const [dx,dy]=wall;
+        e.heading=R.direction(-dx,-dy);e.x+=dx/2;e.y+=dy/2;e.motion='idle';
+      }
+    }
     if(e.k==='bridge'){
       const [x,y]=e.hinge || e.cells[0], [a,b]=e.cells[0];
       e.x=(x+a)/2;e.y=(y+b)/2;e.heading=R.direction(a-x,b-y);
@@ -176,6 +187,7 @@
     board ||= R.renderer(ctx.canvas,library,{backdrop:(c,v)=>W.drawBackdrop(c,v.sec,v.clock/1000)});
     W.frame=board.draw(drawView,cam,{game,scale:1,revision:W.revision});
     W.frame.sec=st.sec;
+    W.frame.projectiles=drawView.fx;
     W.frame.textureCount=textures.size;
     W.unitRects=[];W.objRects=[];
     for(const h of W.frame.hits) if(h.rect){

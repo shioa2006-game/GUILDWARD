@@ -283,8 +283,8 @@
   function projectile(e) {
     const a=lastAttack;
     if(!a?.marker.handoff_model_xyz)return null;
-    const to=e.to.slice();
-    to[2]+=e.k==='bomb'?.4:1;
+    const to=e.target && R.socket(G.vs,O(e.target),'center') ||
+      [e.to[0],e.to[1],e.to[2]+(e.k==='bomb'?.4:1)];
     const {start,passed}=GWRender.flight(a.origin,to,a.heading,a.marker,1);
     return {k:e.k==='bomb'?'bomb':a.marker.name==='water_release'?'water':'arrow',from:start,to,
       dur:passed?0:Math.max(.10,Math.min(.33,.07*Math.hypot(start[0]-to[0],start[1]-to[1]))),start:animationTime};
@@ -468,11 +468,16 @@
       case 'shatter': A.sfx('crash'); burst(e.x, e.y, e.z + (e.h || 2) * 0.5, 26, '#9a8e80', 2.6); G.shake = Math.max(G.shake, 0.35); break;
       case 'rope': G.lines.push({ k: 'ropeThrow', from: ropeHand(e), to: R.socket(G.vs,O(e.link.o),'hook') || e.to, t: 0, dur: c.dur }); break;
       case 'zip': A.sfx('zip'); break;
-      case 'frost': for (let k = 0; k < 14; k++) G.fx.push({ k: 'frost', from: releasePoint(e) || e.from, to: e.to, t: -k * 0.012, life: c.dur, x: 0, y: 0, z: 0 }); break;
+      case 'frost': {
+        const next=G.queue[0],focus=next?.k==='crystal' && R.socket(G.vs,O(next.o),'focus');
+        const to=focus || [e.to[0],e.to[1],e.to[2]+.6];
+        for (let k=0;k<14;k++) G.fx.push({k:'frost',from:releasePoint(e) || e.from,to,t:-k*.012,life:c.dur});
+        break;
+      }
       case 'freezeCells': A.sfx('frost'); e._done = {}; break;
       case 'freezeUnit': { A.sfx('crack'); const u = U(e.id); if (u) { u.frozen = 2; burst(u.x, u.y, u.z + 1, 10, '#c8f4ff', 1.5); } break; }
       case 'freezeFall': A.sfx('frost'); break;
-      case 'crystal': { A.sfx('frost'); const o = O(e.o); if (o) burst(o.x, o.y, o.z + 2, 20, '#dff8ff', 2); break; }
+      case 'crystal': { A.sfx('frost'); const pos=R.socket(G.vs,O(e.o),'focus'); if(pos) burst(...pos,20,'#dff8ff',2); break; }
       case 'rune': if(e.id){G.vs.flags[e.id]=true;G.vs.runeBy=G.vs.runeBy||{};G.vs.runeBy[e.id]=G.st.runeBy?.[e.id];} A.sfx('rune', { n: e.n }); G.banner = { text: (G.sec.runeName || '門の灯') + '　' + e.n + ' / ' + ((G.st.obj && G.st.obj.need) || 3), t: 0, life: 1.4, col: '#a8e8ff', small: true }; break;
       case 'runesDone': A.sfx('door'); A.sfx('bloom', { size: 3 }); setBanner({ text: e.label || '門がひらいた！', sub: e.label ? '' : '奥へ進める', t: 0, life: 2.0, col: '#bfefff', prio: true }); G.shake = Math.max(G.shake, 0.3); goalLook(); break;
       case 'slide': { const ob = e.ref.o && O(e.ref.o); A.sfx(ob && ob.k === 'snowball' ? 'snowroll' : e.roll ? 'rumble' : (e.slip ? 'scrape' : 'push'), { d: c.dur, sz: e.sz ? e.sz[e.sz.length - 1] : 1 }); e._landed = {}; break; }
@@ -635,7 +640,12 @@
       }
       case 'drain': A.sfx('rumble'); A.sfx('splash'); break;
       case 'linkShow': A.sfx('chain'); break;
-      case 'hook': A.sfx('hook'); G.lines.push({ k: 'hook', from: ropeHand(e), to: e.to, t: 0, dur: c.dur }); break;
+      case 'hook': {
+        A.sfx('hook');
+        const next=G.queue[0],tip=next?.k==='lever' && R.socket(G.vs,O(next.o),'handle');
+        G.lines.push({k:'hook',from:ropeHand(e),to:tip || [e.to[0],e.to[1],e.to[2]+.4],t:0,dur:c.dur});
+        break;
+      }
       case 'lever': A.sfx('lever'); break;
       case 'icicle': A.sfx('crack'); break;
       case 'iceShatter': A.sfx('icefall'); burst(e.x, e.y, e.z, 16, '#dff8ff', 2.2); break;
@@ -646,7 +656,11 @@
         break;
       }
       case 'waft': A.sfx('whoosh'); break;
-      case 'chime': A.sfx('chime'); burst(e.x, e.y, e.z + 2.4, 20, '#ffe9a0', 1.8); G.fx.push({ k: 'ring', x: e.x, y: e.y, z: e.z + 2, t: 0, life: 0.6 }); break;
+      case 'chime': {
+        A.sfx('chime');
+        const [x,y,z]=R.socket(G.vs,O(e.o),'ring_fx') || [e.x,e.y,e.z+2];
+        burst(x,y,z,20,'#ffe9a0',1.8);G.fx.push({k:'ring',x,y,z,t:0,life:.6});break;
+      }
       case 'snowClear': A.sfx('scrape', { d: 0.2 }); for (const [x, y] of e.cells) burst(x, y, (G.vs.h[S.idx(G.vs, x, y)] || 0) + 0.3, 8, '#f4f8ff', 1.6, true); break;
     }
   }
@@ -2695,7 +2709,7 @@
       if (l.k === 'hook') {
         // 引き鉤：鉤が飛んでいき、かかったら手もとへ（v0.3）
         const [x0, y0] = R.projF(st,...l.from);
-        const [x1, y1] = R.projF(st, l.to[0], l.to[1], l.to[2] + 0.4);
+        const [x1, y1] = R.projF(st,...l.to);
         const q = p < 0.6 ? p / 0.6 : 1;
         const ex = lerp(x0, x1, q), ey = lerp(y0, y1, q) - Math.sin(q * Math.PI) * 6;
         c.strokeStyle = '#c8b090'; c.lineWidth = 1;
@@ -2715,7 +2729,7 @@
       if (f.k === 'frost') {
         const p = Math.max(0, Math.min(1, f.t / f.life));
         if (f.t < 0) continue;
-        const x = lerp(f.from[0], f.to[0], p), y = lerp(f.from[1], f.to[1], p), z = lerp(f.from[2], f.to[2] + 0.6, p) + Math.sin(p * Math.PI + f.life) * 0.4;
+        const x = lerp(f.from[0], f.to[0], p), y = lerp(f.from[1], f.to[1], p), z = lerp(f.from[2], f.to[2], p) + Math.sin(p * Math.PI) * 0.4;
         const [sx, sy] = R.projF(st, x, y, z);
         c.fillStyle = p > 0.8 ? '#ffffff' : '#9af0ff';
         c.fillRect(sx | 0, sy | 0, 2, 2);
