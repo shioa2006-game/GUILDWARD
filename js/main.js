@@ -1229,6 +1229,7 @@
   cv.addEventListener('mousedown', (ev) => {
     A.init();
     G.mouse = toCanvas(ev);
+    if (G.scene === 'guild' && HUB21.loading() && ev.button !== 0) return;
     if (ev.button === 2 || ev.button === 1) { G.drag = { x: G.mouse[0], y: G.mouse[1], ox: G.camOff[0], oy: G.camOff[1], moved: false, btn: ev.button }; return; }
     click(G.mouse[0], G.mouse[1], ev.sourceCapabilities?.firesTouchEvents);
   });
@@ -1240,10 +1241,11 @@
     }
   });
   cv.addEventListener('contextmenu', (ev) => ev.preventDefault());
-  cv.addEventListener('wheel', (ev) => { if (G.scene === 'play' || G.scene === 'guild' && !HUB21.debug().panel) { zoomBy(-Math.sign(ev.deltaY),toCanvas(ev)); } else if (G.scene === 'guild' && window.HUB21 && window.HUB21.wheel) window.HUB21.wheel(ev.deltaY); ev.preventDefault(); }, { passive: false });
+  cv.addEventListener('wheel', (ev) => { if (G.scene==='guild' && HUB21.loading()) { ev.preventDefault(); return; } if (G.scene === 'play' || G.scene === 'guild' && !HUB21.debug().panel) { zoomBy(-Math.sign(ev.deltaY),toCanvas(ev)); } else if (G.scene === 'guild' && window.HUB21 && window.HUB21.wheel) window.HUB21.wheel(ev.deltaY); ev.preventDefault(); }, { passive: false });
   window.addEventListener('keydown', (ev) => {
     A.init();
     const k = ev.key;
+    if (G.scene==='guild' && HUB21.loading()) return;
     if (k === ' ' || k === 'Tab') ev.preventDefault();
     if (G.scene === 'title') { if (k === 'Enter' || k === ' ') { const b = G.buttons.find(b => b.key === 'cont') || G.buttons.find(b => b.key === (evaluating ? 'eval_start' : 'new')); if (b) b.fn(); } return; }
     if (G.scene === 'story') { if (k === 'Enter' || k === ' ' || k === 'Escape') storyNext(k === 'Escape'); return; }
@@ -1290,6 +1292,7 @@
   }
   function click(x, y, touch) {
     const b = hitButton(x, y);
+    if (G.scene==='guild' && HUB21.loading() && !['hallRetry','hallTitle'].includes(b?.key)) return;
     if (b) { A.sfx('click'); b.fn(); return; }
     if (G.scene === 'story') { storyNext(false); return; }
     if (G.scene === 'guild') { if (window.HUB21) window.HUB21.click(x, y); return; }
@@ -2015,7 +2018,7 @@
     dt *= TEST_SCALE;
     try {
       update(dt); draw();
-      if(G.scene==='play' || G.scene==='guild'){
+      if(G.scene==='play' || G.scene==='guild' && !HUB21.loading()){
         const msg=GWRender.assets.error() || (GWRender.assets.loading()?'素材を読み込み中…':'');
         if(msg)txt(msg,1270,600,14,'#ffe6a2','right');
       }

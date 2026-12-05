@@ -20,13 +20,18 @@
       decoding++;
       const start=performance.now();
       rec.im.src='assets/spritestack/gw30-v1/'+path;
-      rec.im.decode().then(()=>{
+      let timer;
+      const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('読み込みがタイムアウトしました')),15000);});
+      Promise.race([rec.im.decode(),timeout]).then(()=>{
+        if (entries.get(path)!==rec) return;
         rec.ready=true;rec.ms=performance.now()-start;
         errors.delete(path);
       }).catch(err=>{
+        if (entries.get(path)!==rec) return;
+        rec.im.removeAttribute('src');
         const msg=rec.id+'/'+rec.name+' '+err.message;
         errors.set(path,msg);console.error(msg);
-      }).finally(()=>{decoding--;rec.finished=true;finish();pump();});
+      }).finally(()=>{clearTimeout(timer);decoding--;rec.finished=true;finish();pump();});
     }
   }
   function image(id, name) {
@@ -51,9 +56,12 @@
     if (ids.has('boar')) ids.add('boarbare');
     if (ids.has('cracked_rock')) ids.add('rock_rubble');
     if (ids.has('sena') || ids.has('hanging_icicle') || ids.has('icegolem')) ids.add('ice_pillar');
-    for (const [key, entry] of entries) if (!ids.has(entry.id)) entries.delete(key);
+    for (const [key, entry] of entries) if (!ids.has(entry.id) || entry.finished && !entry.ready) { entries.delete(key); errors.delete(key); }
     portraits.clear();
     for (const id of ids) for (const name of Object.keys(pack.assets[id].clips)) image(id, name);
+  }
+  function failed() {
+    return [...entries.values()].find(r=>r.finished && !r.ready);
   }
   function portrait(kind, dir) {
     const id = resolve({k:kind});
@@ -85,7 +93,7 @@
       rgba:loaded.reduce((n,r) => n + r.im.naturalWidth*r.im.naturalHeight*4,0),
       decodeMaxMs:Math.max(0,...loaded.map(r=>r.ms)), errors:[...errors.values()]};
   }
-  R.assets = {resolve, image, prepare, portrait, stats, missing, loading:()=>pending.length+decoding,
+  R.assets = {resolve, image, prepare, portrait, stats, missing, failed, loading:()=>pending.length+decoding,
     error:()=>errors.size?[...errors.values()][0]:null, clip:(id,name)=>pack.assets[id]?.clips[name],
     data:id=>pack.assets[id], ready:()=>Promise.all([...entries.values()].map(r=>r.promise))};
 })(GWRender, GWAssets);

@@ -72,6 +72,18 @@
     R.boardNotes = Math.max(2, Math.min(6, C.board(G.prof).filter(x => x.state === 'open').length + 2));
   }
 
+  function loadHall() {
+    const st=H.st, assets=GWRender.assets;
+    H.loading='pending';
+    app().G.buttons=[];
+    assets.prepare(st,true);
+    assets.ready().then(()=>{
+      if (H.st!==st || app().G.scene!=='guild') return;
+      H.loading=assets.failed()?'error':'ready';
+    });
+  }
+  HUB.loading = () => !!H.loading;
+
   HUB.enter = function (res, first) {
     const a = app(); const { G, S, R, A, D } = a;
     G.scene = 'guild';
@@ -79,7 +91,7 @@
     H.st = buildWorld();
     G.st = H.st; G.vs = S.clone(H.st); G.sec = D.HUB;
     G.disp = {}; G.odisp = {}; G.queue = []; G.cur = null; G.busy = false; G.fx = []; G.lines = []; G.pops = []; G.bubbles = []; G.narr = []; G.banner = null; G.caption = null; G.bloom = null; G.poi = [];
-    GWRender.assets.prepare(H.st,true);
+    H.hoverId=null; loadHall();
     G.sel = 'riko'; const cam=G.guildCamera; R.k=GWRender.mod(cam?.v===1?cam.k|0:0); R.rot=Math.floor(R.k/2); R.zoom=Math.max(.5,Math.min(2,cam?.zoom || R.baseZoom(H.st))); G.camOff=[0,0]; R.hubPick = true;
     a.resetBox();
     R.resetCache(H.st);
@@ -145,7 +157,7 @@
   HUB.hover = function () {
     const { G, R, S } = app();
     H.hoverId = null;
-    if (H.panel || G.busy || H.pending) return;
+    if (H.loading || H.panel || G.busy || H.pending) return;
     const [mx, my] = G.mouse;
     if (G.buttons.some(b => mx >= b.x && my >= b.y && mx < b.x + b.w && my < b.y + b.h)) return;
     const lxp = mx / 2, lyp = my / 2;
@@ -283,6 +295,7 @@
   }
 
   HUB.update = function (dt) {
+    if (H.loading) return;
     if (H.talk) H.talk.t += dt;
     if (H.panel === 'result') { H.resT += dt; if (H.resT > 0.4) { const before = H.count; H.count = Math.min(1, H.count + dt * 1.2); if (Math.floor(before * 10) !== Math.floor(H.count * 10) && H.count < 1) app().A.sfx('coin'); } }
     if (H.panel === 'rank') H.rankT += dt;
@@ -299,6 +312,18 @@
     const a = app(); const { G, ctx, txt, button, C, S } = a;
     if (!G.vs) return;
     H.areas = [];   // 送れる一覧の場所（このコマで描いたもの。ホイールの行き先）
+    if (H.loading==='ready') H.loading=null;
+    if (H.loading) {
+      ctx.fillStyle='#211b2a'; ctx.fillRect(0,0,1280,720);
+      const failed=H.loading==='error';
+      txt(failed?'広間の素材を読み込めませんでした':'ギルドの広間を準備中…',640,345,24,'#f4ecd8','center');
+      if (failed) {
+        txt(GWRender.assets.error(),640,381,15,'#d4c5ad','center');
+        button('hallRetry','読み込み直す',446,412,188,48,loadHall);
+        button('hallTitle','タイトルへ',646,412,188,48,()=>{a.save();a.endingDone();});
+      }
+      return;
+    }
     const hi = {};
     if (H.hoverId) hi[H.hoverId] = '#ffffff';
     if (H.hoverId) { const u = S.unitById(G.vs, H.hoverId); if (u) { const d = G.disp[u.id] || (G.disp[u.id] = { x: u.x, y: u.y, z: u.z, tmp: true }); d.ring = '#ffffff'; } }
