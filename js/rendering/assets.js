@@ -33,8 +33,8 @@
     return rec.ready ? rec.im : null;
   }
   let scene;
-  function prepare(st) {
-    if (scene === st.sec) return;
+  function prepare(st, force=false) {
+    if (!force && scene === st.sec) return;
     scene = st.sec;
     const ids = new Set([...st.units, ...st.objs, ...(st.hidden || []),
       ...(st.waves || []).flatMap(w => w.units)].map(resolve).filter(Boolean));

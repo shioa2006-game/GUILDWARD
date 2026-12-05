@@ -48,10 +48,12 @@
     return [(u - v) * 16, (u + v) * 8 - z * 8];
   }
   function proj(st, x, y, z) {
+    if(R.displayCamera) return root.GWRender.project(R.displayCamera,x,y,z).map(Math.round);
     const [a, b] = rawProj(st, x, y, z);
     return [Math.round(a + LW / 2 - R.cam.x), Math.round(b + LH / 2 - R.cam.y)];
   }
   function projF(st, x, y, z) {
+    if(R.displayCamera) return root.GWRender.project(R.displayCamera,x,y,z);
     const [a, b] = rawProj(st, x, y, z);
     return [a + LW / 2 - R.cam.x, b + LH / 2 - R.cam.y];
   }

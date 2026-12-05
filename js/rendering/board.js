@@ -21,7 +21,10 @@
     const ctx=canvas.getContext('2d');
     const mask=document.createElement('canvas'); mask.width=192; mask.height=128;
     const mc=mask.getContext('2d');
-    let frameId=0;
+    const ground=document.createElement('canvas'), tint=document.createElement('canvas');
+    ground.width=canvas.width; ground.height=canvas.height;
+    const gc=ground.getContext('2d'),tc=tint.getContext('2d');
+    let frameId=0,groundKey,terrainList=[];
     function draw(view, cam, options) {
       const {st}=view, {scale,selected,legacy,debug,game}=options;
       const zoom=cam.zoom;
@@ -31,7 +34,10 @@
       const P=(x,y,z)=>R.project(cam,x,y,z);
       const face=(x,y,z)=>R.tile(cam,x,y,z);
       const gridHit=(x,y,z,poly)=>({type:'floor',id:'@'+x+','+y,x,y,z,poly});
-      for (let y=0;y<st.H;y++) for (let x=0;x<st.W;x++) {
+      const key=game && [st.sec,cam.k,cam.tx,cam.ty,zoom,st.h.join(','),st.t.join('')].join('|');
+      const reuse=game && key===groundKey;
+      if(reuse)list.push(...terrainList);
+      else for (let y=0;y<st.H;y++) for (let x=0;x<st.W;x++) {
         const i=S.idx(st,x,y), z=st.h[i], top=face(x,y,z), planes=[], shapes=[];
         if (st.t[i]==='v') continue;
         const edges=[[0,-1,0,1],[1,0,1,2],[0,1,2,3],[-1,0,3,0]];
@@ -47,8 +53,11 @@
         const col=game ? game.floor(st,i) : palette[(x*7+y*3+x*y)%4];
         planes.push([top,col]);shapes.push(gridHit(x,y,z,top));
         const pos=P(x,y,z);
-        add(x,y,z,-2,{id:'floor:'+i,terrain:true,box:bounds(planes.flatMap(p=>p[0])),hits:shapes,paint(c){
-          for (const [poly,color] of planes) polygon(c,poly,color,game ? color : '#636d61');
+        add(x,y,z,-2,{id:'floor:'+i,terrain:true,i,top,pos,box:bounds(planes.flatMap(p=>p[0])),hits:shapes,paint(c){
+          for (const [poly,color] of planes) {
+            polygon(c,poly,color,game ? color : '#636d61');
+            if(game && poly!==top)game.cliff(c,poly,zoom,i);
+          }
           if (game) { game.tile(c,st,i,top,pos,cam,view); return; }
           c.fillStyle='#89947e'; c.fillRect(Math.round(pos[0]-4*zoom),Math.round(pos[1]+zoom),Math.max(1,Math.round(3*zoom)),Math.max(1,Math.round(zoom)));
           if (options.reach?.has(i)) polygon(c,top,'rgba(112,202,190,.16)');
@@ -86,6 +95,15 @@
             if (e.id===selected || e.ring) polygon(c,face(e.x,e.y,e.z),null,e.ring || '#ffe394');
           }
           c.save();c.globalAlpha=e.alpha ?? (e.ko ? .52 : 1);image(c);
+          if (game && im && (e.flash || e.frozen)) {
+            const [x,y,width,height]=box;
+            if(tint.width<width)tint.width=width;
+            if(tint.height<height)tint.height=height;
+            tc.clearRect(0,0,width,height);tc.save();tc.translate(-x,-y);tc.imageSmoothingEnabled=false;
+            image(tc);tc.globalCompositeOperation='source-in';tc.fillStyle=e.flash?'white':'#aeeafa';
+            tc.fillRect(...box);tc.restore();c.save();c.globalAlpha*=.57;
+            c.drawImage(tint,0,0,width,height,x,y,width,height);c.restore();
+          }
           if (game) game.decorate(c,e,clip,cam,view);
           c.restore();
         }};
@@ -121,8 +139,15 @@
       } else {
         if (adapter) adapter.backdrop(ctx,view,cam);
         else {ctx.fillStyle='#24354b';ctx.fillRect(0,0,canvas.width,canvas.height);}
-        const terrain=list.filter(it=>it.terrain);
-        terrain.forEach(it=>it.paint(ctx));
+        const terrain=reuse?terrainList:list.filter(it=>it.terrain);
+        if(game){
+          if(!reuse){
+            gc.clearRect(0,0,ground.width,ground.height);gc.imageSmoothingEnabled=false;
+            terrain.forEach(it=>it.paint(gc));terrainList=terrain;groundKey=key;
+          }
+          ctx.drawImage(ground,0,0);
+          for(const it of terrain)game.surfaceFx(ctx,st,it.i,it.top,it.pos,cam,view);
+        }else terrain.forEach(it=>it.paint(ctx));
         // 同高の地面は、別マスへ張り出した足や武器よりも下にある。
         // 高い前景の実際の面だけで、その背後の画像をくり抜く。
         for (const it of list) {
@@ -134,7 +159,7 @@
           if (mask.height<h) mask.height=h;
           mc.clearRect(0,0,mask.width,mask.height);mc.save();mc.translate(-x,-y);mc.imageSmoothingEnabled=false;
           it.paint(mc);mc.globalCompositeOperation='destination-out';
-          faces.forEach(f=>f.paint(mc));mc.restore();
+          faces.forEach(f=>game ? f.hits.forEach(h=>polygon(mc,h.poly,'black')) : f.paint(mc));mc.restore();
           ctx.drawImage(mask,0,0,w,h,x,y,w,h);
         }
       }

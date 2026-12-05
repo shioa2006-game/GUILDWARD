@@ -25,6 +25,7 @@ def require(test, detail):
 
 def compile_pack(read, revision):
     index = json.loads(read("index.json"))
+    accepted = {k:v for batch in json.loads(read("acceptance.json")).values() for k,v in batch.items()}
     rows = {r["asset_id"]: r for r in ORDER["assets"]}
     require(index["spec"] == ORDER["spec"] and index["projection"] == "gw30", "index")
     for line in read("SHA256SUMS").decode().splitlines():
@@ -58,7 +59,8 @@ def compile_pack(read, revision):
             gain = ORDER["source_z_to_model_by_asset"].get(aid, 1)
             require((entry["bake_scale"], entry["source_z_to_model"]) == (scale, gain), aid)
             clips = {}
-            catalog[aid] = dict(ids=entry["game_ids"], gain=gain, clips=clips)
+            catalog[aid] = dict(ids=entry["game_ids"], gain=gain, clips=clips,
+                                dimensions=accepted[aid].get("rest_dimensions"))
             counts["assets"] += 1
             seen_events = set()
             for name, (png, meta) in entry["sheets"].items():
@@ -95,7 +97,7 @@ def compile_pack(read, revision):
                 clip = {k: a[k] for k in ("cell", "anchor", "next", "loop", "events", "bounds_xyz_by_frame",
                         "suggested_forward_per_frame_model_units") if k in a}
                 clip.update(static=static, png=folder+png, durations=durations, total=sum(durations))
-                for key in ("geometry", "placement", "rotation"):
+                for key in ("geometry", "placement", "rotation", "altitude"):
                     if key in doc:
                         clip[key] = doc[key]
                 clips[name] = clip

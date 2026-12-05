@@ -79,7 +79,8 @@
     H.st = buildWorld();
     G.st = H.st; G.vs = S.clone(H.st); G.sec = D.HUB;
     G.disp = {}; G.odisp = {}; G.queue = []; G.cur = null; G.busy = false; G.fx = []; G.lines = []; G.pops = []; G.bubbles = []; G.narr = []; G.banner = null; G.caption = null; G.bloom = null; G.poi = [];
-    G.sel = 'riko'; R.k=0; R.rot=0; R.zoom=R.baseZoom; G.camOff=[0,0]; R.hubPick = true;
+    GWRender.assets.prepare(H.st,true);
+    G.sel = 'riko'; const cam=G.guildCamera; R.k=GWRender.mod(cam?.v===1?cam.k|0:0); R.rot=Math.floor(R.k/2); R.zoom=Math.max(.5,Math.min(2,cam?.zoom || R.baseZoom)); G.camOff=[0,0]; R.hubPick = true;
     a.resetBox();
     R.resetCache(H.st);
     refreshDeco();

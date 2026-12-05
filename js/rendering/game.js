@@ -8,6 +8,17 @@
   const game={
     floor:(st,i)=>floors[st.t[i]] || floors.f,
     wall:(st,i,dx)=>st.t[i]==='i'?(dx?'#638fa9':'#82afc4'):(dx?'#525263':'#686775'),
+    cliff(c,poly,zoom,seed) {
+      const [a,b,,d]=poly,steps=Math.round((d[1]-a[1])/(8*zoom));
+      c.save();c.lineWidth=Math.max(1,zoom*.7);
+      for(let j=0;j<steps;j++){
+        const dy=j*8*zoom, f=((seed+j)%2?.32:.71);
+        const x=Math.round(a[0]+(b[0]-a[0])*f),y=Math.round(a[1]+(b[1]-a[1])*f+dy);
+        c.strokeStyle='rgba(39,38,58,.26)';c.beginPath();c.moveTo(x,y+zoom);c.lineTo(x-zoom,y+5*zoom);c.stroke();
+        if(j){c.beginPath();c.moveTo(a[0],a[1]+dy);c.lineTo(b[0],b[1]+dy);c.stroke();}
+      }
+      c.restore();
+    },
     tile(c,st,i,poly,pos,cam,view) {
       const type=st.t[i], x=i%st.W,y=Math.floor(i/st.W);
       const key=type+'/'+(i%4)+'/'+Math.min(st.h[i],8);
@@ -18,6 +29,9 @@
       const xx=(b[0]-d[0])/32, xy=(b[1]-d[1])/32;
       c.save();c.transform(xx,xy,(b[0]+d[0]-2*a[0])/16,(b[1]+d[1]-2*a[1])/16,a[0]-16*xx,a[1]-16*xy);
       c.drawImage(tex,0,0);c.restore();
+    },
+    surfaceFx(c,st,i,poly,pos,cam,view) {
+      const type=st.t[i];
       if ('wr'.includes(type)) {
         const phase=view.clock/650 + i;
         c.fillStyle=type==='r'?'#9dc8dc':'#76a4be';
@@ -28,10 +42,11 @@
     },
     rect(e,clip,[x,y],box,z) {
       if (e.team) {
-        const g=A.clip(e.asset,'idle').geometry;
-        const w=Math.min(11,Math.max(4,g.body_half_width || 7))*z;
-        const h=(g.body_height || g.head_top_z || 17)*z;
-        return [x-w,y-h,2*w,h+z];
+        const idle=A.clip(e.asset,'idle'),g=idle.geometry || {},size=A.data(e.asset).dimensions;
+        const w=Math.min(11,Math.max(4,g.body_half_width || (size?size[0]/2:6)))*z;
+        const h=(g.body_height || size?.[2] || idle.anchor[1]*.78)*z;
+        const lift=(idle.altitude?.body_center_z || 0)*z*.55;
+        return [x-w,y-h-lift,2*w,h+z];
       }
       if (e.hidden || e.open || e.hit || e.done || e.rung || e.lit ||
           !['crate','block','iceblock','boulder','snowball','pillar','chest','target','anchor','crack',
@@ -121,6 +136,7 @@
     e.asset=A.resolve(e);
     e.heading=e.heading ?? R.faces[e.face ?? e.dir] ?? 0;
     e.ms=e.ms ?? t*1000;
+    if(e.sub==='banner' && st.sec==='hub') { e.y-=.48;e.z+=2.5; }
     if(e.k==='bridge'){
       const [x,y]=e.hinge || e.cells[0], [a,b]=e.cells[0];
       e.x=(x+a)/2;e.y=(y+b)/2;e.heading=R.direction(a-x,b-y);
@@ -129,9 +145,14 @@
     e.motion=stateClip(st,e);
     return e;
   }
+  W.socket=function(st,o,name,d) {
+    if(!o)return null;
+    const e=entity(st,o,d,0),p=A.clip(e.asset,e.motion)?.placement?.points_xyz?.[name];
+    return p ? R.modelPoint([e.x,e.y,e.z],e.heading,p,1,A.data(e.asset).gain) : null;
+  };
   let board, previousSt;
   Object.assign(W,{k:0,zoom:1.25,baseZoom:1.25,revision:0,unitRects:[],objRects:[]});
-  W.cameraFor=(st,raw=false)=>R.camera(st,W.k,raw?0:W.LW/2-W.cam.x,raw?0:W.LH/2-W.cam.y,W.zoom);
+  W.cameraFor=(st,raw=false)=>R.camera(st,W.k,raw?0:Math.round(W.LW/2-W.cam.x),raw?0:Math.round(W.LH/2-W.cam.y),W.zoom);
   W.draw=function(ctx,view,t) {
     const st=view.st;
     W.time=t;
@@ -144,9 +165,11 @@
     for(const e of view.beams || [])objs.push(entity(st,e,null,t));
     const drawView={...view,st:{...st,units,objs},fx:view.projectiles || [],clock:t*1000};
     const cam=W.cameraFor(st);
+    W.displayCamera=cam;
     board ||= R.renderer(ctx.canvas,library,{backdrop:(c,v)=>W.drawBackdrop(c,v.sec,v.clock/1000)});
     W.frame=board.draw(drawView,cam,{game,scale:1,revision:W.revision});
     W.frame.sec=st.sec;
+    W.frame.textureCount=textures.size;
     W.unitRects=[];W.objRects=[];
     for(const h of W.frame.hits) if(h.rect){
       const [x,y,w,height]=h.rect;
