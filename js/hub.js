@@ -1058,8 +1058,15 @@
     ctx.fillStyle = 'rgba(4,3,12,0.6)'; ctx.fillRect(0, 0, 1280, 720);
     panel(300, 120, 680, 470, 0.96, S.HERO[id].color);
     txt(S.HERO[id].name + 'が、ギルドの仲間になった！', 640, 176, 30, '#ffe08a', 'center');
-    const fr = SP.frame(id, Math.floor(H.joinT * 1.2) % 2 ? 0 : 1, H.joinT % 1 < 0.5 ? 'idle' : 'act');
-    if (fr) { ctx.imageSmoothingEnabled = false; ctx.drawImage(fr.c, 640 - fr.w * 3.5, 200, fr.w * 7, fr.h * 7); }
+    const fr = SP.frame(id);
+    if (fr) {
+      const scale=4, footX=640, footY=335;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(426,190,428,160); ctx.clip();
+      ctx.imageSmoothingEnabled=false;
+      ctx.drawImage(fr.c,footX-fr.footX*scale,footY-fr.footY*scale,fr.w*scale,fr.h*scale);
+      ctx.restore();
+    }
     txt(S.HERO[id].role + '　「' + S.HERO[id].verbName + '」', 640, 372, 20, S.HERO[id].color, 'center');
     const L = (app().D.JOIN || {})[id] || [];
     L.forEach((l, k) => txt('・' + l, 380, 410 + k * 28, 17, '#e8e0f8', 'left', 'normal'));

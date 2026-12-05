@@ -2776,6 +2776,15 @@
       }
       if (o.k === 'crystal' && o.lit) { const [sx, sy] = R.projF(st, ...R.socket(st,o,'focus')); glow(sx, sy, 36*scale, '140,220,255', 0.3 + 0.08 * Math.sin(t * 4)); }
       if (o.k === 'chest' && !o.open && o.item) { const [sx, sy] = R.projF(st, o.x, o.y, o.z + 1.5*scale); glow(sx, sy, 18*scale, '255,230,160', 0.22); }
+      if (o.k === 'chest' && !o.open && st.obj?.k === 'runes' && st.flags.runesDone && o.item === st.obj.item) {
+        const [x,y]=R.projF(st,o.x,o.y,o.z+1.9*scale);
+        const r=Math.max(2,Math.round(3*R.zoom));
+        c.save(); c.globalCompositeOperation='source-over';
+        c.fillStyle='#594539'; c.fillRect(x-1,y-r-1,3,2*r+3); c.fillRect(x-r-1,y-1,2*r+3,3);
+        c.fillStyle='#ffe9a4'; c.fillRect(x,y-r,1,2*r+1); c.fillRect(x-r,y,2*r+1,1);
+        glow(x,y,9*R.zoom,'255,220,130',.28+.08*Math.sin(t*3));
+        c.restore();
+      }
       if (o.k === 'wagon') { const [sx, sy] = R.projF(st, o.x, o.y, o.z + 2*scale); glow(sx, sy - 6*scale*R.zoom, 22*scale, '255,220,160', 0.12); }
     }
     const s = st.units.find(u => u.k === 'sena' && !u.gone);
@@ -2887,7 +2896,6 @@
     drawChainMarks(st);
     drawBoarMarks(st);
     drawFlash(st);
-    drawBubbles(st);
     if (G.hintMark && G.hintMark.t < 7) {
       const m = G.hintMark;
       const [sx, sy] = toScreen(m.x, m.y, m.z + 2.6);
@@ -2915,12 +2923,6 @@
       // 護衛される人（v0.5）：戦いの中は体力（白い粒）。見つかっていなければ「！」
       else if (lu && lu.escort && lu.found && G.st.mode === 'combat') pips(sx, sy - 4, lu.hp, lu.mhp, '#ffffff', true);
       else txt(lu && lu.found ? '…' : '！', sx, sy + Math.sin(G.t * 5) * 3, 22, lu && lu.found ? '#ffe9a0' : '#ffb070', 'center');
-    }
-    for (const p of G.pops) {
-      const [sx, sy] = toScreen(p.x, p.y, p.z + p.t * 0.9);
-      ctx.globalAlpha = Math.min(1, (p.life - p.t) * 3);
-      txt(p.text, sx, sy, p.big ? 30 : 22, p.col, 'center');
-      ctx.globalAlpha = 1;
     }
     if (st.mode === 'combat' || G.st.mode === 'combat') {
       const bars=[];
@@ -2986,6 +2988,7 @@
         }
       }
     }
+    drawBubbles(st);
     // 上の帯
     const r = D.req(G.req);
     txt(r.kind + '　' + r.title, 22, 36, 22, '#f4ecd8');
@@ -3036,14 +3039,9 @@
     else if (G.busy && !G.trans) txt('クリック・Space で早送り', 24, 90, 13, 'rgba(200,194,224,0.6)', 'left', 'normal');
     drawTooltip();
     drawOverlapChip();
-    if (G.caption2) {
-      const a = Math.min(1, G.caption2.t * 4, (3 - G.caption2.t) * 2);
-      ctx.globalAlpha = a;
-      txt(G.caption2.text, 640, 118, 24, '#ffe9a0', 'center');
-      ctx.globalAlpha = 1;
-    }
+    drawNotifications();
     drawStampNote();
-    if (G.banner) drawBanner();
+    if (G.banner && !G.banner.small) drawBanner();
     if (G.loseMenu) {
       panel(390, 260, 500, 200);
       txt(G.st.raid && G.st.raid.sacks <= 0 ? '米俵を、ぜんぶ盗られてしまった' : G.st.loseWhy && G.st.loseWhy.k === 'escort' ? G.st.loseWhy.name + 'が倒れてしまった（依頼は失敗）' : 'みんな倒れてしまった', 640, 310, 26, '#ffb0a0', 'center');
@@ -3052,6 +3050,38 @@
     }
     if (G.menu) drawMenu();
     if (G.help) drawHelp();
+  }
+  function drawNotifications() {
+    const occupied=[G.bubbleRect,G.narrRect,G.tipRect].filter(Boolean);
+    const place=(text,x,y,size,color,alpha)=>{
+      ctx.font='bold '+size+'px '+FONT;
+      const w=ctx.measureText(text).width+12, h=size+10;
+      const left=Math.max(4,Math.min(1276-w,x-w/2));
+      const top=Math.max(70,Math.min(610-h,y-size));
+      const fits=t=>occupied.every(r=>left+w<=r.x || left>=r.x+r.w || t+h<=r.y || t>=r.y+r.h+8);
+      let t=top;
+      if (!fits(t)) {
+        const slots=[70,610-h,...occupied.flatMap(r=>[r.y-h-2,r.y+r.h+10])];
+        const available=slots.filter(v=>v>=70 && v+h<=612 && fits(v));
+        if (available.length) t=available.sort((a,b)=>Math.abs(top-a)-Math.abs(top-b))[0];
+      }
+      ctx.globalAlpha=alpha;
+      txt(text,left+w/2,t+size,size,color,'center');
+      ctx.globalAlpha=1;
+      occupied.push({x:left,y:t,w,h});
+    };
+    if (G.caption2) {
+      const n=G.caption2;
+      place(n.text,640,118,24,'#ffe9a0',Math.min(1,n.t*4,(3-n.t)*2));
+    }
+    if (G.banner?.small) {
+      const b=G.banner;
+      place(b.text,640,170,30,b.col || '#fff',Math.min(1,b.t*5,(b.life-b.t)*3));
+    }
+    for (const p of G.pops) {
+      const [x,y]=toScreen(p.x,p.y,p.z+p.t*.9);
+      place(p.text,x,y,p.big?30:22,p.col,Math.min(1,(p.life-p.t)*3));
+    }
   }
   function drawStampNote() {
     const n = G.stampNotes && G.stampNotes[0];
