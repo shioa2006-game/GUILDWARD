@@ -13,6 +13,11 @@
     return [Math.min(...xs),Math.min(...ys),Math.max(...xs)-Math.min(...xs)+1,Math.max(...ys)-Math.min(...ys)+1];
   }
   function overlap([x,y,w,h],[a,b,c,d]) {return x<a+c && a<x+w && y<b+d && b<y+h;}
+  function spriteBox([x,y],clip,factor) {
+    const [w,h]=clip.cell, [ax,ay]=clip.anchor;
+    const left=Math.round(x-ax*factor), top=Math.round(y-ay*factor);
+    return [left,top,Math.round(x+(w-ax)*factor)-left,Math.round(y+(h-ay)*factor)-top];
+  }
   function label(ctx,s,x,y,color) {
     ctx.font='bold 9px sans-serif';ctx.textAlign='center';ctx.lineWidth=2.5;
     ctx.strokeStyle='#17202a';ctx.strokeText(s,x,y);ctx.fillStyle=color;ctx.fillText(s,x,y);
@@ -68,15 +73,13 @@
         const clip=lib.clip(e.k,e.motion,e.asset || options.appearances?.[e.k]);
         if (!clip && game) { game.extra(e,view,cam,add); continue; }
         if (!clip) continue;
-        const factor=(e.team==='h'?scale:1)*zoom, pos=P(e.x,e.y,e.z);
+        const factor=(e.spriteScale ?? (e.team==='h'?scale:1))*zoom, pos=P(e.x,e.y,e.z);
         const row=R.imageRow(cam.k,e.heading), frame=e.frame ?? R.frameAt(clip,e.ms);
-        const [w,h]=clip.cell, [ax,ay]=clip.anchor;
-        const left=Math.round(pos[0]-ax*factor), top=Math.round(pos[1]-ay*factor);
-        const box=[left,top,Math.round(pos[0]+(w-ax)*factor)-left,Math.round(pos[1]+(h-ay)*factor)-top];
+        const [w,h]=clip.cell, box=spriteBox(pos,clip,factor);
         if (mask.width<box[2]) mask.width=box[2];
         if (mask.height<box[3]) mask.height=box[3];
         const [x0,y0]=pos, wide=(e.team?e.k==='wolf'?8:5.5:8)*factor, high=(clip.pickHeight ?? heights[e.k] ?? 16)*factor;
-        const rect=game ? game.rect(e,clip,pos,box,zoom,row) : [x0-wide,y0-high,wide*2,high+2*factor];
+        const rect=game ? game.rect(e,clip,pos,box,factor,row) : [x0-wide,y0-high,wide*2,high+2*factor];
         const itemHits=[], type=e.team?'unit':'object';
         if (game && e.support) {
           for (const [x,y,z] of e.support) itemHits.push(gridHit(x,y,z,face(x,y,z)));
@@ -218,5 +221,5 @@
     }
     return {draw,ctx};
   }
-  Object.assign(R,{renderer,polygon,label});
+  Object.assign(R,{renderer,polygon,label,spriteBox});
 })(GWRender);

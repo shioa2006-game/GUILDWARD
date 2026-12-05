@@ -23,6 +23,7 @@ def main():
           const out={},rest={};let sampled=0;
           for(const [asset,def] of Object.entries(GWAssets.assets)){
             const first=Object.values(def.clips)[0],actor=/^(01|02|04|05)/.test(first.png);
+            const expectedScale=first.png.startsWith('02-enemies/') ? .85 : 1;
             const e={id:'probe',k:asset,x:1,y:1,z:0,heading:0,hp:10,mhp:10};
             if(actor)e.team='e';
             st.units=actor?[e]:[];st.objs=actor?[]:[e];A.prepare(st,true);await A.ready();
@@ -36,6 +37,18 @@ def main():
                 const s=W.frame.sprites.find(q=>q.id==='probe');
                 if(!s || s.clip!==c || s.row!==(1+k)%8 || s.frame!==c.durations.length-1 ||
                  s.pos.some((v,i)=>Math.abs(v-R.project(W.frame.camera,1,1,0)[i])>0.00001))throw Error(JSON.stringify({asset,name,k,frame:s?.frame,row:s?.row,pos:s?.pos,expected:c.durations.length-1}));
+                const expectedBox=[];
+                for(let axis=0;axis<2;axis++){
+                  const edge=Math.round(s.pos[axis]-c.anchor[axis]*expectedScale);
+                  expectedBox[axis]=edge;
+                  expectedBox[axis+2]=Math.round(s.pos[axis]+(c.cell[axis]-c.anchor[axis])*expectedScale)-edge;
+                }
+                if(String(s.box)!==String(expectedBox))throw Error('画像の表示倍率 '+asset+'/'+name);
+                if(actor){
+                  let preview;
+                  W.drawUnit({save(){},restore(){},drawImage(...args){preview=args.slice(-4);}},st,e,e,0);
+                  if(String(preview)!==String(expectedBox))throw Error('予告の表示倍率 '+asset+'/'+name);
+                }
                 sampled++;
               }
               out[asset].push(name);

@@ -34,13 +34,24 @@ def main():
             });
             const enemy=S.liveEnemies(G.st)[0],hp=st=>S.heroes(st).map(u=>u.hp);
             const before=hp(G.st);G21.endTurn();
-            const predicted=hp(G.st),poses=new Set();let marker=null,release=false;
+            const predicted=hp(G.st),poses=new Set();let marker=null,release=false,handoff;
             drain(()=>{
               const body=R21.frame.sprites.find(s=>s.id===enemy.id);
-              if(body){poses.add(body.e.motion);if(body.e.motion==='attack')marker=body.clip.events[0].name;}
-              if(R21.frame.projectiles.some(v=>['arrow','water'].includes(v.type)))release=true;
+              if(body){
+                poses.add(body.e.motion);
+                if(body.e.motion==='attack'){
+                  const event=body.clip.events[0], e=body.e;
+                  marker=event.name;
+                  if(event.handoff_model_xyz)handoff=GWRender.modelPoint([e.x,e.y,e.z],e.heading,event.handoff_model_xyz,.85);
+                }
+              }
+              const shot=R21.frame.projectiles.find(v=>['arrow','water'].includes(v.type));
+              if(shot){
+                if(!handoff || shot.from.some((n,i)=>Math.abs(n-handoff[i])>1e-6))throw Error(kind+' 飛翔開始点');
+                release=true;
+              }
             });
-            if(!marker || !before.some((v,i)=>v>predicted[i]) || String(hp(G.vs))!==String(predicted))
+            if(!marker || (S.ENEMY[kind].ranged && !release) || !before.some((v,i)=>v>predicted[i]) || String(hp(G.vs))!==String(predicted))
               throw Error(kind+JSON.stringify({marker,poses:[...poses],before,predicted}));
             enemies.push({kind,poses:[...poses],marker,release,before,after:predicted});
           }

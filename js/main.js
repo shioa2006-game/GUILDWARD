@@ -252,7 +252,7 @@
     const target=e.to || [e.tx,e.ty,e.tz], origin=[u.x,u.y,u.z];
     const heading=e.dir===undefined?GWRender.direction(target[0]-u.x,target[1]-u.y,GWRender.faces[u.face]):GWRender.faces[e.dir];
     const marker=clip.events[0];
-    return {id:e.id,clip,marker,origin,heading,target,start:animationTime,end:animationTime+clip.total};
+    return {id:e.id,clip,marker,origin,heading,target,scale:R.spriteScale(u.k),start:animationTime,end:animationTime+clip.total};
   }
   function bossClip(e) {
     const u=e.id && U(e.id);
@@ -278,14 +278,15 @@
   function releasePoint(e) {
     const a=lastAttack;
     if(!a)return;
-    return GWRender.modelPoint(a.origin,a.heading,a.marker.position_model_xyz);
+    return GWRender.modelPoint(a.origin,a.heading,a.marker.position_model_xyz,a.scale);
   }
   function projectile(e) {
     const a=lastAttack;
     if(!a?.marker.handoff_model_xyz)return null;
+    const unit=e.k==='arrow' && !e.target && S.unitAt(G.vs,e.to[0],e.to[1]);
     const to=e.target && shotSocket(G.vs,O(e.target)) ||
-      [e.to[0],e.to[1],e.to[2]+(e.k==='bomb'?.4:1)];
-    const {start,passed}=GWRender.flight(a.origin,to,a.heading,a.marker,1);
+      [e.to[0],e.to[1],e.to[2]+(e.k==='bomb'?.4:R.spriteScale(unit?.k))];
+    const {start,passed}=GWRender.flight(a.origin,to,a.heading,a.marker,a.scale);
     return {k:e.k==='bomb'?'bomb':a.marker.name==='water_release'?'water':'arrow',from:start,to,
       dur:passed?0:Math.max(.10,Math.min(.33,.07*Math.hypot(start[0]-to[0],start[1]-to[1]))),start:animationTime};
   }
@@ -493,7 +494,7 @@
         const d = dispOf(e.id); d.flash = 1;
         A.sfx(u.team === 'h' ? 'hurt' : e.snow ? 'snowhit' : 'hit', { sz: e.snow });
         const dd = G.disp[e.id] || u;
-        popup(dd.x, dd.y, dd.z + 2.6, '−' + e.n, u.team === 'h' ? '#ff6a5a' : '#fff2a0', e.n >= 3);
+        popup(dd.x, dd.y, dd.z + 2.6 * R.spriteScale(u.k), '−' + e.n, u.team === 'h' ? '#ff6a5a' : '#fff2a0', e.n >= 3);
         if (u.team === 'h') G.shake = Math.max(G.shake, 0.18);
         break;
       }
@@ -735,11 +736,14 @@
           else d.z = az + Math.sin(q * Math.PI) * 0.18;
           d.pose = ((sg.t0 / (S2.list[0].d || 0.1)) | 0) % 2 ? 'walk1' : 'walk2';
         }
-        const wc=GWRender.assets.clip(GWRender.assets.resolve(U(e.id)),'walk');
+        const walker=U(e.id);
+        const wc=GWRender.assets.clip(GWRender.assets.resolve(walker),'walk');
         if(wc && !sg.link){
           d.motion='walk';d.ms=t*1000;
-          const stride=wc.suggested_forward_per_frame_model_units;
-          if(stride)d.frame=Math.floor(14*(sg.distance+Math.hypot(d.x-ax,d.y-ay))/stride)%wc.durations.length;
+          if(wc.suggested_forward_per_frame_model_units){
+            const stride=wc.suggested_forward_per_frame_model_units*R.spriteScale(walker.k);
+            d.frame=Math.floor(14*(sg.distance+Math.hypot(d.x-ax,d.y-ay))/stride)%wc.durations.length;
+          }
           d.z=lerp(az,bz,q);
         }
         d.heading=GWRender.direction(bx-ax,by-ay,d.heading);
@@ -2561,7 +2565,7 @@
       if (tgt) {
         const ic = !I.ref.u && tgt.k === 'icicle';
         const [x0, y0] = R.projF(st, p.stand[0], p.stand[1], standZ + 1.6);
-        const aim=!I.ref.u && shotSocket(st,tgt) || [tgt.x,tgt.y,(tgt.z || 0)+(I.ref.u ? 1 : 1.8)];
+        const aim=!I.ref.u && shotSocket(st,tgt) || [tgt.x,tgt.y,(tgt.z || 0)+(I.ref.u ? R.spriteScale(tgt.k) : 1.8)];
         const [x1,y1]=R.projF(st,...aim);
         dashed(c, x0, y0, x1, y1, col, 3, 2);
         // つらら：落ちる升と、残る物（氷のかたまり・飛び石）を半透明で（v0.3）
@@ -2951,7 +2955,7 @@
         const top = u.k === 'golem' ? 4.2 : u.k === 'turtle' ? 3.4 : u.k === 'boar' ? 4.6 : u.k === 'slime' ? 2.2 : u.k === 'bat' ? 3.4 : 3.1;
         const asset=GWRender.assets.resolve(u),idle=GWRender.assets.clip(asset,'idle');
         const hpZ=idle?.geometry?.hp_xyz?.[2] ?? GWRender.assets.data(asset)?.dimensions?.[2] ?? top*8;
-        const [sx,head]=toScreen(d.x,d.y,d.z+hpZ/8);
+        const [sx,head]=toScreen(d.x,d.y,d.z+hpZ*R.spriteScale(u.k)/8);
         const width=u.boss?48:Math.max(17,Math.min(30,24*R.zoom));
         let sy=head-7;
         while(bars.some(b=>Math.abs(b.x-sx)<(width+b.w)/2+2 && Math.abs(b.y-sy)<8))sy-=8;

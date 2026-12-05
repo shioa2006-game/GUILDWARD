@@ -2,6 +2,11 @@
 (function (R, W, S) {
   'use strict';
   const A=R.assets, textures=new Map();
+  // 人物の85%は制作済み。等倍で納品された通常敵だけ、本編の表示時に縮小する。
+  W.spriteScale=function(kind) {
+    const enemy=S.ENEMY[kind];
+    return enemy && !enemy.big ? 0.85 : 1;
+  };
   const library={clip:(kind,motion,id)=>A.clip(id,motion), image:A.image};
   const floors={r:'#335c80',f:'#747990',g:'#648255',d:'#9a7756',p:'#996f49',m:'#aca8b4',
     x:'#555264',i:'#a0daeb',c:'#956948',w:'#457699',k:'#585769',s:'#b09770',n:'#dce6ef'};
@@ -113,7 +118,7 @@
       const zoom=cam.zoom, t=view.clock/1000;
       const at=name=>{
         const xyz=clip.placement?.points_xyz?.[name];
-        return xyz && R.project(cam,...R.modelPoint([e.x,e.y,e.z],e.heading,xyz,1,A.data(e.asset).gain));
+        return xyz && R.project(cam,...R.modelPoint([e.x,e.y,e.z],e.heading,xyz,e.spriteScale,A.data(e.asset).gain));
       };
       const dot=(key,color,w,h)=>{const p=at(key);if (!p) return;c.fillStyle=color;
         c.fillRect(Math.round(p[0]-w*zoom/2),Math.round(p[1]-h*zoom/2),Math.max(1,w*zoom),Math.max(1,h*zoom));};
@@ -169,6 +174,7 @@
   function entity(st,source,d,t) {
     const e={...source,...d};
     e.asset=A.resolve(e);
+    e.spriteScale=W.spriteScale(e.k);
     e.heading=e.heading ?? R.faces[e.face ?? e.dir] ?? 0;
     e.ms=e.ms ?? t*1000;
     if(e.k==='icicle'){
@@ -205,7 +211,7 @@
   W.socket=function(st,o,name,d) {
     if(!o)return null;
     const e=entity(st,o,d,0),p=A.clip(e.asset,e.motion)?.placement?.points_xyz?.[name];
-    return p ? R.modelPoint([e.x,e.y,e.z],e.heading,p,1,A.data(e.asset).gain) : null;
+    return p ? R.modelPoint([e.x,e.y,e.z],e.heading,p,e.spriteScale,A.data(e.asset).gain) : null;
   };
   let board, previousSt;
   Object.assign(W,{k:0,zoom:1.25,revision:0,unitRects:[],objRects:[]});
@@ -258,9 +264,9 @@
     if(!clip)return;
     const im=A.image(e.asset,e.motion);if(!im)return;
     const cam=W.frame.camera,row=R.imageRow(cam.k,e.heading),f=e.frame??R.frameAt(clip,e.ms);
-    const [x,y]=R.project(cam,e.x,e.y,e.z),[w,h]=clip.cell,z=cam.zoom;
+    const box=R.spriteBox(R.project(cam,e.x,e.y,e.z),clip,cam.zoom*e.spriteScale),[w,h]=clip.cell;
     c.save();c.globalAlpha*=d.alpha??1;c.drawImage(im,(clip.static?row:f)*w,(clip.static?0:row)*h,w,h,
-      Math.round(x-clip.anchor[0]*z),Math.round(y-clip.anchor[1]*z),Math.round(w*z),Math.round(h*z));c.restore();
+      ...box);c.restore();
   }
   W.drawUnit=(c,st,u,d,t)=>ghost(c,st,u,d,t);
   W.drawObj=(c,st,o,t,d)=>ghost(c,st,o,d||o,t);
