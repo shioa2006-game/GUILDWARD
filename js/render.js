@@ -43,6 +43,7 @@
     return 0;
   }
   function rawProj(st, x, y, z) {
+    if (R.cameraFor) return root.GWRender.project(R.cameraFor(st,true), x, y, z);
     const [u, v] = rotXY(st, x, y);
     return [(u - v) * 16, (u + v) * 8 - z * 8];
   }
@@ -1240,6 +1241,7 @@
     return wallHit;
   };
 
+  R.texture = buildColumn; R.proceduralObject = drawObj; R.drawTrophy = drawTrophy;
   R.sdir = sdir; R.wdirOf = wdirOf; R.proj = proj; R.projF = projF; R.rawProj = rawProj; R.rotXY = rotXY; R.unrot = unrot;
   R.resetCache = resetCache; R.diamond = diamond; R.diamondLine = diamondLine; R.box = box; R.circle = circle; R.ellipse = ellipse;
   R.drawUnit = drawUnit; R.drawObj = drawObj; R.hash = hash; R.drawBackdrop = drawBackdrop;

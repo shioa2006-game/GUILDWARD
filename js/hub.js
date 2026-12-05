@@ -79,7 +79,7 @@
     H.st = buildWorld();
     G.st = H.st; G.vs = S.clone(H.st); G.sec = D.HUB;
     G.disp = {}; G.odisp = {}; G.queue = []; G.cur = null; G.busy = false; G.fx = []; G.lines = []; G.pops = []; G.bubbles = []; G.narr = []; G.banner = null; G.caption = null; G.bloom = null; G.poi = [];
-    G.sel = 'riko'; R.rot = 0; R.hubPick = true;
+    G.sel = 'riko'; R.k=0; R.rot=0; R.zoom=R.baseZoom; G.camOff=[0,0]; R.hubPick = true;
     a.resetBox();
     R.resetCache(H.st);
     refreshDeco();
@@ -137,7 +137,7 @@
     const { R, G } = app();
     const st = G.vs || H.st;
     const [a, b] = R.rawProj(st, 6, 5, 1);
-    return [a + 40, b - 30];
+    return [a + 40 + G.camOff[0], b - 30 + G.camOff[1]];
   };
 
   // ---------- 入力 ----------
@@ -323,6 +323,7 @@
       txt('新しい依頼 ' + C.freshCount(G.prof), sx + 76, sy + 10, 15, '#ffe680', 'center');
     }
     drawTopBar();
+    if (!H.panel) a.cameraButtons(660,12,true);
     if (!H.panel || H.panel === 'menu') {
       const fresh = C.freshCount(G.prof);
       button('h_board', '依頼板 B', 1280 - 16 - 150, 76, 150, 46, openBoard, { pulse: fresh > 0, size: 18 });
@@ -971,6 +972,8 @@
   function portraitKind(who) {
     const { D } = app();
     if (who === 'narr') return null;
+    if (who==='dan' || who==='m2') return 'dan';
+    if (who==='tb') return 'tobi';
     const P = D.PEOPLE.find(p => p.id === who || p.hero === who);
     return P ? P.k : who;
   }
@@ -982,7 +985,7 @@
     panel(x, y, w, h, 0.95, a.colorOf(who));
     const kind = portraitKind(who);
     const fr = kind && SP.frame(kind, 0, 'idle');
-    if (fr) { ctx.imageSmoothingEnabled = false; ctx.drawImage(fr.c, x + 24, y + 24, fr.w * 6, Math.min(150, fr.h * 6)); }
+    if (fr) { const s=Math.min(104/fr.w,144/fr.h);ctx.imageSmoothingEnabled=false;ctx.drawImage(fr.c,x+16,y+20,fr.w*s,fr.h*s); }
     const tx = fr ? x + 140 : x + 40;
     if (who !== 'narr') txt(a.nameOf(who), tx, y + 44, 22, a.colorOf(who));
     const lines = wrap(t.lines[t.k], 36);

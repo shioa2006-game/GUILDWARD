@@ -2,7 +2,7 @@
 // 第19作「せーの、星見の露台へ」の main.js をもとに、編成式・新しい働きかけ・目的・帰還を足した
 (function () {
   'use strict';
-  const S = window.S21, R = window.R21, D = window.D21, SP = window.SPR21, A = window.A21, C = window.C21;
+  const S = window.S21, R = window.R21, D = window.D21, SP = {frame: GWRender.assets.portrait}, A = window.A21, C = window.C21;
   const cv = document.getElementById('cv');
   const ctx = cv.getContext('2d');
   const low = document.createElement('canvas'); low.width = R.LW; low.height = R.LH;
@@ -41,7 +41,7 @@
   A.on = G.opt.on; A.vol = G.opt.vol;
   function saveOpt() { try { localStorage.setItem(OPT_KEY, JSON.stringify(G.opt)); } catch (e) { /* 無視 */ } }
 
-  SP.build();
+  let shown = null, hoverKey = '';
 
   // ---------- 保存 ----------
   // 戻すの履歴・依頼の始め・戦いの前・手番の始めは、一度つくったら書きかえない写し。文字にした結果を覚えておき、保存のたびに文字にしなおさない（v0.6）
@@ -57,7 +57,7 @@
     if (!(G.scene === 'play' && G.st && !G.trans)) return 'null';
     const combat = G.st.mode === 'combat';
     const und = keep >= G.undo.length ? G.undo : G.undo.slice(G.undo.length - keep);
-    const meta = { req: G.req, rot: R.rot, sel: G.sel, cleared: G.cleared, stampSeen: G.stampSeen || [], rev: (G.sec && G.sec.rev) || 1 };
+    const meta = { req: G.req, camera: {v:1,k:R.k,zoom:R.zoom}, sel: G.sel, cleared: G.cleared, stampSeen: G.stampSeen || [], rev: (G.sec && G.sec.rev) || 1 };
     if (und.length < G.undo.length || G.undoCut) meta.undoCut = true;
     // 戦いの途中の保存には「戦いの前」の状態も入れる（v0.5：再開したあとの「戦いの前にもどる」が、見つける直前へ戻れるように）
     return JSON.stringify(meta).slice(0, -1) + ',"st":' + JSON.stringify(G.st) + ',"entry":' + J(G.entry)
@@ -134,7 +134,7 @@
     G.entry = S.clone(G.st);
     G.cleared = false;
     G.stampSeen = [];
-    G.sel = 'riko'; R.rot = 0;
+    G.sel = 'riko'; R.k = 0; R.zoom = R.baseZoom;
     enterPlay();
     G.banner = { text: r.kind + '　' + r.title, sub: '目的：' + r.goal, t: 0, life: 2.8, big: true };
     const looks = def.looks || [(() => {
@@ -178,7 +178,8 @@
   function resumePlay(sv) {
     const p = sv.play;
     G.req = p.req; G.sec = D.map(D.req(p.req).map);
-    G.st = p.st; G.entry = p.entry || S.clone(p.st); R.rot = p.rot || 0; G.sel = p.sel || 'riko'; G.cleared = !!p.cleared;
+    G.st = p.st; G.entry = p.entry || S.clone(p.st); R.k = GWRender.mod(p.camera?.v === 1 ? p.camera.k|0 : (p.rot|0)*2);
+    R.zoom = limitZoom(p.camera?.zoom || R.baseZoom); G.sel = p.sel || 'riko'; G.cleared = !!p.cleared;
     for (const st of [G.st, G.entry]) S.addNewObjs(st, G.sec);
     G.stampSeen = (p.stampSeen || []).slice();
     enterPlay();
@@ -1027,6 +1028,7 @@
 
   // 選択や状態がかわったら、表示用の情報をつくりなおす
   function refresh() {
+    R.revision++; shown=null; hoverKey='';
     const st = G.st;
     if (G.scene !== 'play') return;
     G.intents = st.mode === 'combat' ? S.intents(st) : [];
@@ -1062,7 +1064,6 @@
     }
     G.hv = null;
     G.ovl = null;   // 行動・戻す・視点を回す・仲間を選びかえる・切りかえを変える、で、いつもの相手に戻る（U-7 の 7.3）
-    computeHover();
   }
   // 床の升を押したとき、歩くかわりに発破にする升（敵や仕掛けのとなり）
   function blastClickable(st, x, y) {
@@ -1084,7 +1085,6 @@
       if (Math.abs(dx) + Math.abs(dy) > 3) G.drag.moved = true;
       if (G.drag.moved) { G.camOff[0] = G.drag.ox - dx; G.camOff[1] = G.drag.oy - dy; }
     }
-    if (G.scene === 'play') computeHover();
     if (G.scene === 'guild' && window.HUB21) window.HUB21.hover();
   });
   cv.addEventListener('mousedown', (ev) => {
@@ -1101,13 +1101,14 @@
     }
   });
   cv.addEventListener('contextmenu', (ev) => ev.preventDefault());
-  cv.addEventListener('wheel', (ev) => { if (G.scene === 'play') { G.camOff[1] += ev.deltaY * 0.15; } else if (G.scene === 'guild' && window.HUB21 && window.HUB21.wheel) window.HUB21.wheel(ev.deltaY); ev.preventDefault(); }, { passive: false });
+  cv.addEventListener('wheel', (ev) => { if (G.scene === 'play' || G.scene === 'guild' && !HUB21.debug().panel) { zoomBy(-Math.sign(ev.deltaY),toCanvas(ev)); } else if (G.scene === 'guild' && window.HUB21 && window.HUB21.wheel) window.HUB21.wheel(ev.deltaY); ev.preventDefault(); }, { passive: false });
   window.addEventListener('keydown', (ev) => {
     A.init();
     const k = ev.key;
     if (k === ' ' || k === 'Tab') ev.preventDefault();
     if (G.scene === 'title') { if (k === 'Enter' || k === ' ') { const b = G.buttons.find(b => b.key === 'cont') || G.buttons.find(b => b.key === (evaluating ? 'eval_start' : 'new')); if (b) b.fn(); } return; }
     if (G.scene === 'story') { if (k === 'Enter' || k === ' ' || k === 'Escape') storyNext(k === 'Escape'); return; }
+    if ((G.scene === 'play' && !G.menu && !G.help || G.scene === 'guild' && !HUB21.debug().panel) && cameraKey(k)) { ev.preventDefault(); return; }
     if (G.scene === 'guild') { if (window.HUB21) window.HUB21.key(k, ev); return; }
     if (G.scene !== 'play') return;
     if (G.help) { if (k === 'Escape' || k === 'Enter' || k === ' ' || k === '?') G.help = false; return; }
@@ -1153,8 +1154,15 @@
     if (G.camLook && G.camLook.intro) { G.camLook = null; G.camLooks = []; return; }
     if (overBubble(x, y)) { G.bubbles.shift(); G.bubbleRect = null; A.sfx('click'); return; }
     if (G.busy) { G.ff = true; return; }
-    computeHover();
-    const hv = G.hv;
+    const frame=R.frame;
+    if (!frame || frame.stateRevision!==R.revision || frame.sec!==G.st.sec) return;
+    if (!shown || shown.x!==x || shown.y!==y) {
+      // 指のタップは同じ表示面から一度だけ解決する。
+      computeHover();
+      shown={x,y,hv:G.hv,frame};
+    }
+    if (shown.frame!==frame) return;
+    const hv = shown.hv;
     if (!hv) return;
     if (hv.intent && hv.intent.k === 'select') { selectHero(hv.intent.id); return; }
     if (hv.plan && hv.plan.ok) { doAction(hv.plan); return; }
@@ -1185,13 +1193,45 @@
     const k = ids.indexOf(G.sel);
     selectHero(ids[(k + 1) % ids.length]);
   }
+  function limitZoom(value) { return Math.max(.5,Math.min(2,Math.round(value*4)/4)); }
+  function zoomBy(step,point) {
+    const old=R.zoom, next=limitZoom(old+step*.25);
+    if(old===next)return;
+    const [px,py]=point ? point.map(n=>n/2) : [R.LW/2,R.LH/2];
+    const desired=[(R.cam.x+px-R.LW/2)*next/old-px+R.LW/2,
+      (R.cam.y+py-R.LH/2)*next/old-py+R.LH/2];
+    R.zoom=next; boxCache=null;
+    const base=camTarget();
+    G.camOff[0]+=desired[0]-base[0];G.camOff[1]+=desired[1]-base[1];
+    snapCam(); shown=null;hoverKey='';
+    save();
+  }
+  function cameraKey(key){
+    if (key.toLowerCase()==='q') rotate(-1);
+    else if (key.toLowerCase()==='e') rotate(1);
+    else if (key==='+' || key==='=') zoomBy(1);
+    else if (key==='-') zoomBy(-1);
+    else if (key==='0') zoomBy((1-R.zoom)*4);
+    else if (key==='Home') {G.camOff=[0,0];rotate(-R.k);}
+    else return false;
+    return true;
+  }
+  function cameraButtons(x,y,guild) {
+    const controls=guild?[['Q','↶ Q'],['E','↷ E']]:[];
+    controls.push(['-','−'],['0',Math.round(R.zoom*100)+'%'],['+','＋'],['Home','基準視点']);
+    for (const [key,label] of controls){
+      const w=key==='Home'?84:key==='0'?72:46;
+      button('cam'+key,label,x,y,w,32,()=>cameraKey(key),{size:15});x+=w+4;
+    }
+  }
   function rotate(d) {
-    R.rot = (R.rot + d + 4) % 4;
+    R.k = GWRender.mod(R.k + d); R.rot = Math.floor(R.k/2);
     A.sfx('click');
     G.rotT = 0.25;
     boxCache = null;
     snapCam();
-    refresh();
+    if (G.scene==='play') refresh();
+    save();
   }
   function toggleSound() { G.opt.on = !G.opt.on; A.setOn(G.opt.on); saveOpt(); }
 
@@ -1594,11 +1634,15 @@
   }
   function quadDir(st, ent, lxp, lyp) {
     const [sx, sy] = R.proj(st, ent.x, ent.y, ent.z || 0);
-    const mid = ent.k === 'pillar' ? 14 : (ent.k === 'turtle' ? 10 : 6); // 背の高い物は、中ほどを中心に
+    const mid = (ent.k === 'pillar' ? 14 : (ent.k === 'turtle' ? 10 : 6))*R.zoom; // 背の高い物は、中ほどを中心に
     const dx = lxp - sx, dy = lyp - (sy - mid);
-    let sd;
-    if (dx >= 0 && dy >= 0) sd = 0; else if (dx < 0 && dy >= 0) sd = 1; else if (dx < 0) sd = 2; else sd = 3;
-    return R.wdirOf(sd);
+    let best=0,score=-Infinity;
+    for (const [dir,[a,b]] of S.DIRS.entries()) {
+      const tip=GWRender.project(R.frame.camera,ent.x+a,ent.y+b,ent.z||0);
+      const vx=tip[0]-sx,vy=tip[1]-sy,n=(dx*vx+dy*vy)/Math.hypot(vx,vy);
+      if(n>score){score=n;best=dir;}
+    }
+    return best;
   }
   function pushPlan(st, actor, ref, ent, hv) {
     const want = quadDir(st, ent, (G.hoverPt || G.mouse)[0] / 2, (G.hoverPt || G.mouse)[1] / 2);
@@ -1926,7 +1970,7 @@
   let boxCache = null;
   function mapBox() {
     const st = G.vs;
-    const key = st.sec + '|' + R.rot;
+    const key = st.sec + '|' + R.k + '|' + R.zoom;
     if (boxCache && boxCache.key === key) return boxCache;
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     for (let y = 0; y < st.H; y++) for (let x = 0; x < st.W; x++) {
@@ -1943,14 +1987,14 @@
     if (G.scene === 'guild' && window.HUB21) return window.HUB21.camTarget();
     const f = focusPoint();
     const [a, b] = R.rawProj(G.vs, f[0], f[1], f[2]);
-    let cx = a + G.camOff[0], cy = b + G.camOff[1] - (G.camLook ? 10 : 8);
+    let cx = a, cy = b - (G.camLook ? 10 : 8);
     const bx = mapBox();
     const m = 24;
     const loX = bx.x0 + R.LW / 2 - m, hiX = bx.x1 - R.LW / 2 + m;
     const loY = bx.y0 + R.LH / 2 - 44 - m, hiY = bx.y1 - R.LH / 2 + 58 + m;
-    cx = loX > hiX ? (loX + hiX) / 2 + G.camOff[0] * 0.5 : Math.max(loX, Math.min(hiX, cx));
-    cy = loY > hiY ? (loY + hiY) / 2 + G.camOff[1] * 0.5 : Math.max(loY, Math.min(hiY, cy));
-    return [cx, cy];
+    cx = loX > hiX ? (loX + hiX) / 2 : Math.max(loX, Math.min(hiX, cx));
+    cy = loY > hiY ? (loY + hiY) / 2 : Math.max(loY, Math.min(hiY, cy));
+    return [cx+G.camOff[0], cy+G.camOff[1]];
   }
   function snapCam() { const [a, b] = camTarget(); R.cam.x = a; R.cam.y = b; }
   function updateCam(dt) {
@@ -2033,10 +2077,17 @@
     R.cam.x += shk[0]; R.cam.y += shk[1];
     lx.save();
     R.draw(lx, view, G.t);
+    if (G.scene==='play') {
+      const cam=R.frame.camera;
+      const key=[R.revision,cam.k,cam.zoom,cam.tx,cam.ty,...G.mouse,G.busy,!!G.camLook?.intro,G.menu,G.help,
+        !!G.trans,G.keyShift,G.ovl?.idx,G.bubbles[0]?.text].join('/');
+      if(hoverKey!==key){computeHover();hoverKey=key;}
+      shown={x:G.mouse[0],y:G.mouse[1],hv:G.hv,frame:R.frame};
+    }
     if (su && G.disp[su.id] && G.disp[su.id].temp) delete G.disp[su.id]; else if (su && G.disp[su.id]) delete G.disp[su.id].ring;
     if (ouS && ouS.id !== G.sel) { if (G.disp[ouS.id] && G.disp[ouS.id].temp) delete G.disp[ouS.id]; else if (G.disp[ouS.id]) delete G.disp[ouS.id].ring; }
     drawRopes(lx, st);
-    if (G.topple) drawTopple(lx, st, G.topple.o, G.topple.p);
+
     if (G.scene === 'play') drawOverlay(lx, st);
     drawFxLow(lx, st);
     lightsOn(lx, st, G.disp, sec);
@@ -2757,6 +2808,7 @@
     top('help', '？', 44, () => { G.help = true; });
     top('hint', 'ヒント H', 100, hint, { off: G.busy });
     top('undo', '戻す Z', 92, undo, { off: G.busy || (!G.undo.length && !canUndoDiscovery()) });
+    cameraButtons(650,58,false);
     top('rotR', '回す E', 88, () => rotate(1), { off: G.busy });
     top('rotL', '回す Q', 88, () => rotate(-1), { off: G.busy });
     if (G.cleared && G.st.mode !== 'combat') button('goGuild', 'ギルドへ帰る ▶', 1280 - 16 - 230, 62, 230, 46, () => goGuild(true), { pulse: true, bg: 'rgba(110,80,30,0.95)', size: 19, off: G.busy });
@@ -2828,7 +2880,7 @@
     const fr = SP.frame(u.k, 0, 'idle');
     ctx.imageSmoothingEnabled = false;
     const yy = y - (sel ? 6 : 0);
-    if (fr) ctx.drawImage(fr.c, x + 6, y + 8 - (sel ? 6 : 0) + (sel ? Math.round(Math.sin(G.t * 4)) : 0), fr.w * 3, Math.min(72, fr.h * 3));
+    if (fr) {const s=Math.min(50/fr.w,70/fr.h);ctx.drawImage(fr.c,x+4,yy+8,fr.w*s,fr.h*s);}
     const tx = x + (w < 180 ? 52 : 62);
     txt((k + 1) + ' ' + S.HERO[u.k].name, tx, yy + 26, w < 180 ? 18 : 20, sel ? '#fff' : '#ddd');
     txt(u.fixed ? '発破（その場から）' : S.verbLabel(u.k, G.st.up), tx, yy + 48, w < 180 ? 13 : 15, col, 'left');
@@ -3147,7 +3199,7 @@
       txt('記録中　' + evaluationLabel(sv.prof.evaluation), 188, 539, 17, '#cec7da');
       if (G.confirmNew) txt('もう一度押すと、評価用の記録を上の条件で作り直し、ギルドへ戻ります。', 188, 591, 17, '#ffe09a');
     }
-    txt('v0.8', 1095, 637, 15, '#a8a0bc', 'right');
+    txt('v0.9', 1095, 637, 15, '#a8a0bc', 'right');
   }
   function drawTitle() {
     if (evaluating) return drawEvaluation();
@@ -3157,8 +3209,8 @@
         objs: [{ k: 'torch', x: 2, y: 1, fz: 2 }, { k: 'deco', sub: 'tree', x: 6, y: 1, h: 3 }, { k: 'deco', sub: 'flagdeco', x: 1, y: 2, h: 2, col: '#3a6ac8' }, { k: 'wagon', x: 5, y: 3 }],
         enemies: [], start: [[3, 2, 0], [2, 3, 0], [4, 3, 0]], party: ['riko', 'gard', 'sena'] }, { party: ['riko', 'gard', 'sena'] });
     }
-    const keepRot = R.rot;
-    R.rot = 0;
+    const keepRot = R.k;
+    R.k = 0;
     R.resetCache(titleSt);
     R.goalLit = 0; R.starsLit = 0; R.hubPick = false;
     const [ax, ay] = R.rawProj(titleSt, 3.5, 2.5, 4);
@@ -3166,7 +3218,7 @@
     R.hi.objs = {};
     R.draw(lx, { st: titleSt, sec: { bg: { sky: true, sunset: true } }, disp: {}, odisp: {}, tint: {} }, G.t);
     lightsOn(lx, titleSt, {}, {});
-    R.rot = keepRot;
+    R.k = keepRot;
     titleDirty = true;
     ctx.drawImage(low, 0, 0, 1280, 720);
     // 風見鶏
@@ -3263,7 +3315,7 @@
     G, S, R, D, SP, A, C, ctx, lx, low, FONT, HC,
     txt, panel, button, wrap, say, popup, queue, save, saveOpt, burst, darker, pips, nameOf, colorOf, drawBubbles, drawBanner, drawWorld, drawFxLow, lightsOn,
     startMission: (req, party) => { G.trans = { t: 0, mission: req, party }; A.sfx('select', { f: 660 }); },
-    startStory, snapCam, toScreen, wrap2: wrap,
+    cameraButtons, startStory, snapCam, toScreen, wrap2: wrap,
     resetBox: () => { boxCache = null; },
     endingDone: () => { G.scene = 'title'; A.bgm('title'); },
   };
