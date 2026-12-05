@@ -70,7 +70,8 @@
     const [l,t,r,b]=c.portraits[row];
     cv.width=r-l;cv.height=b-t;
     cv.getContext('2d').drawImage(im,row*w+l,t,cv.width,cv.height,0,0,cv.width,cv.height);
-    const result = {c:cv,w:cv.width,h:cv.height};
+    // 透明余白を切った後も、元の足元アンカーを基準に人物を配置できるようにする。
+    const result = {c:cv, w:cv.width, h:cv.height, footX:c.anchor[0]-l, footY:c.anchor[1]-t};
     portraits.set(key,result);
     return result;
   }

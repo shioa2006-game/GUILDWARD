@@ -987,10 +987,16 @@
     panel(x, y, w, h, 0.95, a.colorOf(who));
     const kind = portraitKind(who);
     const fr = kind && SP.frame(kind);
-    if (fr) { const s=Math.min(104/fr.w,144/fr.h);ctx.imageSmoothingEnabled=false;ctx.drawImage(fr.c,x+16,y+20,fr.w*s,fr.h*s); }
-    const tx = fr ? x + 140 : x + 40;
+    if (fr) {
+      // 正式素材の身長差を保つ。槌・盾・杖の張り出しは共通の人物欄に収める。
+      const scale = 4;
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(fr.c, x + 120 - fr.footX * scale, y + 152 - fr.footY * scale,
+        fr.w * scale, fr.h * scale);
+    }
+    const tx = kind ? x + 224 : x + 40;
     if (who !== 'narr') txt(a.nameOf(who), tx, y + 44, 22, a.colorOf(who));
-    const lines = wrap(t.lines[t.k], 36);
+    const lines = wrap(t.lines[t.k], kind ? 33 : 36);
     const vis = Math.floor(Math.min(1, t.t * 3) * 999);
     let n = 0;
     lines.forEach((l, k) => { const s = l.slice(0, Math.max(0, vis - n)); n += l.length; txt(s, tx, y + 84 + k * 30, 20, '#f4ecd8', 'left', 'normal'); });
