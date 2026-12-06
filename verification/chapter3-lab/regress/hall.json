@@ -1,0 +1,82 @@
+[
+ {
+  "panel": "result",
+  "seq": 2,
+  "draws": 0,
+  "coins": 210,
+  "done": {
+   "times": 1,
+   "party": [
+    "gard",
+    "tobi"
+   ],
+   "turns": 1
+  },
+  "buttons": [],
+  "assets": {
+   "scene": "hub",
+   "requested": 35,
+   "decoded": 34,
+   "portraits": 0,
+   "rgba": 6598144,
+   "decodeMaxMs": 147.19999980926514,
+   "errors": []
+  }
+ },
+ {
+  "panel": "result",
+  "seq": 2,
+  "draws": 0,
+  "coins": 210,
+  "done": {
+   "times": 1,
+   "party": [
+    "gard",
+    "tobi"
+   ],
+   "turns": 1
+  },
+  "buttons": [
+   "hallRetry",
+   "hallTitle"
+  ],
+  "assets": {
+   "scene": "hub",
+   "requested": 35,
+   "decoded": 34,
+   "portraits": 0,
+   "rgba": 6598144,
+   "decodeMaxMs": 147.19999980926514,
+   "errors": [
+    "display_shelf/empty 検査用の通信中断"
+   ]
+  }
+ },
+ {
+  "panel": "result",
+  "seq": 2,
+  "draws": 2,
+  "coins": 210,
+  "done": {
+   "times": 1,
+   "party": [
+    "gard",
+    "tobi"
+   ],
+   "turns": 1
+  },
+  "buttons": [
+   "h_menu",
+   "h_sound"
+  ],
+  "assets": {
+   "scene": "hub",
+   "requested": 35,
+   "decoded": 35,
+   "portraits": 0,
+   "rgba": 6680128,
+   "decodeMaxMs": 147.19999980926514,
+   "errors": []
+  }
+ }
+]

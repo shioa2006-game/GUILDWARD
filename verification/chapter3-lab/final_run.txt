@@ -1,0 +1,13 @@
+pass 112 fail 0
+---rules
+pass 1282 fail 0
+---regress
+拡張点：created, aim, plan, apply, enemyTurn, phaseEnd, turnEnd, after, push
+pass 1282 fail 0
+---maps
+第三章の地図の下書き：8枚　確かめ 4275 項目　NG 0
+---check_maps
+
+pass 2408 / fail 0
+---browser
+pass 43 fail 0

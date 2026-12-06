@@ -32,6 +32,8 @@
 
 v0.9の [Rendering Lab](tools/rendering-lab/index.html) では、代表素材を使って8方向の視点と戦闘演出を試せます。人物の大きさ・動き・操作感は独立した検証用の盤面で比較できます。[評価ガイド](RENDERING_LAB_GUIDE.md) ／ [v0.9 実装計画](design/RENDERING_V09_IMPLEMENTATION_PLAN.md)
 
+第三章に向けた [Mechanics Lab](tools/chapter3-lab/index.html) では、検討中の新しい決まりを、小さな盤面で試せます（開発中の部分実証。**本編には入っていません。保存も本編と別です**）。[評価ガイド](CHAPTER3_LAB_PLAYTEST_GUIDE.md)（解き方の例は、末尾の付録に分けてあります）／ [検証記録](VERIFICATION_CHAPTER3_LAB.md)
+
 ## 主人公リコ
 
 明るく好奇心旺盛な少年冒険者。冒険者ギルド「風見鶏」に所属する若い斥候で、弓と鉤縄を使う。
@@ -180,6 +182,10 @@ python tools/v10_check.py
 | `VERIFICATION_v0.1.md` | v0.1 として移植したあとの検証（**仕組みの数値・ボットの結果に触れる**） |
 | `VERIFICATION.md` | 原型（game21）を作ったときの検証と改善の記録（**仕組みの数値・ボットの結果に触れる**） |
 | `NETABARE_攻略とネタバレ.md` | 依頼ごとの解き方・新しい仲間・結末（**遊ぶ前に読まないことをおすすめ**） |
+| `CHAPTER3_LAB_PLAYTEST_GUIDE.md` | 第三章 Mechanics Lab の評価ガイド（本文は解き方に触れない。**末尾の付録は、解き方に触れる**） |
+| `VERIFICATION_CHAPTER3_LAB.md` | 第三章 Mechanics Lab の技術検証の記録（本編への影響の確認をふくむ。**検討中の決まりに触れる**） |
+| `design/12_CHAPTER3_DESIGN.md` ほか | 第三章の詳細設計（**設計案。物語・解き方に触れる**。一覧は `design/00_README.md`） |
+| `tools/chapter3-lab/` | 第三章 Mechanics Lab（検討中の決まりの部分実証。本編からは読みこまない） |
 | `tools/` | 検証用（下記。攻略情報を含む） |
 
 ## 検証用ツール（開発者向け）
@@ -193,6 +199,11 @@ python tools/v10_check.py
 - `tools/v10_rules.js` … v0.10 の決まり（種ごとの数値が一つであること・依頼ごとの敵の顔ぶれ・新しい特性）の確認。`node tools/rules_test.js` の中で実行される
 - `python tools/v10_check.py` … v0.10 の画面（見こみ＝結果・新しく置いた魔物・歩く前の「気づかれる」の予告・依頼の途中の保存と再開・v0.9.1 の保存からの引きつぎ・通常と評価の保存の分離）を、ブラウザで確かめる。記録は `verification/v10/`
 - `python tools/v10_regress091.py [input|switches|controls|missions|panels|hall|boss]` … v0.9.1 の画面の確認（`tools/v091_*.py`）を、いまの本体でもう一度走らせる。記録は `verification/v10/regress091/` に書く（`verification/v091/` の当時の記録は上書きしない）
+- `node tools/chapter3-lab/c3_test.js` … 第三章 Mechanics Lab の決まり（試作）の自動確認（見こみ＝結果・動く順・戻す・始めなおす）
+- `node tools/chapter3-lab/c3_regress.js` … Lab の決まりを読みこんだままで、本編のルールの確認（`tools/rules_test.js`）が同じに通ることの確認
+- `python tools/chapter3-lab/c3_browser_check.py [DIR]` … Lab の画面（見こみと結果・戻す・切りかえ・保存が本編と別であること）。DIR に画面を撮る
+- `python tools/chapter3-lab/c3_regress_browser.py` … Lab のために共通コードへ足した拡張点が、本編の画面を変えていないこと（v0.10・v0.9.1 の画面の確認を、もう一度走らせる）
+- `node design/data/ch3_render_maps.js [--check]` … 第三章の地図の下書き（`design/data/ch3_maps_draft.js`。設計案）から、図と表を作る／寸法と置き場所だけを確かめる
 - `node tools/compare.js [依頼] [方針] [--up=gauntlet,...]` … 同じ依頼を編成ごと（最大6組）に攻略し、使った手を比べる
 - `node tools/replay_pairs.js [依頼] [二人...] [--full|--both] [--up=fan] [--depth=8] [--cap=20000]` … 受けなおしの編成で、探索で主目的まで届くかを幅優先で調べる（v0.3.3）。結果は「見つかった（手順）」「探しつくして見つからない」「上限で打ち切り（不可能とは言えない）」の三つ。「見つからない」と出ても、記録の前に手順で確かめる
 - `python tools/playthrough.py [--fast] [--test [倍率]] [--reload] [--order m1:GS,...] [--replay m1:ST] [--ch2 m7:GT,m8:ST] [--nagi-replay m4:TN] [--shots DIR]` … タイトルから第一章の結末、受けなおし、第二章の二つの依頼、新しい仲間を入れた受けなおしまで、本物のクリックとキーで通す（Playwright＋Edge）
