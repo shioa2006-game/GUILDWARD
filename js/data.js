@@ -550,7 +550,7 @@
     id: 'm7', name: '峠の茶屋の荷', area: '北の峠・ふもとの茶屋道',
     rev: 2,   // v0.10：敵の数値・配置を刷新した。前の版の途中の盤面は、ギルドで受けなおす（campaign.js の revCheck）
     // 氷棚は背景の造形。射程・落下先には元の地図の高さを使う。
-    iceShelves: { icC: { cliff: [11, 5], lift: 4 } },
+    iceShelves: { icC: { cliff: [11, 5], lift: 3 } },
     W: 14, H: 13,
     hmap: [
       '99999666699999',
