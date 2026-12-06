@@ -1,5 +1,7 @@
 # 第三章　アセット候補の仮の棚卸し（Phase 1）
 
+> **2026-12-06：正式版を [CHAPTER3_ASSET_INVENTORY.md](CHAPTER3_ASSET_INVENTORY.md) に作った**（正式発注は [SPRITESTACK_CHAPTER3_EXPORT_REQUEST.md](SPRITESTACK_CHAPTER3_EXPORT_REQUEST.md)）。この文書は、Phase 1 の記録として残す。正式版とのちがいは、正式版の 11 章。
+
 **これは正式発注ではない。Phase 1 の仮の棚卸し。正式な依頼書（`SPRITESTACK_*_REQUEST.md` の形）は、第三章の正式制作が決まってから別に作る。** 新しい 3D モデル・スプライトの制作、素材の再生成は、今回は行っていない。
 
 | 項目 | 内容 |

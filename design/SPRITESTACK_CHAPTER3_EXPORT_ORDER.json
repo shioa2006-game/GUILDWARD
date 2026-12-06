@@ -1,0 +1,1415 @@
+{
+ "spec": "gw-render/1.0",
+ "projection": "gw30",
+ "title": "GUILDWARD 第三章 正式出力発注（第8便〜第11便）",
+ "game_commit": "9035294aab1923f49a2c11fed167653ce715de0d",
+ "game_commit_note": "配置・能力の基準。この明細を入れたコミットを、納品の manifest の order_commit に書く",
+ "spritestack_commit": "c4218b84a4916704e09dad05c7a8af2f17cedc1e",
+ "extends": "design/SPRITESTACK_FULL_EXPORT_ORDER.json",
+ "distribution_prefix": "guildward-ch3/gw30/",
+ "directions": [
+  "S",
+  "SW",
+  "W",
+  "NW",
+  "N",
+  "NE",
+  "E",
+  "SE"
+ ],
+ "runtime_scale": 1,
+ "bake_scale_default": 1,
+ "bake_scale_by_size": {
+  "hero85": 0.85,
+  "npc85": 0.85
+ },
+ "source_z_to_model_default": 1,
+ "source_z_to_model_by_asset": {},
+ "batches": [
+  "第三章・先行",
+  "第三章・本隊",
+  "強敵",
+  "景色・広間"
+ ],
+ "batch_numbers": [
+  8,
+  9,
+  10,
+  11
+ ],
+ "batch_folders": [
+  "08-ch3-lead",
+  "09-ch3-main",
+  "10-ch3-boss",
+  "11-ch3-scenery"
+ ],
+ "sizes": {
+  "hero85": "冒険者と同じ。足元相対XYZ・装備・歩幅・作用点を0.85倍して撮影。",
+  "npc85": "人型の既存身長比を保つ0.85。広間・護衛で検収。",
+  "actor100": "通常敵の原型1倍（盤面で85%表示）。",
+  "boss100": "強敵の固有原型1倍。占有1升＋張出し。",
+  "support": "踏面・支持はsim。8単位/段。舟は踏面＝水面（厚み0扱い）。",
+  "fixture": "取付点・作用点をゲーム配置に合わせる。",
+  "obstacle": "実データの障害高・外観差を合わせる。",
+  "scenery": "1マスの根元を基準に、用途別の張出しを許す。",
+  "furniture": "実配置と操作面に合わせる。"
+ },
+ "point_keys": {
+  "flute_tip": "笛の先。♪の出る所。発動イベントの marker",
+  "waterline": "水の升に立った（浮いた）ときの水面の高さ。ゲームはこれより下を切って描く",
+  "mist_core": "霧の衣のもやの中心",
+  "mouth": "主の口。吸いこみの起点・呑む物の消える所",
+  "load_center": "吊った束の中心（falling の原点）",
+  "landing": "束が落ちて着く所（升の床の中心）",
+  "knot": "結び目の布を描く枝の高さ",
+  "star_1〜star_10": "旗の星の取付点（star_8〜star_10 を新しく足す）"
+ },
+ "supersede_rule": "supersedes を持つ行は、v0.9 の同じ asset_id の行（全状態）を置きかえる。置きかえのあと、asset_id は全便で一意。取り込み器（tools/v09_assets.py）を、この規則で広げる",
+ "assets": [
+  {
+   "batch": 8,
+   "priority": 1,
+   "asset_id": "kinu",
+   "game_ids": [
+    "kinu"
+   ],
+   "name": "呼び子のキヌ（仲間）",
+   "role": "新しい仲間。働きかけ「誘う」（笛で敵を呼ぶ）。m12 の護衛・広間の姿も、これに置きかわる",
+   "category": "再出力＋既存素材拡張",
+   "category_codes": [
+    "B",
+    "C"
+   ],
+   "usage": "m15〜m22・広間・m12 の護衛（置きかえ後）",
+   "work": {
+    "B": [
+     "idle",
+     "breathe",
+     "walk"
+    ],
+    "C": [
+     "attack"
+    ]
+   },
+   "motions": [
+    "breathe",
+    "walk",
+    "attack"
+   ],
+   "directions": "8（S, SW, W, NW, N, NE, E, SE）",
+   "size": "hero85",
+   "anchor": "足裏",
+   "support": "1マス・支持なし",
+   "points": [
+    "flute_tip"
+   ],
+   "events": [
+    {
+     "clip": "attack",
+     "name": "flute_blow",
+     "marker": "flute_tip",
+     "target": "f4 前後・400ms 前後（実姿勢で測る）。終端 800ms 前後で breathe へ"
+    }
+   ],
+   "clip_rules": {
+    "breathe": "loop",
+    "walk": "loop・contact と歩幅を維持",
+    "attack": "next=breathe"
+   },
+   "event": "flute_blow（笛の音が出るコマ）。このコマで、ゲームは ♪ を flute_tip から出し、聞こえた敵を歩かせる",
+   "acceptance": "笛を右手で口へ当てて吹く。idle・breathe・walk でも笛を手に持つ（腰に差すのではなく、手に見える）。頭頂 21.675 を保つ。8視点で笛が体にめりこまない。会話の顔は idle から切出し",
+   "notes": "SpriteStack の `characters/grey_wolves.py` の `escort()` が、リコの系統のリグから攻撃の姿勢と装備の取付けを削っている。キヌだけ、それを戻した作り（笛の取付けつき）にする。ロウは護衛の作りのまま。**v0.9 の `kinu`（第4便）を置きかえる**",
+   "deliverable": "状態ごとに PNG 1枚＋JSON 1件（8方向入り）",
+   "supersedes": [
+    "kinu"
+   ],
+   "derived_from": null,
+   "source": "characters/kinu/build_model.py",
+   "design_reference": null,
+   "placeholder": "いまの kinu（攻撃の動きなし）"
+  },
+  {
+   "batch": 8,
+   "priority": 2,
+   "asset_id": "river_goblin",
+   "game_ids": [
+    "rivergob"
+   ],
+   "name": "川小鬼",
+   "role": "第三章の中心の軽い敵。水陸（水の升も歩ける。水に落ちても沈まない）",
+   "category": "新規原型",
+   "category_codes": [
+    "D"
+   ],
+   "usage": "m16〜m22",
+   "work": {
+    "D": [
+     "idle",
+     "breathe",
+     "walk",
+     "attack"
+    ]
+   },
+   "motions": [
+    "breathe",
+    "walk",
+    "attack"
+   ],
+   "directions": "8（S, SW, W, NW, N, NE, E, SE）",
+   "size": "actor100",
+   "anchor": "足裏",
+   "support": "1マス・支持なし",
+   "points": [
+    "waterline"
+   ],
+   "events": [
+    {
+     "clip": "attack",
+     "name": "strike_impact",
+     "marker": "hand",
+     "target": "f4 前後（実姿勢で測る）"
+    }
+   ],
+   "clip_rules": {
+    "breathe": "loop",
+    "walk": "loop",
+    "attack": "next=breathe"
+   },
+   "event": "strike_impact（ひっかく・たたく当たりのコマ）",
+   "acceptance": "小鬼（goblin）と並べて、ひと目で別の種類と分かる（水かきの手・苔色・濡れた質感など）。waterline は腰の高さ前後。waterline より上だけで、だれか分かる",
+   "notes": "泳ぐ動きは作らない。水の中では、ゲームが waterline より下を切って描く（C3-31）。既存の二足の骨組み（`monsters/biped.py` の系統）を使ってよい",
+   "deliverable": "状態ごとに PNG 1枚＋JSON 1件（8方向入り）",
+   "supersedes": [],
+   "derived_from": null,
+   "source": "（新規提案）monsters/river_goblin/",
+   "design_reference": null,
+   "placeholder": "goblin に色を重ねる"
+  },
+  {
+   "batch": 8,
+   "priority": 3,
+   "asset_id": "mist_bozu",
+   "game_ids": [
+    "mistbozu"
+   ],
+   "name": "霧ぼうず",
+   "role": "霧の衣をまとう軽い敵（衣があるあいだ、となりからしか射られない）。泳げない",
+   "category": "新規原型",
+   "category_codes": [
+    "D"
+   ],
+   "usage": "m17・m19・m20・m21・m22",
+   "work": {
+    "D": [
+     "idle",
+     "breathe",
+     "walk",
+     "attack"
+    ]
+   },
+   "motions": [
+    "breathe",
+    "walk",
+    "attack"
+   ],
+   "directions": "8（S, SW, W, NW, N, NE, E, SE）",
+   "size": "actor100",
+   "anchor": "足裏（または浮いた体の真下の床）",
+   "support": "1マス・支持なし",
+   "points": [
+    "mist_core"
+   ],
+   "events": [
+    {
+     "clip": "attack",
+     "name": "touch_impact",
+     "marker": "hand",
+     "target": "f4 前後（実姿勢で測る）"
+    }
+   ],
+   "clip_rules": {
+    "breathe": "loop",
+    "walk": "loop",
+    "attack": "next=breathe"
+   },
+   "event": "touch_impact",
+   "acceptance": "**衣のない姿だけ**を作る。水霊（wisp）・粘体（slime）と、輪郭で見分けがつく。mist_core は胴の中心",
+   "notes": "霧の衣（もや）はゲーム側で、mist_core を中心に重ねる（C3-30）。衣あり・なしの二つの ID は作らない",
+   "deliverable": "状態ごとに PNG 1枚＋JSON 1件（8方向入り）",
+   "supersedes": [],
+   "derived_from": null,
+   "source": "（新規提案）monsters/mist_bozu/",
+   "design_reference": null,
+   "placeholder": "wisp か slime に色を重ねる"
+  },
+  {
+   "batch": 8,
+   "priority": 4,
+   "asset_id": "raft",
+   "game_ids": [
+    "raft"
+   ],
+   "name": "舟（筏の板）",
+   "role": "1升の板。同じ組の板を並べて舟にする（2×2・3×2・1×2・1×3）。流れで動き、人・物・敵が乗る",
+   "category": "新規原型",
+   "category_codes": [
+    "D"
+   ],
+   "usage": "m16・m18・m19・m20・m21",
+   "work": {
+    "D": [
+     "idle"
+    ]
+   },
+   "motions": [],
+   "directions": "8（S, SW, W, NW, N, NE, E, SE）",
+   "size": "support",
+   "anchor": "底面中央",
+   "support": "1・踏面は水面と同じ高さ（厚み0扱い）。支持中心 (0,0,1)・半幅 7×7（升いっぱい）",
+   "points": [
+    "waterline"
+   ],
+   "events": [],
+   "clip_rules": {},
+   "event": "なし。流れ・押す・ひっくり返る動きは、ゲームの補間と演出",
+   "acceptance": "4枚・6枚並べたとき、全8視点で継ぎ目がそろい、すき間・重なりが出ない。人・木箱・丸太の束を載せて浮かない・めりこまない。水面すれすれの薄い物でも、前後の重なりが崩れない",
+   "notes": "丸太の向きは、本体の前方（+Y）に沿う。ゲームは一つの舟の板をぜんぶ同じ向きで置く。ひっくり返った舟も同じ絵",
+   "deliverable": "状態ごとに PNG 1枚＋JSON 1件（8方向入り）",
+   "supersedes": [],
+   "derived_from": null,
+   "source": "（新規提案）objects/raft/",
+   "design_reference": null,
+   "placeholder": "Lab の板（R.proceduralObject を包んだ物）"
+  },
+  {
+   "batch": 8,
+   "priority": 5,
+   "asset_id": "hanging_logs",
+   "game_ids": [
+    "hang"
+   ],
+   "name": "吊り荷（柱と、吊った丸太の束）",
+   "role": "リコが射ると落ちる仕掛け（つららと同じ決まり）。落ちたあと、丸太の束か浮き木が残る",
+   "category": "新規原型",
+   "category_codes": [
+    "D"
+   ],
+   "usage": "m15・m17・m20・m21・m22",
+   "work": {
+    "D": [
+     "idle",
+     "falling",
+     "spent"
+    ]
+   },
+   "motions": [],
+   "directions": "8（S, SW, W, NW, N, NE, E, SE）",
+   "size": "fixture",
+   "anchor": "升の中心の地面",
+   "support": "升はふつうに歩ける（柱は升のへり。束の下端は、立っている者の頭より上）",
+   "points": [
+    "load_center",
+    "landing"
+   ],
+   "events": [],
+   "clip_rules": {},
+   "event": "なし。落下は、つららと同じく世界の補間（ゲーム）",
+   "acceptance": "idle＝柱と吊った束。falling＝束だけの静止部材（落下はゲームが原点から動かす）。spent＝柱だけ。升の中心に、岩人形（いちばん背の高い通常の敵）が立っても、束と重ならない。川の上（m20）にも立てられる",
+   "notes": "やぐらの脚で升の四隅をふさがない形（片側の柱から腕を出して吊る形）を推す。つらら（hanging_icicle）の作りを参考にしてよい",
+   "deliverable": "状態ごとに PNG 1枚＋JSON 1件（8方向入り）",
+   "supersedes": [],
+   "derived_from": null,
+   "source": "（新規提案）objects/hanging_logs/",
+   "design_reference": null,
+   "placeholder": "hanging_icicle"
+  },
+  {
+   "batch": 8,
+   "priority": 6,
+   "asset_id": "log_bundle",
+   "game_ids": [
+    "logs"
+   ],
+   "name": "丸太の束",
+   "role": "吊り荷の落ちたあとに残る物。木箱と同じ扱い（押す・引く・あおぐ・風で運ばれる・上に立てる・主に呑ませる）。水では浮き木（1升の舟）",
+   "category": "新規原型",
+   "category_codes": [
+    "D"
+   ],
+   "usage": "吊り荷のある依頼",
+   "work": {
+    "D": [
+     "idle"
+    ]
+   },
+   "motions": [],
+   "directions": "8（S, SW, W, NW, N, NE, E, SE）",
+   "size": "support",
+   "anchor": "底面中央",
+   "support": "1・天板+1、積みピッチ8。木箱と同じ 14×14×8・支持半幅6.5",
+   "points": [
+    "waterline"
+   ],
+   "events": [],
+   "clip_rules": {},
+   "event": "なし。押す・沈む・浮くは経路とゲームの描画",
+   "acceptance": "木箱（wooden_crate）と同じ支持寸法で、上に人・物が載る。木箱と、ひと目で見分けがつく",
+   "notes": "浮き木は、ゲームが waterline より下を切って描く。別の素材は作らない",
+   "deliverable": "状態ごとに PNG 1枚＋JSON 1件（8方向入り）",
+   "supersedes": [],
+   "derived_from": null,
+   "source": "（新規提案）objects/log_bundle/",
+   "design_reference": null,
+   "placeholder": "wooden_crate に色を重ねる"
+  },
+  {
+   "batch": 8,
+   "priority": 7,
+   "asset_id": "windsock",
+   "game_ids": [
+    "windsock"
+   ],
+   "name": "吹き流しの柱",
+   "role": "風の通り道の目印。通っている筋では布がなびき、止まっている筋では垂れる",
+   "category": "新規原型",
+   "category_codes": [
+    "D"
+   ],
+   "usage": "m17・m18・m20・m21・m22",
+   "work": {
+    "D": [
+     "slack",
+     "blowing"
+    ]
+   },
+   "motions": [
+    "blowing"
+   ],
+   "directions": "8（S, SW, W, NW, N, NE, E, SE）",
+   "size": "fixture",
+   "anchor": "柱の根元",
+   "support": "1障害・支持なし",
+   "points": [],
+   "events": [],
+   "clip_rules": {
+    "blowing": "loop"
+   },
+   "event": "なし。状態はゲームが流れの有無で選ぶ（wind_chime と同じ考え）",
+   "acceptance": "blowing で、布は本体の前方（+Y）へなびく。8視点で、布の向きが読める。slack は布が柱に沿って垂れる",
+   "notes": "**向き**：ゲームは、風の向きを本体の向き h にして選ぶ（布が風下を指す）",
+   "deliverable": "状態ごとに PNG 1枚＋JSON 1件（8方向入り）",
+   "supersedes": [],
+   "derived_from": null,
+   "source": "（新規提案）objects/windsock/",
+   "design_reference": null,
+   "placeholder": "矢じるしだけ（Lab と同じ）"
+  },
+  {
+   "batch": 9,
+   "priority": 8,
+   "asset_id": "hanzaki",
+   "game_ids": [
+    "hanzaki"
+   ],
+   "name": "はんざき",
+   "role": "重い・水陸の敵。主の眷属",
+   "category": "新規原型",
+   "category_codes": [
+    "D"
+   ],
+   "usage": "m18・m20・m21",
+   "work": {
+    "D": [
+     "idle",
+     "breathe",
+     "walk",
+     "attack"
+    ]
+   },
+   "motions": [
+    "breathe",
+    "walk",
+    "attack"
+   ],
+   "directions": "8（S, SW, W, NW, N, NE, E, SE）",
+   "size": "actor100",
+   "anchor": "4足",
+   "support": "1マス・支持なし",
+   "points": [
+    "waterline"
+   ],
+   "events": [
+    {
+     "clip": "attack",
+     "name": "bite_impact",
+     "marker": "jaw",
+     "target": "f5 前後（実姿勢で測る）"
+    }
+   ],
+   "clip_rules": {
+    "breathe": "loop",
+    "walk": "loop",
+    "attack": "next=breathe"
+   },
+   "event": "bite_impact",
+   "acceptance": "低く平たい四つ足。1升に収まる（張出しなし）。岩人形と並べて、重い敵と分かる大きさ。waterline は背の高さ前後",
+   "notes": "霧喰いの主（第10便）は、この原型を元に大きくする。主と、ひと目で親子・眷属と分かる形にする",
+   "deliverable": "状態ごとに PNG 1枚＋JSON 1件（8方向入り）",
+   "supersedes": [],
+   "derived_from": null,
+   "source": "（新規提案）monsters/hanzaki/",
+   "design_reference": null,
+   "placeholder": "golem に色を重ねる"
+  },
+  {
+   "batch": 9,
+   "priority": 9,
+   "asset_id": "driftwood",
+   "game_ids": [
+    "drift"
+   ],
+   "name": "流木（堰の丸太）",
+   "role": "堰の的を射ると、流れに沿って止まる所まで一気に流れる。水の中の敵に当たり、敵の舟をひっくり返す",
+   "category": "新規原型",
+   "category_codes": [
+    "D"
+   ],
+   "usage": "m18・m21・m22",
+   "work": {
+    "D": [
+     "idle",
+     "flow"
+    ]
+   },
+   "motions": [
+    "flow"
+   ],
+   "directions": "8（S, SW, W, NW, N, NE, E, SE）",
+   "size": "support",
+   "anchor": "底面中央",
+   "support": "1障害・支持なし（水の升）",
+   "points": [],
+   "events": [],
+   "clip_rules": {
+    "flow": "loop・位相は進んだ距離で選ぶ（大岩の roll と同じ考え）"
+   },
+   "event": "なし。当たる・止まる・くだけるは sim とゲームの演出",
+   "acceptance": "長い軸が本体の前方（+Y）に沿い、1升の中に収まる。idle は堰の手前で待つ姿。flow は流れながら揺れ・回る",
+   "notes": "**向き**：ゲームは、流れの向きを本体の向き h にして選ぶ",
+   "deliverable": "状態ごとに PNG 1枚＋JSON 1件（8方向入り）",
+   "supersedes": [],
+   "derived_from": null,
+   "source": "（新規提案）objects/driftwood/",
+   "design_reference": null,
+   "placeholder": "boulder（roll）"
+  },
+  {
+   "batch": 9,
+   "priority": 10,
+   "asset_id": "weir",
+   "game_ids": [
+    "weir"
+   ],
+   "name": "堰",
+   "role": "流木をせき止める木の柵。的を射ると開く。m22 は三手番で閉じなおす",
+   "category": "新規原型",
+   "category_codes": [
+    "D"
+   ],
+   "usage": "m18・m21・m22",
+   "work": {
+    "D": [
+     "closed",
+     "open"
+    ]
+   },
+   "motions": [],
+   "directions": "8（S, SW, W, NW, N, NE, E, SE）",
+   "size": "obstacle",
+   "anchor": "底面中央",
+   "support": "closed は1障害（水の升に立つ）。open は流木・舟が通る",
+   "points": [],
+   "events": [],
+   "clip_rules": {},
+   "event": "なし。開く・閉じるは、ゲームが状態を切りかえる",
+   "acceptance": "水の升に立って、川幅いっぱいに並べたとき（m22 は3升）、継ぎ目がそろう。open で、流木の通り道が見える",
+   "notes": "開く動きのクリップは作らない（切りかえで足りる）",
+   "deliverable": "状態ごとに PNG 1枚＋JSON 1件（8方向入り）",
+   "supersedes": [],
+   "derived_from": null,
+   "source": "（新規提案）objects/weir/",
+   "design_reference": null,
+   "placeholder": "stone_block"
+  },
+  {
+   "batch": 9,
+   "priority": 11,
+   "asset_id": "kajika",
+   "game_ids": [
+    "kajika"
+   ],
+   "name": "渡し守のカジカ",
+   "role": "キヌの祖父。m15 の地図（小屋から出てくる）・m22 の依頼人・結び",
+   "category": "新規原型",
+   "category_codes": [
+    "D"
+   ],
+   "usage": "m15・m22・結び",
+   "work": {
+    "D": [
+     "idle",
+     "breathe",
+     "walk"
+    ]
+   },
+   "motions": [
+    "breathe",
+    "walk"
+   ],
+   "directions": "8（S, SW, W, NW, N, NE, E, SE）",
+   "size": "npc85",
+   "anchor": "足裏",
+   "support": "1マス・支持なし",
+   "points": [],
+   "events": [],
+   "clip_rules": {
+    "breathe": "loop",
+    "walk": "loop"
+   },
+   "event": "なし。顔は静止から切出し",
+   "acceptance": "腰の曲がった老人。渡し守と分かる小物（櫂・菅笠など）。既存の長老（elder）と見分けがつく",
+   "notes": "既存の原型からの仕立て（`resident_variant.py`・`guild_tailoring.py`）でよい",
+   "deliverable": "状態ごとに PNG 1枚＋JSON 1件（8方向入り）",
+   "supersedes": [],
+   "derived_from": null,
+   "source": "（新規提案）characters/kajika/",
+   "design_reference": null,
+   "placeholder": "elder"
+  },
+  {
+   "batch": 9,
+   "priority": 12,
+   "asset_id": "isana",
+   "game_ids": [
+    "isana"
+   ],
+   "name": "筏流しの頭イサナ",
+   "role": "m16・m18・m21 の依頼人。m16 のあと広間",
+   "category": "新規原型",
+   "category_codes": [
+    "D"
+   ],
+   "usage": "m16・m18・m21・広間",
+   "work": {
+    "D": [
+     "idle",
+     "breathe"
+    ]
+   },
+   "motions": [
+    "breathe"
+   ],
+   "directions": "8（S, SW, W, NW, N, NE, E, SE）",
+   "size": "npc85",
+   "anchor": "足裏",
+   "support": "1マス・支持なし",
+   "points": [],
+   "events": [],
+   "clip_rules": {
+    "breathe": "loop"
+   },
+   "event": "なし。顔は静止から切出し",
+   "acceptance": "筏流しの頭と分かる身なり（鳶口・腰縄など）。漁師（fisher）と見分けがつく",
+   "notes": "地図の上では歩かない",
+   "deliverable": "状態ごとに PNG 1枚＋JSON 1件（8方向入り）",
+   "supersedes": [],
+   "derived_from": null,
+   "source": "（新規提案）characters/isana/",
+   "design_reference": null,
+   "placeholder": "fisher"
+  },
+  {
+   "batch": 9,
+   "priority": 13,
+   "asset_id": "utsugi",
+   "game_ids": [
+    "utsugi"
+   ],
+   "name": "茶畑の主ウツギ",
+   "role": "m17 の依頼人。m17 のあと広間",
+   "category": "新規原型",
+   "category_codes": [
+    "D"
+   ],
+   "usage": "m17・広間",
+   "work": {
+    "D": [
+     "idle",
+     "breathe"
+    ]
+   },
+   "motions": [
+    "breathe"
+   ],
+   "directions": "8（S, SW, W, NW, N, NE, E, SE）",
+   "size": "npc85",
+   "anchor": "足裏",
+   "support": "1マス・支持なし",
+   "points": [],
+   "events": [],
+   "clip_rules": {
+    "breathe": "loop"
+   },
+   "event": "なし。顔は静止から切出し",
+   "acceptance": "茶摘みの籠・手ぬぐいなど、茶畑の主と分かる。ほかの年配の人と見分けがつく",
+   "notes": "地図の上では歩かない",
+   "deliverable": "状態ごとに PNG 1枚＋JSON 1件（8方向入り）",
+   "supersedes": [],
+   "derived_from": null,
+   "source": "（新規提案）characters/utsugi/",
+   "design_reference": null,
+   "placeholder": "mitsu"
+  },
+  {
+   "batch": 9,
+   "priority": 14,
+   "asset_id": "yasha",
+   "game_ids": [
+    "yasha"
+   ],
+   "name": "「灰色の狼」の斥候ヤシャ",
+   "role": "m20 で護衛される（舟に乗って下る）。m20 のあと広間で療養",
+   "category": "新規原型",
+   "category_codes": [
+    "D"
+   ],
+   "usage": "m20・広間",
+   "work": {
+    "D": [
+     "idle",
+     "breathe",
+     "walk"
+    ]
+   },
+   "motions": [
+    "breathe",
+    "walk"
+   ],
+   "directions": "8（S, SW, W, NW, N, NE, E, SE）",
+   "size": "npc85",
+   "anchor": "足裏",
+   "support": "1マス・支持なし",
+   "points": [],
+   "events": [],
+   "clip_rules": {
+    "breathe": "loop",
+    "walk": "loop"
+   },
+   "event": "なし。顔は静止から切出し",
+   "acceptance": "灰色の外套の斥候。足を痛めた姿（片足をかばう立ち方・歩き方）。ロウ・キヌと同じ一行と分かる",
+   "notes": "ロウ・キヌと同じ護衛の作り（`grey_wolves.py`）を使ってよい。仲間にはならない（攻撃の姿勢は要らない）",
+   "deliverable": "状態ごとに PNG 1枚＋JSON 1件（8方向入り）",
+   "supersedes": [],
+   "derived_from": null,
+   "source": "（新規提案）characters/yasha/",
+   "design_reference": null,
+   "placeholder": "rou"
+  },
+  {
+   "batch": 10,
+   "priority": 15,
+   "asset_id": "mist_eater",
+   "game_ids": [
+    "mistlord"
+   ],
+   "name": "霧喰いの主（大はんざき）",
+   "role": "第三章の強敵。二拍子（吸いこむ・かみつく）、霧の衣、呑む・むせる",
+   "category": "新規原型",
+   "category_codes": [
+    "D"
+   ],
+   "usage": "m22",
+   "work": {
+    "D": [
+     "idle",
+     "breathe",
+     "walk",
+     "attack",
+     "aim",
+     "inhale",
+     "swallow",
+     "choke",
+     "recover",
+     "subside"
+    ]
+   },
+   "motions": [
+    "breathe",
+    "walk",
+    "attack",
+    "aim",
+    "inhale",
+    "swallow",
+    "choke",
+    "recover",
+    "subside"
+   ],
+   "directions": "8（S, SW, W, NW, N, NE, E, SE）",
+   "size": "boss100",
+   "anchor": "4足",
+   "support": "1マス・視覚の張出しのみ（大亀・大猪と同じ）",
+   "points": [
+    "mouth",
+    "waterline",
+    "mist_core"
+   ],
+   "events": [
+    {
+     "clip": "attack",
+     "name": "bite_impact",
+     "marker": "mouth",
+     "target": "実姿勢で測る"
+    },
+    {
+     "clip": "inhale",
+     "name": "inhale_start",
+     "marker": "mouth",
+     "target": "f0〜f2（吸いこみの始まり）"
+    },
+    {
+     "clip": "swallow",
+     "name": "gulp",
+     "marker": "mouth",
+     "target": "呑んだ物が消えるコマ"
+    }
+   ],
+   "clip_rules": {
+    "breathe": "loop",
+    "walk": "loop",
+    "attack": "next=breathe",
+    "aim": "hold_last",
+    "inhale": "loop",
+    "swallow": "ゲームが choke か breathe を選ぶ（next は持たせず hold_last）",
+    "choke": "loop",
+    "recover": "next=breathe",
+    "subside": "hold_last"
+   },
+   "event": "bite_impact／inhale_start／gulp。帯・風・呑む物の動き・むせる粒はゲーム",
+   "acceptance": "はんざき（第9便）の大きな版と分かる。占有1升＋張出し。aim は口を前方の列へ向けて構え、最後の姿勢を保つ。inhale は口を開いて吸う繰り返し。swallow→choke（むせる）→recover→breathe。subside は淵に沈んで眠る（最後の姿勢を保つ）。8視点で口の位置（mouth）が読める",
+   "notes": "**着手の条件**：実装計画の段階 C（主と流木だけの箱庭）で、各状態の長さ（とくに inhale・swallow・choke）を決めてから着手する（旧判断 14）。霧の衣はゲーム側（衣あり・なしの二つの ID は作らない）。水の中では、ゲームが waterline より下を切る",
+   "deliverable": "状態ごとに PNG 1枚＋JSON 1件（8方向入り）",
+   "supersedes": [],
+   "derived_from": null,
+   "source": "（新規提案）monsters/mist_eater/（monsters/hanzaki/ を元に）",
+   "design_reference": null,
+   "placeholder": "turtle"
+  },
+  {
+   "batch": 11,
+   "priority": 16,
+   "asset_id": "abyss_windstone",
+   "game_ids": [
+    "statue.abyss"
+   ],
+   "name": "淵の祠の風の石",
+   "role": "m22 の祠の、楔を打たれて眠る風の石。結びで楔が抜ける",
+   "category": "既存素材拡張",
+   "category_codes": [
+    "C"
+   ],
+   "usage": "m22・結び",
+   "work": {
+    "C": [
+     "wedged",
+     "awakened"
+    ]
+   },
+   "motions": [],
+   "directions": "8（S, SW, W, NW, N, NE, E, SE）",
+   "size": "fixture",
+   "anchor": "石の底面",
+   "support": "1障害2段（sleeping_windstone と同じ）",
+   "points": [],
+   "events": [],
+   "clip_rules": {},
+   "event": "なし。楔が抜ける演出・光・風はゲーム",
+   "acceptance": "wedged＝黒い楔が打たれて眠る。awakened＝楔が抜けた姿。m14 の眠る石（sleeping_windstone）と、苔・水気・楔で見分けがつく",
+   "notes": "`sleeping_windstone`（v0.9 第3便）から作る**別の ID**。m14 の石は置きかえない",
+   "deliverable": "状態ごとに PNG 1枚＋JSON 1件（8方向入り）",
+   "supersedes": [],
+   "derived_from": "sleeping_windstone",
+   "source": "（新規提案）sleeping_windstone の派生。設計の参照は js/render.js の windstone",
+   "design_reference": null,
+   "placeholder": "sleeping_windstone"
+  },
+  {
+   "batch": 11,
+   "priority": 17,
+   "asset_id": "guild_banner",
+   "game_ids": [
+    "deco.banner"
+   ],
+   "name": "ギルドの旗（星 10 まで）",
+   "role": "広間の旗。ランクの星を ★10 まで置く",
+   "category": "既存素材拡張",
+   "category_codes": [
+    "C"
+   ],
+   "usage": "広間",
+   "work": {
+    "C": [
+     "idle"
+    ]
+   },
+   "motions": [],
+   "directions": "8（S, SW, W, NW, N, NE, E, SE）",
+   "size": "furniture",
+   "anchor": "吊棒・紋章面",
+   "support": "1障害・支持なし",
+   "points": [
+    "star_1",
+    "star_2",
+    "star_3",
+    "star_4",
+    "star_5",
+    "star_6",
+    "star_7",
+    "star_8",
+    "star_9",
+    "star_10"
+   ],
+   "events": [],
+   "clip_rules": {},
+   "event": "なし。星はゲームが合成（いまと同じ）",
+   "acceptance": "star_1〜star_7 の位置は v0.9 と同じ。star_8〜star_10 を足し、10個とも全8視点で重ならずに見える",
+   "notes": "**v0.9 の `guild_banner`（第7便）を置きかえる**。絵は変えず、取付点だけ足して出しなおす",
+   "deliverable": "状態ごとに PNG 1枚＋JSON 1件（8方向入り）",
+   "supersedes": [
+    "guild_banner"
+   ],
+   "derived_from": null,
+   "source": null,
+   "design_reference": "GUILDWARD/js/render.js",
+   "placeholder": "いまの旗（星 8〜10 は仮の位置）"
+  },
+  {
+   "batch": 11,
+   "priority": 18,
+   "asset_id": "river_willow",
+   "game_ids": [
+    "deco.willow"
+   ],
+   "name": "川岸の柳",
+   "role": "谷の川岸の景色。ヤシャの結び目を結ぶ木",
+   "category": "新規原型",
+   "category_codes": [
+    "D"
+   ],
+   "usage": "m15・m16・m20",
+   "work": {
+    "D": [
+     "idle"
+    ]
+   },
+   "motions": [],
+   "directions": "8（S, SW, W, NW, N, NE, E, SE）",
+   "size": "scenery",
+   "anchor": "根元",
+   "support": "1障害・支持なし",
+   "points": [
+    "knot"
+   ],
+   "events": [],
+   "clip_rules": {},
+   "event": "なし",
+   "acceptance": "垂れた枝が、隣の升の人を大きく隠さない。knot は、結び目の布をゲームが描く枝の高さ",
+   "notes": "道ばたの木（roadside_tree）と見分けがつく",
+   "deliverable": "状態ごとに PNG 1枚＋JSON 1件（8方向入り）",
+   "supersedes": [],
+   "derived_from": null,
+   "source": "（新規提案）objects/river_willow/",
+   "design_reference": null,
+   "placeholder": "roadside_tree"
+  },
+  {
+   "batch": 11,
+   "priority": 19,
+   "asset_id": "tea_bush",
+   "game_ids": [
+    "deco.tea"
+   ],
+   "name": "茶の株",
+   "role": "茶畑（m17）・中洲（m18）の景色。並べてうねを作る",
+   "category": "新規原型",
+   "category_codes": [
+    "D"
+   ],
+   "usage": "m17・m18",
+   "work": {
+    "D": [
+     "idle"
+    ]
+   },
+   "motions": [],
+   "directions": "8（S, SW, W, NW, N, NE, E, SE）",
+   "size": "scenery",
+   "anchor": "根元",
+   "support": "1障害・支持なし",
+   "points": [],
+   "events": [],
+   "clip_rules": {},
+   "event": "なし",
+   "acceptance": "丸く刈りこんだ低い株。並べたときに、うねに見える。人の足元を隠しすぎない",
+   "notes": "",
+   "deliverable": "状態ごとに PNG 1枚＋JSON 1件（8方向入り）",
+   "supersedes": [],
+   "derived_from": null,
+   "source": "（新規提案）objects/tea_bush/",
+   "design_reference": null,
+   "placeholder": "road_rock"
+  }
+ ],
+ "reuse": [
+  {
+   "asset_id": "rico",
+   "game_ids": [
+    "riko"
+   ],
+   "usage": "仲間",
+   "category": "既存流用",
+   "work": "A"
+  },
+  {
+   "asset_id": "gard",
+   "game_ids": [
+    "gard"
+   ],
+   "usage": "仲間",
+   "category": "既存流用",
+   "work": "A"
+  },
+  {
+   "asset_id": "sena",
+   "game_ids": [
+    "sena"
+   ],
+   "usage": "仲間",
+   "category": "既存流用",
+   "work": "A"
+  },
+  {
+   "asset_id": "tobi",
+   "game_ids": [
+    "tobi"
+   ],
+   "usage": "仲間",
+   "category": "既存流用",
+   "work": "A"
+  },
+  {
+   "asset_id": "nagi",
+   "game_ids": [
+    "nagi"
+   ],
+   "usage": "仲間",
+   "category": "既存流用",
+   "work": "A"
+  },
+  {
+   "asset_id": "rou",
+   "game_ids": [
+    "rou"
+   ],
+   "usage": "広間・m15 の出発・m20 の依頼人",
+   "category": "既存流用",
+   "work": "A"
+  },
+  {
+   "asset_id": "dora",
+   "game_ids": [
+    "dora"
+   ],
+   "usage": "広間",
+   "category": "既存流用",
+   "work": "A"
+  },
+  {
+   "asset_id": "mimoza",
+   "game_ids": [
+    "mimoza"
+   ],
+   "usage": "広間",
+   "category": "既存流用",
+   "work": "A"
+  },
+  {
+   "asset_id": "tonbo",
+   "game_ids": [
+    "tonbo"
+   ],
+   "usage": "広間・店",
+   "category": "既存流用",
+   "work": "A"
+  },
+  {
+   "asset_id": "goblin",
+   "game_ids": [
+    "goblin"
+   ],
+   "usage": "m15",
+   "category": "既存流用",
+   "work": "A"
+  },
+  {
+   "asset_id": "archer",
+   "game_ids": [
+    "archer"
+   ],
+   "usage": "m15・m16 ほか",
+   "category": "既存流用",
+   "work": "A"
+  },
+  {
+   "asset_id": "slime",
+   "game_ids": [
+    "slime"
+   ],
+   "usage": "m15・m19",
+   "category": "既存流用",
+   "work": "A"
+  },
+  {
+   "asset_id": "wisp",
+   "game_ids": [
+    "wisp"
+   ],
+   "usage": "m16・m19",
+   "category": "既存流用",
+   "work": "A"
+  },
+  {
+   "asset_id": "bat",
+   "game_ids": [
+    "bat"
+   ],
+   "usage": "m19",
+   "category": "既存流用",
+   "work": "A"
+  },
+  {
+   "asset_id": "golem",
+   "game_ids": [
+    "golem"
+   ],
+   "usage": "m15・m19（番の岩人形。石の姿はゲーム側）",
+   "category": "既存流用",
+   "work": "A"
+  },
+  {
+   "asset_id": "wooden_crate",
+   "game_ids": [
+    "crate"
+   ],
+   "usage": "m16 の荷・m18 の茶の荷・m22 の呑ませる木箱",
+   "category": "既存流用",
+   "work": "A"
+  },
+  {
+   "asset_id": "boulder",
+   "game_ids": [
+    "boulder"
+   ],
+   "usage": "m15・m18・m21・m22",
+   "category": "既存流用",
+   "work": "A"
+  },
+  {
+   "asset_id": "ice_pillar",
+   "game_ids": [
+    "iceblock"
+   ],
+   "usage": "セナの氷のかたまり（主に呑ませる）",
+   "category": "既存流用",
+   "work": "A"
+  },
+  {
+   "asset_id": "treasure_chest",
+   "game_ids": [
+    "chest"
+   ],
+   "usage": "各依頼（舫い綱・お守り・碑文の写し）",
+   "category": "既存流用",
+   "work": "A"
+  },
+  {
+   "asset_id": "hook_lever",
+   "game_ids": [
+    "lever"
+   ],
+   "usage": "風の門のレバー（m17・m22）",
+   "category": "既存流用",
+   "work": "A"
+  },
+  {
+   "asset_id": "archery_target",
+   "game_ids": [
+    "target"
+   ],
+   "usage": "堰の的（m18・m21・m22）",
+   "category": "既存流用",
+   "work": "A"
+  },
+  {
+   "asset_id": "wind_chime",
+   "game_ids": [
+    "chime"
+   ],
+   "usage": "m19",
+   "category": "既存流用",
+   "work": "A"
+  },
+  {
+   "asset_id": "ruin_gate",
+   "game_ids": [
+    "door"
+   ],
+   "usage": "水門（m19。idle3・lifting3・open3）",
+   "category": "既存流用",
+   "work": "A"
+  },
+  {
+   "asset_id": "stone_block",
+   "game_ids": [
+    "block"
+   ],
+   "usage": "m19",
+   "category": "既存流用",
+   "work": "A"
+  },
+  {
+   "asset_id": "cracked_rock",
+   "game_ids": [
+    "crack"
+   ],
+   "usage": "m19",
+   "category": "既存流用",
+   "work": "A"
+  },
+  {
+   "asset_id": "frost_crystal",
+   "game_ids": [
+    "crystal"
+   ],
+   "usage": "m19",
+   "category": "既存流用",
+   "work": "A"
+  },
+  {
+   "asset_id": "village_house",
+   "game_ids": [
+    "deco.house"
+   ],
+   "usage": "渡し守の小屋・筏流しの小屋（m15・m16）",
+   "category": "既存流用",
+   "work": "A"
+  },
+  {
+   "asset_id": "roadside_tree",
+   "game_ids": [
+    "deco.tree"
+   ],
+   "usage": "景色",
+   "category": "既存流用",
+   "work": "A"
+  },
+  {
+   "asset_id": "road_rock",
+   "game_ids": [
+    "deco.rock"
+   ],
+   "usage": "景色",
+   "category": "既存流用",
+   "work": "A"
+  },
+  {
+   "asset_id": "covered_wagon",
+   "game_ids": [
+    "wagon"
+   ],
+   "usage": "出発の升",
+   "category": "既存流用",
+   "work": "A"
+  },
+  {
+   "asset_id": "display_shelf",
+   "game_ids": [
+    "deco.shelf"
+   ],
+   "usage": "広間の飾り棚（2台目を置く）",
+   "category": "既存流用",
+   "work": "A"
+  }
+ ],
+ "game_draw": [
+  {
+   "game_id": "mist",
+   "name": "霧（升）",
+   "usage": "m15〜m17・m19〜m22",
+   "acceptance": "升のひし形ともや。敵の位置・予告は霧の上に出す"
+  },
+  {
+   "game_id": "mistcloak",
+   "name": "霧の衣",
+   "usage": "霧ぼうず・霧喰いの主",
+   "acceptance": "mist_core を中心に同じもやを重ねる。はがれたら散る"
+  },
+  {
+   "game_id": "flow",
+   "name": "流れの矢じるし",
+   "usage": "風の通り道・川の流れ",
+   "acceptance": "止まっている筋は灰色"
+  },
+  {
+   "game_id": "flowpreview",
+   "name": "流れの見こみ",
+   "usage": "戦いの中",
+   "acceptance": "行き先の影・二手番先・処理の順・×と「止」・手番を終えるボタンの上の要約・升の説明"
+  },
+  {
+   "game_id": "lurepreview",
+   "name": "誘うの見こみ・笛の音",
+   "usage": "キヌ",
+   "acceptance": "紫の升・聞こえる範囲・道すじ・止まる升・寄せたあとの狙い・残りの歩数。♪は flute_tip から"
+  },
+  {
+   "game_id": "waterclip",
+   "name": "水の中の姿",
+   "usage": "水陸の魔物・主・浮き木",
+   "acceptance": "waterline より下を切り、水面の輪を描く"
+  },
+  {
+   "game_id": "raftfx",
+   "name": "舟がひっくり返る",
+   "usage": "流木が当たった舟",
+   "acceptance": "一度かたむけて戻す。乗っていた者は水へ"
+  },
+  {
+   "game_id": "debris",
+   "name": "流木がくだける・吊り荷が落ちる",
+   "usage": "m15〜m22",
+   "acceptance": "破片・水しぶき。落下は世界の補間"
+  },
+  {
+   "game_id": "inhale",
+   "name": "吸いこむ帯と風・呑む・むせる",
+   "usage": "m22",
+   "acceptance": "大猪の「ねらう」と同じ帯。呑む物を口へ縮めて消す"
+  },
+  {
+   "game_id": "stone",
+   "name": "踏み石",
+   "usage": "m19",
+   "acceptance": "plate の色ちがい。沈んだ姿と灯"
+  },
+  {
+   "game_id": "fall",
+   "name": "滝口",
+   "usage": "m16",
+   "acceptance": "いまの fall（可変長）を川の端につなぐ"
+  },
+  {
+   "game_id": "knot",
+   "name": "ヤシャの結び目",
+   "usage": "m16・m20",
+   "acceptance": "升をふさがない灰色の布（柳の knot か地面の印）"
+  },
+  {
+   "game_id": "terrain",
+   "name": "地形・背景",
+   "usage": "全依頼",
+   "acceptance": "谷・川・岸・浅瀬・淵、荷揚げ場と桟橋の板"
+  },
+  {
+   "game_id": "trophy",
+   "name": "飾り棚の小絵 8",
+   "usage": "広間",
+   "acceptance": "drawTrophy に足す"
+  },
+  {
+   "game_id": "guildFX",
+   "name": "旗の星 8〜10・章の旗",
+   "usage": "広間",
+   "acceptance": "星は star_8〜star_10 の取付点に合成"
+  },
+  {
+   "game_id": "sound",
+   "name": "音",
+   "usage": "全体",
+   "acceptance": "笛・川・風・吸いこむ"
+  }
+ ],
+ "excluded": [
+  {
+   "scope": "風を盗むものの姿",
+   "reason": "第五章まで顔を出さない（C3-28）"
+  },
+  {
+   "scope": "結びの「灰をかぶった旅人」",
+   "reason": "第四章の仲間の設計を先取りしない（C3-29）"
+  },
+  {
+   "scope": "霧の衣あり／なしの別 ID（霧ぼうず・主）",
+   "reason": "衣はゲーム側（C3-30）"
+  },
+  {
+   "scope": "泳ぐクリップ・水に半分つかる姿",
+   "reason": "waterline でゲームが切る（C3-31）"
+  },
+  {
+   "scope": "2升以上を占める強敵・2×2 を一枚にした舟",
+   "reason": "1升＋張出し・1升の板を並べる（C3-30・C3-32）"
+  },
+  {
+   "scope": "風見のレバー・眠りの楔の単体・専用の小屋・桟橋・祠",
+   "reason": "既存の素材とゲーム側の描画で足りる"
+  },
+  {
+   "scope": "道具・お守りの絵",
+   "reason": "店とお守りの箱は、文字と印だけ（いまと同じ）"
+  },
+  {
+   "scope": "第四章より先",
+   "reason": "範囲の外"
+  }
+ ],
+ "totals": {
+  "output_ids": 19,
+  "new_asset_ids": 17,
+  "superseded_ids": [
+   "kinu",
+   "guild_banner"
+  ],
+  "sets": 52,
+  "png": 52,
+  "json": 52,
+  "static_sets": 23,
+  "motion_sets": 29,
+  "by_category_sets": {
+   "A_既存流用": 0,
+   "B_再出力": 3,
+   "C_既存素材拡張": 4,
+   "D_新規原型": 45
+  },
+  "by_batch_sets": {
+   "8": 19,
+   "9": 18,
+   "10": 10,
+   "11": 5
+  },
+  "reuse_ids": 31,
+  "catalog_after": {
+   "ids": 89,
+   "sets": 251
+  }
+ }
+}
