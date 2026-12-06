@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="../../">
+<title>GUILDWARD 第三章 Mechanics Lab</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; background: #07060f; overflow: hidden; color: #e8e2f4; font-family: "Yu Gothic UI", "Hiragino Sans", "Meiryo", sans-serif; }
+  body { display: flex; align-items: stretch; }
+  #stage { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; min-width: 0; }
+  canvas { display: block; touch-action: none; user-select: none; -webkit-user-select: none; image-rendering: pixelated; }
+  #lab { flex: 0 0 340px; box-sizing: border-box; height: 100%; overflow-y: auto; padding: 14px 16px 24px; background: #15131f; border-left: 1px solid #34304a; font-size: 13px; line-height: 1.6; }
+  #lab h1 { font-size: 16px; margin: 0 0 2px; color: #ffe08a; }
+  #lab h2 { font-size: 13px; margin: 16px 0 6px; color: #bfa8e8; border-bottom: 1px solid #34304a; padding-bottom: 3px; }
+  #lab .sub { color: #a8a0c8; font-size: 12px; margin: 0 0 6px; }
+  #lab .row { display: flex; flex-wrap: wrap; gap: 6px; }
+  #lab button { font: inherit; color: #e8e2f4; background: #2a2640; border: 1px solid #4a4468; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+  #lab button:hover { background: #363058; }
+  #lab button.on { background: #6a4aa0; border-color: #b9a8d8; color: #fff; }
+  #lab button.go { background: #7a4a2a; border-color: #e0a060; width: 100%; padding: 8px; font-weight: bold; margin-top: 10px; }
+  #lab label { display: block; margin: 3px 0; cursor: pointer; }
+  #lab ul { margin: 4px 0; padding-left: 18px; }
+  #lab li { margin: 2px 0; }
+  #lab .lead { color: #d8d0f0; }
+  #lab .key { display: inline-block; width: 14px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+  #log { font-size: 12px; color: #c8c0e0; max-height: 170px; overflow-y: auto; background: #0e0c16; border: 1px solid #2a2640; border-radius: 6px; padding: 6px 8px; }
+  #log div { border-bottom: 1px dotted #2a2640; padding: 2px 0; }
+  #state { color: #ffe6a0; }
+  .warn { color: #ffb0a0; font-size: 12px; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="cv" width="1280" height="720"></canvas></div>
+<aside id="lab">
+  <h1>第三章 Mechanics Lab</h1>
+  <p class="sub">実証用の試作です。第三章の正式な仕様ではありません。保存は本編と別（Lab 専用）。</p>
+
+  <h2>シナリオ</h2>
+  <div class="row" id="scen"></div>
+  <p class="lead" id="lead"></p>
+
+  <h2>同行する二人（リコは固定）</h2>
+  <div class="row" id="party"></div>
+  <label><input type="checkbox" id="tools" checked> 道具あり（第二章を終えた状態：道具ぜんぶ・★7）</label>
+
+  <h2>決まりの切りかえ（くらべる用）</h2>
+  <label><input type="checkbox" id="r_flow"> 流れを止める（風の通り道・川の流れ・舟が動かない）</label>
+  <label><input type="checkbox" id="r_mist"> 霧を消す</label>
+  <label><input type="checkbox" id="r_wind"> 風は仲間を運ばない（敵と物だけ）</label>
+  <label><input type="checkbox" id="r_lure"> 誘う：吹いた次の「敵の手番」に動く（既定は、吹いたその場で動く）</label>
+  <button class="go" id="go">この条件で始めなおす</button>
+  <p class="warn">切りかえ・編成は「始めなおす」で反映されます。「ギルドへ帰る」は使わず、このボタンを使ってください。</p>
+
+  <h2>いまの状況</h2>
+  <div id="state"></div>
+
+  <h2>試してほしいこと</h2>
+  <ul id="tries"></ul>
+
+  <h2>画面の見方</h2>
+  <div><span class="key" style="background:#c9a0ff"></span>キヌを選ぶと：笛が聞こえる敵のいる升。指すと、寄ってくる道すじと行き先が出る</div>
+  <div><span class="key" style="background:#7fd0ff"></span>青い矢印：手番を終えたとき、流れで運ばれる先（×は、落ちる・沈む）</div>
+  <div><span class="key" style="background:#bfe8ff"></span>風の通り道（矢じるしの向きへ、軽いものを2升）</div>
+  <div><span class="key" style="background:#4aa0e0"></span>川の流れ（舟が2升流れる）</div>
+  <div><span class="key" style="background:#ffffff"></span>霧（中の相手は、となりからしか狙えない）</div>
+  <div><span class="key" style="background:#ff7864"></span>赤い線：敵の次の動き（本編と同じ。流れのあとの位置から数える）</div>
+  <p class="sub">操作は本編と同じ：左クリックで選ぶ・動かす・働きかける／右クリックか Z で戻す／Q・E で回す／ホイールで拡大／Space で手番を終える。キヌは「🎵 誘う」のボタン（Shift で一時切りかえ）。</p>
+
+  <h2>できごとの記録</h2>
+  <div id="log"></div>
+</aside>
+<script>window.GW_EXT = { saveKey: 'guildward_ch3lab' };</script>
+<script src="js/sim.js"></script>
+<script src="tools/chapter3-lab/c3-rules.js"></script>
+<script src="js/data.js"></script>
+<script src="tools/chapter3-lab/c3-scenarios.js"></script>
+<script src="js/campaign.js"></script>
+<script src="assets/spritestack/gw30-v1/catalog.js"></script>
+<script src="js/rendering/space.js"></script>
+<script src="js/rendering/input.js"></script>
+<script src="js/rendering/board.js"></script>
+<script src="js/rendering/playback.js"></script>
+<script src="js/rendering/assets.js"></script>
+<script src="js/render.js"></script>
+<script src="js/rendering/game.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/main.js"></script>
+<script src="js/hub.js"></script>
+<script src="tools/chapter3-lab/c3-ui.js"></script>
+</body>
+</html>

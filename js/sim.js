@@ -245,6 +245,7 @@
     });
     st.raid = def.raid ? { cells: clone(def.raid.cells), sacks: def.raid.sacks, max: def.raid.sacks } : null;
     for (const L of def.links || []) st.links.push(clone(L));
+    if (EXT.created) EXT.created(st, def, carry);
     return st;
   }
   // 前の版の「依頼のつづき」（地図の状態）に、あとから地図へ足した物（id を持つ物）がなければ入れる（v0.3.3：m2 の鉄の輪・m4 のレバー）。
@@ -598,6 +599,12 @@
   // nagiCarry（S5。05 2.1）：戦いの中で、ナギが仲間をあおいでも、一手番に一度だけ行動を使わない（そのあと、敵・物・風鳴り石をあおげる）
   const RULES = { nagiCarry: true };
   function setRule(k, v) { RULES[k] = v; }
+  // ---------- 実証用の拡張点（第三章 Mechanics Lab。v0.10 のあと） ----------
+  // 本編（index.html）では空のまま。tools/chapter3-lab のページだけが、実証中の決まり（誘う・風の通り道・流れ・舟・霧）をここへ入れる。
+  // 空のあいだは、「EXT.〜 があれば」の分岐はどれも通らず、v0.10 の動きは変わらない（tools/rules_test.js が、空のままの本編を確かめる）
+  // created(st,def,carry)／plan(st,u,intent,ctx)／apply(st,u,I,evs,credit,p)→{keepMove}／after(st,u,I,evs,credit)／
+  // turnEnd(st,evs,record)／enemyTurn(st,e,evs,record)→true で済み／phaseEnd(st,evs,record)／push(...)→結果／aim(st,x,y,tx,ty)→狙えるか
+  const EXT = {};
   // この行動が、ナギの「仲間を運ぶ」（行動を使わない一度）か
   function carryFree(st, u, intent) {
     if (!RULES.nagiCarry || st.mode !== 'combat' || !u || u.k !== 'nagi' || u.carried) return false;
@@ -815,10 +822,11 @@
         }
       }
       const cands = [];
-      let tooHigh = false;
+      let tooHigh = false, veiled = false;
       for (const i of dist.keys()) {
         const x = i % st.W, y = (i / st.W) | 0;
         if (!inRange(x, y, tx, ty, R) || (x === tx && y === ty && intent.k !== 'freeze')) continue;
+        if (EXT.aim && intent.k === 'shoot' && intent.ref.u && !EXT.aim(st, x, y, tx, ty)) { veiled = true; continue; }
         if (intent.k === 'rope' && tz - dist.get(i).z > 2) { tooHigh = true; continue; }
         if (intent.k === 'blast' && Math.abs(x - tx) <= 1 && Math.abs(y - ty) <= 1) continue; // 自分は爆風の外から投げる
         if (extra.make && x === tx && y === ty) continue;
@@ -835,10 +843,12 @@
         return res(me, Object.assign(extra, { tx, ty, tz, range: R }));
       }
       const best = pick(cands, score);
+      if (best === null && veiled) return { ok: false, why: '霧で狙えない（霧の中の相手は、となりからしか射られない。霧を払うか、霧の外へ誘いだす）', range: R, veiled: true };
       if (best === null && tooHigh) return { ok: false, why: '輪が高すぎる（鉤縄は2段上までしか届かない）', range: R };
       if (best === null) return { ok: false, why: combat ? 'この手番では届かない（距離' + R + 'まで）' : '届く場所がない（距離' + R + 'まで）', range: R };
       return res(best, Object.assign(extra, { tx, ty, tz, range: R }));
     }
+    if (EXT.plan) { const r = EXT.plan(st, u, intent, { combat, dist, okStand, pick, res }); if (r) return r; }
     return { ok: false, why: '?' };
   }
 
@@ -984,8 +994,10 @@
     else if (I.k === 'rope') doRope(st, u, I.o, evs, credit);
     else if (I.k === 'freeze') doFreeze(st, u, I, evs, credit, p);
     else if (I.k === 'blast') doBlast(st, u, I, evs, credit);
+    const ext = EXT.apply ? EXT.apply(st, u, I, evs, credit, p) : null;
     // ナギが仲間を運んだ一度は、行動を使わない（移動は、運ぶ升まで歩いたぶんだけ減っている。増えも戻りもしない。v0.6・S5）
-    if (combat) { if (carryFree(st, u, I)) u.carried = true; else { u.acted = true; u.mv = 0; } }
+    if (combat) { if (carryFree(st, u, I)) u.carried = true; else { u.acted = true; if (!(ext && ext.keepMove)) u.mv = 0; } }
+    if (EXT.after) EXT.after(st, u, I, evs, credit);
     postCheck(st, evs, before, credit);
     return evs;
   }
@@ -1482,6 +1494,7 @@
   // 一つの物・敵を dir へ押す（すべる・転がる・落ちる・沈む）。結果を返す
   function pushEntity(st, ent, isU, dir, evs, credit, opt) {
     opt = opt || {};
+    if (EXT.push) { const r = EXT.push(st, ent, isU, dir, evs, credit, opt); if (r) return r; }
     const [dx, dy] = DIRS[dir];
     const slip = (isU && ent.frozen > 0) || ent.k === 'iceblock';
     const roll = !isU && ROLLERS.includes(ent.k);
@@ -2678,6 +2691,8 @@
   // 凍って休んだ敵は、その敵の手番のあいだずっと、ほかの敵の通り道をふさぐ（iceHold。手番の終わりに消す）
   function enemyPhase(st, evs, record) {
     try {
+      // 実証：手番の終わりの「流れ」（敵が動く前。予告の写しの中でも同じ順に進む）
+      if (EXT.turnEnd) { EXT.turnEnd(st, evs, record); if (st.lost) return; }
       enemyPhase0(st, evs, record);
       // 置き発破：すべての敵が動き終えたあとに爆発する（v0.4。05 2.6）
       if (st.setBomb && !st.lost && st.mode === 'combat') explodeSet(st, evs, record);
@@ -2688,7 +2703,7 @@
         e.k === st.edgeSay.k && st.edgeSay.cells.some(([x, y]) => e.x === x && e.y === y))) {
         sayTactics(st, st.edgeSay.say, evs, 'edgeSay');
       }
-    } finally { for (const u of st.units) delete u.iceHold; }
+    } finally { for (const u of st.units) delete u.iceHold; if (EXT.phaseEnd) EXT.phaseEnd(st, evs, record); }
   }
   function explodeSet(st, evs, record) {
     const b = st.setBomb;
@@ -2742,6 +2757,7 @@
       const E = ENEMY[e.k];
       if (!record) e.resist = 0;
       if (E.charge) { boarTurn(st, e, evs, record); if (st.lost) return; continue; }
+      if (EXT.enemyTurn && EXT.enemyTurn(st, e, evs, record)) { if (st.lost) return; continue; }
       // ねらう相手：冒険者と、歩いている護衛される人（点数は同じ計算。v0.5。05 5.1）
       const hs = targets(st);
       if (!hs.length) break;
@@ -2790,7 +2806,7 @@
         const zc = d.z;
         for (const h of hs) {
           let ok = false;
-          if (E.ranged) ok = inRange(x, y, h.x, h.y, E.range) && !(x === h.x && y === h.y);
+          if (E.ranged) ok = inRange(x, y, h.x, h.y, E.range) && !(x === h.x && y === h.y) && (!EXT.aim || EXT.aim(st, x, y, h.x, h.y));
           else ok = Math.abs(x - h.x) + Math.abs(y - h.y) === 1 && Math.abs(zc - h.z) <= 1 + (E.fly ? 2 : 0);
           if (!ok) continue;
           // 雪狼の群れ：ねらった相手のとなりに、ほかの雪狼がいれば傷+1（05 4.3）
@@ -3211,6 +3227,8 @@
     sayOk, sayLines, sayTactics, canAdvise, meetPending, meetAt,
     ESCORT, targets, escorts, escortRoute, shortcutOpen, fangBonus, boarCharge, PIERCE,
     rollBadges, chainMarks, RULES, setRule, carryFree,
+    // 実証用（第三章 Mechanics Lab）：拡張点と、同じ決まりを使いまわすための内側の手つづき
+    EXT, TOPS, pushEntity, hurt, ko, moveUnitTo, cellsXYZ, climbCheck, rouse, doWaft, sink, afterLand, addWho,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.S21 = api;

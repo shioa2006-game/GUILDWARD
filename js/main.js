@@ -14,8 +14,11 @@
     gohei: '#8aa8c8', fa: '#8aa8c8', mitsu: '#e8a860', fb: '#e8a860', fisher: '#8aa8c8', otane: '#c8a0c8', hanzo: '#a8b0c0' };
   const QS = new URLSearchParams(location.search);
   const evaluating = QS.has('eval');
-  const SAVE_KEY = evaluating ? 'guildward_eval' : 'guildward_save';
-  const OPT_KEY = evaluating ? 'guildward_eval_opt' : 'guildward_opt';
+  // 実証用の拡張点（第三章 Mechanics Lab）。本編（index.html）では window.GW_EXT が無く、空のまま。
+  // tools/chapter3-lab のページだけが、保存先（saveKey）と、画面の足し場（derive／tint／overlay／buttons）を入れる
+  const X = window.GW_EXT || {};
+  const SAVE_KEY = X.saveKey ? X.saveKey + '_save' : evaluating ? 'guildward_eval' : 'guildward_save';
+  const OPT_KEY = X.saveKey ? X.saveKey + '_opt' : evaluating ? 'guildward_eval_opt' : 'guildward_opt';
   // 確認用（開発者向け）：URL に ?test（または ?test=倍率）を付けたときだけ、時間を速く進める（既定 4 倍）。ふつうに遊ぶときは変わらない
   const TEST_SCALE = QS.has('test') ? Math.max(1, Math.min(10, +QS.get('test') || 4)) : 1;
   const VERBNAME = { move: '歩く', push: '押す', shoot: '射る', rope: '鉤縄をかけて渡る', freeze: '凍らせる', blast: '発破', light: '灯す', pull: '引き鉤で引く', waft: 'あおぐ' };
@@ -1869,6 +1872,7 @@
       const [x,y]=hv.cell;hv.actor=actor;hv.plan=S.plan(st,actor,{k:'move',x,y});
       finishPlan(hv);return;
     }
+    if (X.derive && X.derive(hv, G, finishPlan)) return;
     if (hv.unit && hv.unit.team === 'h') {
       // ナギを選んで、ほかの仲間を指したら「あおぐ」（運べるときだけ。選ぶときは札か Tab。v0.3）
       const tgt = hv.unit;
@@ -2223,6 +2227,7 @@
         if (a > 0) tint[S.idx(st, c[0], c[1])] = { c: '#ffe9a0', a: 0.55 * a };
       }
     }
+    if (X.tint) X.tint(tint, st, G);
     return tint;
   }
   function highlights() {
@@ -2354,6 +2359,7 @@
 
   function drawOverlay(c, st) {
     const t = G.t;
+    if (X.overlay) X.overlay(c, st, G, { dashed, txt });
     if (G.st.mode === 'combat' && !G.busy && !G.loseMenu) {
       // 大猪の帯（v0.5）：先に地面に描く
       for (const it of G.intents) {
@@ -3056,6 +3062,7 @@
     }
     // トビの切りかえ（v0.4。05 2.6）：投げる（既定）／置く（戦いの中だけ）
     if (selU && S.can(G.st, G.sel, 'blast') && G.st.up.setbomb && G.st.mode === 'combat') button('bombMode', '💣 発破：' + (tobiSet(G.st) ? '置く（敵の手番の終わりに爆発）' : '投げる') + '（Shift）', 14, 572, 330, 36, () => { G.bombSet = !G.bombSet; refresh(); }, { size: 15, bg: tobiSet(G.st) ? 'rgba(110,60,120,0.95)' : undefined });
+    if (X.buttons) X.buttons(button, G, selU, refresh);
     const cw = ids.length >= 4 ? 158 : 198, step = cw + 8;
     ids.forEach((id, k) => heroCard(st, id, 14 + k * step, 622, cw, k));
     drawCaption(ids.length >= 4 ? 690 : 640);
@@ -3598,7 +3605,7 @@
   // ---------- ギルドの画面（hub.js）に渡す口 ----------
   window.APP21 = {
     evaluating, openEvaluation, evaluationLabel,
-    G, S, R, D, SP, A, C, ctx, lx, low, FONT, HC,
+    G, S, R, D, SP, A, C, ctx, lx, low, FONT, HC, VERBNAME, refresh,
     txt, panel, button, wrap, say, popup, queue, save, saveOpt, burst, darker, pips, nameOf, colorOf, drawBubbles, drawBanner, drawWorld, drawFxLow, lightsOn,
     startMission: (req, party) => { G.trans = { t: 0, mission: req, party }; A.sfx('select', { f: 660 }); },
     cameraButtons, startStory, snapCam, toScreen, wrap2: wrap,
