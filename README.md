@@ -24,9 +24,9 @@
 
 ゲーム本体・設計・研究・検証と変更履歴を ONE_PROMPT_WORLDS の beyond2 から移管しました。今後の正式な開発先は [GUILDWARD](https://github.com/shioa2006-game/GUILDWARD) です。
 
-[ブラウザで遊ぶ](https://shioa2006-game.github.io/GUILDWARD/) ／ [比較プレイ](https://shioa2006-game.github.io/GUILDWARD/index.html?eval) ／ [評価条件と操作（v0.7〜v0.9.1 の比較用モデルの手引き）](EVALUATION_v0.7_GUIDE.md)
+[ブラウザで遊ぶ](https://shioa2006-game.github.io/GUILDWARD/) ／ [評価プレイ](https://shioa2006-game.github.io/GUILDWARD/index.html?eval) ／ [評価条件と操作（v0.7〜v0.9.1 の比較用モデルの手引き）](EVALUATION_v0.7_GUIDE.md)
 
-公開版は、GitHub へ反映した版です（v0.10 は、反映するまでは手もとの `index.html` で遊びます）。
+公開版は、GitHub の `main` へ反映した版です。
 
 本編の配布には `index.html`、`js/`、`assets/spritestack/gw30-v1/` を同じ構成で置きます。ゲーム設計は [DESIGN.md](DESIGN.md)、拡張設計は [design/](design/00_README.md)、実行ツールは [tools/](tools/)、歴代の検証結果・画面記録は [verification/](verification/) にあります。履歴の対応・旧版の展開方法は [移管記録](MIGRATION_REPORT.md) を参照してください。
 
