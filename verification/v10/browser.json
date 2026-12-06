@@ -1,0 +1,291 @@
+{
+ "title": [
+  "new",
+  "sound"
+ ],
+ "slime": {
+  "preview": {
+   "ok": true,
+   "intent": {
+    "k": "shoot",
+    "ref": {
+     "u": "e4"
+    }
+   },
+   "dmg": 1,
+   "ko": false
+  },
+  "before": 4,
+  "after": 3,
+  "said": true,
+  "caption": "粘体を射た（矢は、ぶよぶよの体にのまれる。傷1）"
+ },
+ "slimeHigh": [
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1
+ ],
+ "maps": {
+  "m3": {
+   "bat": 3,
+   "slime": 1,
+   "golem": 1
+  },
+  "m4": {
+   "golem": 2,
+   "archer": 2,
+   "wisp": 1
+  },
+  "m7": {
+   "snowgob": 5,
+   "archer": 2,
+   "wisp": 1
+  },
+  "m9": {
+   "wisp": 3,
+   "slime": 3
+  },
+  "m11": {
+   "icegolem": 2,
+   "bat": 3,
+   "archer": 1,
+   "slime": 2,
+   "wisp": 1
+  },
+  "m13": {
+   "wolf": 5,
+   "icegolem": 4,
+   "archer": 3,
+   "slime": 2
+  }
+ },
+ "m14waves": [
+  [
+   4,
+   [
+    [
+     "wolf",
+     true
+    ],
+    [
+     "wolf",
+     true
+    ]
+   ]
+  ],
+  [
+   7,
+   [
+    [
+     "snowgob",
+     true
+    ],
+    [
+     "snowgob",
+     true
+    ]
+   ]
+  ]
+ ],
+ "m7wisp": {
+  "target": "an",
+  "intent": {
+   "k": "rope",
+   "o": "an"
+  },
+  "warn": [
+   [
+    3,
+    true
+   ]
+  ],
+  "walk": [
+   [
+    5,
+    7,
+    "explore",
+    [
+     [
+      "riko",
+      5,
+      7
+     ],
+     [
+      "gard",
+      5,
+      8
+     ],
+     [
+      "tobi",
+      6,
+      8
+     ]
+    ]
+   ],
+   [
+    4,
+    7,
+    "explore",
+    [
+     [
+      "riko",
+      4,
+      7
+     ],
+     [
+      "gard",
+      5,
+      7
+     ],
+     [
+      "tobi",
+      3,
+      7
+     ]
+    ]
+   ],
+   [
+    3,
+    7,
+    "explore",
+    [
+     [
+      "riko",
+      3,
+      7
+     ],
+     [
+      "gard",
+      3,
+      8
+     ],
+     [
+      "tobi",
+      4,
+      7
+     ]
+    ]
+   ],
+   [
+    2,
+    7,
+    "combat",
+    [
+     [
+      "riko",
+      2,
+      7
+     ],
+     [
+      "gard",
+      3,
+      7
+     ],
+     [
+      "tobi",
+      2,
+      8
+     ]
+    ]
+   ]
+  ]
+ },
+ "m4wisp": {
+  "walk": {
+   "from": [
+    6,
+    7
+   ],
+   "to": [
+    4,
+    6
+   ]
+  },
+  "start": {
+   "mode": "combat",
+   "grp": 2,
+   "active": [
+    "wisp"
+   ]
+  },
+  "said": [
+   "riko:池の中に、何かいる！",
+   "sena:水霊です。水の中しか動けません。…いる升ごと凍らせれば"
+  ],
+  "intents": [
+   [
+    "e5",
+    "sena",
+    2
+   ]
+  ],
+  "loss": {
+   "sena": 2
+  }
+ },
+ "resume": {
+  "scene": "play",
+  "model": "V10",
+  "sec": "m4"
+ },
+ "legacy": {
+  "guild": {
+   "play": false,
+   "migrated": false,
+   "rev": null,
+   "coins": 400,
+   "done": 12,
+   "stamps": 0
+  },
+  "m1": {
+   "play": false,
+   "migrated": true,
+   "rev": "畑あらしの小鬼",
+   "coins": 400,
+   "done": 12,
+   "stamps": 0
+  },
+  "m9": {
+   "play": false,
+   "migrated": true,
+   "rev": "氷の湖の漁師小屋",
+   "coins": 400,
+   "done": 12,
+   "stamps": 0
+  },
+  "m10": {
+   "play": false,
+   "migrated": true,
+   "rev": "雪の坂の迎え撃ち",
+   "coins": 400,
+   "done": 12,
+   "stamps": 0
+  },
+  "eval-Rn": {
+   "legacy": "Rn",
+   "model": "V10",
+   "play": false,
+   "label": "v0.10 のバランスでギルドへ",
+   "slot": "B"
+  },
+  "eval-R7": {
+   "legacy": "R7",
+   "model": "V10",
+   "play": false,
+   "label": "v0.10 のバランスでギルドへ",
+   "slot": "B"
+  }
+ },
+ "evalNew": {
+  "slot": "A",
+  "model": "V10",
+  "gear": "standard"
+ },
+ "pageErrors": []
+}

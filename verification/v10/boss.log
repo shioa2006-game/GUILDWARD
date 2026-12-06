@@ -1,0 +1,18 @@
+GS G0 true 22 5 倒れた0 
+GS G2 true 13 8 倒れた0 
+GS G3 true 15 3 倒れた0 
+GT G0 true 15 5 倒れた0 
+GT G2 true 5 2 倒れた0 
+GT G3 true 5 4 倒れた0 
+ST G0 true 13 6 倒れた0 
+ST G2 true 5 2 倒れた0 
+ST G3 true 5 0 倒れた0 
+GN G0 true 31 16 倒れた1 ずらし1
+GN G2 true 17 20 倒れた0 
+GN G3 true 17 9 倒れた0 
+SN G0 true 24 8 倒れた0 
+SN G2 true 16 10 倒れた0 
+SN G3 true 15 12 倒れた1 
+TN G0 true 11 17 倒れた0 
+TN G2 true 6 6 倒れた0 
+TN G3 true 6 6 倒れた0 

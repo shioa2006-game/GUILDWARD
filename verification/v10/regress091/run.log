@@ -1,0 +1,16 @@
+[(0, 12.9, False), (8, 24, False), (16, 43.1, False), (33, 60.1, False), (100, 126.7, False), ('painted', 18.3, False)]
+PASS v091_input
+48 件
+PASS v091_switches
+{'shop': {'before': 600, 'staleClick': 600, 'afterBow': 480, 'fanBought': False}, 'touch': {'candidates': ['雪玉', 'ガルド'], 'alternate': {'k': 'select', 'id': 'gard'}, 'confirmed': {'k': 'push', 'ref': {'o': 'sbL'}, 'dir': 3}, 'undo': True}, 'browser': '158.0.4370.61'}
+PASS v091_controls
+m2・m9・m11・m14 合格
+PASS v091_missions
+32 件
+PASS v091_panels
+帰還待機・再読込・保存一致 35
+PASS v091_hall
+160 件
+PASS v091_boss
+v0.9.1 の画面の確認：すべて通った（記録は verification/v10/regress091/）
+exit 0

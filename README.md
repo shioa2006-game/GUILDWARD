@@ -1,6 +1,6 @@
 # GUILDWARD
 
-**v0.9.1 ローカル公開候補**（2026-12-06）
+**v0.10 評価候補**（2026-12-06。バランスは、人による通しプレイの評価前）
 
 丘の町カザミの冒険者ギルド「風見鶏」。使い走りをして三年、斥候のリコは今日はじめて正式な冒険者の札をもらった。
 依頼板から依頼を選び、**同行する仲間を二人選んで**、高低差のあるクォータービューの地図へ出かける。
@@ -10,6 +10,7 @@
 第一章の結末のあとは、**第二章「北の峠の風」**。雪の峠で、新しい地形と仕掛け、新しい仲間が待っている。峠の依頼をこなすと、仲間の道具を**もう一段**鍛えられる。第二章は、峠の頂の依頼で結末を迎える。
 
 - 原型は ONE PROMPT WORLDS 第21作「だれと行く？ ― 風見鶏ギルドの依頼帳」（[原型の公開版](https://shioa2006-game.github.io/ONE_PROMPT_WORLDS/game21/)）。Claude Opus 5.5 が1つの依頼から自律制作した作品を、継続して開発するために `beyond2/` へ移植した。
+- v0.10 では、魔物のバランスを見直しました。同じ種類の魔物は、どの依頼でも同じ強さです。弓だけでは片づかない相手が第一章から顔を出し、仲間の力と地形の手が、前より頼りになります。[設計の記録](design/REVIEW_v0.10_MONSTER_BALANCE.md)（**解き方に触れる**）／[検証の記録](VERIFICATION_v0.10.md)（**解き方に触れる**）
 - v0.9.1では、重なった対象を画面下の候補札またはF／Shift+Fで選べます。会話と通知、次の敵手番の予告、広間に帰るときの表示も調整しました。[プレイテストの案内](PLAYTEST_v0.9_GUIDE.md)
 - v0.8 では、遊びくらべた結果にもとづいて、第一章・第二章の戦いの正式なバランスを決めました（第二章の手ごたえのある依頼は、敵の数を減らさない形）。独立版は新規の記録から始まります。
 - v0.7では第二章の戦闘を調整しました。仲間の得意な手と、地形や仕掛けの組み合わせを試せます。重なった相手の選択、予告、道具の表示も見直しました。
@@ -23,7 +24,9 @@
 
 ゲーム本体・設計・研究・検証と変更履歴を ONE_PROMPT_WORLDS の beyond2 から移管しました。今後の正式な開発先は [GUILDWARD](https://github.com/shioa2006-game/GUILDWARD) です。
 
-[ブラウザで遊ぶ](https://shioa2006-game.github.io/GUILDWARD/) ／ [比較プレイ](https://shioa2006-game.github.io/GUILDWARD/index.html?eval) ／ [評価条件と操作](EVALUATION_v0.7_GUIDE.md)
+[ブラウザで遊ぶ](https://shioa2006-game.github.io/GUILDWARD/) ／ [比較プレイ](https://shioa2006-game.github.io/GUILDWARD/index.html?eval) ／ [評価条件と操作（v0.7〜v0.9.1 の比較用モデルの手引き）](EVALUATION_v0.7_GUIDE.md)
+
+公開版は、GitHub へ反映した版です（v0.10 は、反映するまでは手もとの `index.html` で遊びます）。
 
 本編の配布には `index.html`、`js/`、`assets/spritestack/gw30-v1/` を同じ構成で置きます。ゲーム設計は [DESIGN.md](DESIGN.md)、拡張設計は [design/](design/00_README.md)、実行ツールは [tools/](tools/)、歴代の検証結果・画面記録は [verification/](verification/) にあります。履歴の対応・旧版の展開方法は [移管記録](MIGRATION_REPORT.md) を参照してください。
 
@@ -48,13 +51,14 @@ v0.9の [Rendering Lab](tools/rendering-lab/index.html) では、代表素材を
 python -m http.server 8077 --bind 127.0.0.1
 ```
 
-比較プレイは <http://127.0.0.1:8077/index.html?eval> から開始できます。開発用の基本検証はルートで次を実行します。
+評価プレイ（途中まで進めた状態から始める入口）は <http://127.0.0.1:8077/index.html?eval> から開始できます。v0.10 の戦闘バランスは一つだけで、評価プレイも通常プレイと同じ数値・配置です（保存は通常プレイと別）。開発用の基本検証はルートで次を実行します。
 
 ```powershell
 node tools/rules_test.js
 node design/data/check_maps.js
-node tools/v08_routes.js
-node tools/v08_stamp13.js --explain
+node tools/v10_routes.js
+node tools/v10_stamp13.js
+python tools/v10_check.py
 ```
 
 ## セーブと再開
@@ -69,6 +73,7 @@ node tools/v08_stamp13.js --explain
 
 以下は同じ保存領域内での各版の挙動です。開発用テストでは旧形式の記録を明示的に渡せます。
 
+- **v0.9.1 までの記録は、そのまま v0.10 で続けられます**（ランク・銀貨・仲間・道具・お守り・印・達成の記録は、そのまま）。v0.10 では魔物の数値と一部の配置が変わったので、「依頼のつづき」（依頼の途中の保存）は、ギルドからの受けなおしになります（タイトルに一行出ます）。評価用の保存も、達成・道具はそのままで、v0.10 のバランスで続きます（もとの比較用モデルの名前は、評価プレイの画面に出ます）。
 - **v0.6のギルドの記録・装備・印を引き継げます。** 地図を更新した依頼10・12・13・14の途中記録はギルドから再開します。
 - **v0.5 の記録も、そのまま v0.6 で続けられる**（保存の形は同じ）。ただし、作りを直した依頼（地図の版が新しくなった依頼）の「依頼のつづき」は、ギルドからの受けなおしになる（タイトルに一行出る。銀貨・道具・仲間・印・記録は、そのまま）。前の版の「依頼のつづき」は、再開の直後に一度だけ「ここより前の手は、戻せない」と出る。
 - **v0.2 の記録は、そのまま v0.3 で続けられる**（保存の形は同じ）。第一章の結末まで見た記録なら、依頼板に第二章の依頼が貼られている。v0.2 の「依頼のつづき」も、そのまま再開できる。
@@ -164,6 +169,8 @@ node tools/v08_stamp13.js --explain
 | `CHANGELOG.md` | 更新履歴 |
 | `DESIGN.md` | ゲームのつくり（現行仕様）と、原型の企画の記録（仕組みに触れる） |
 | `design/` | 拡張設計（Claude Fable 5.2）。第一章の改良・第二章の設計・成長の仕組みの提案（**解き方と物語に触れる**） |
+| `design/REVIEW_v0.10_MONSTER_BALANCE.md` | v0.10 のモンスターバランス刷新の設計の記録（**解き方・数値に触れる**） |
+| `VERIFICATION_v0.10.md` | v0.10 の実装と技術検証の記録（**解き方・数値に触れる**。人による通しプレイの評価は、この記録の外） |
 | `VERIFICATION_v0.5.md` | v0.5 の実装と検証の記録（**解き方・強敵・物語の結末に触れる**） |
 | `VERIFICATION_v0.6.md` | v0.6 の実装と検証の記録（**解き方に触れる**） |
 | `VERIFICATION_v0.4.md` | v0.4 の実装と検証の記録（**解き方・新しい道具・物語に触れる**） |
@@ -180,7 +187,12 @@ node tools/v08_stamp13.js --explain
 - `node tools/rules_test.js` … ルール（第二章の地形・働きかけ・敵を含む）・ギルドの進み具合・印・お守り・受けなおし・保存の移行の自動確認
 - `node tools/solve_check.js [依頼] [greedy|simple] [--full] [--calm]` … 依頼ごと・編成ごとに、解き方の一例（`tools/routes.js`）と戦いのボットで通す（依頼6は想定攻略手順で戦う。依頼5は大岩の想定手順も試す。依頼14は `tools/boar_plan.js` の想定攻略手順で戦う。v0.5）。持ち物は、物語で必ず持つ物だけ（店の品なし）が既定。`--full` で店の品を全部買った持ち物（二段目の道具をふくむ）、`--calm` で敵を消して探索の道すじだけ。ボットが勝てないときは、下がる方針（`evade`）、依頼ごとの受ける場所から出ない方針（依頼10は関所の段の上）でも試す（v0.4）。`GN:nagi` のような名前は、その一人の手だけで通す手順、`:none` は転がす物をのぞいた地図（依頼10）。依頼12は近道の作り方ごとの手順（`GS:pull`＝リコの引き鉤だけ、`:none`＝近道なし、`:A`＝上の近道だけ）。`--pk=GS:none` でその手順だけ、`--hpb=5` で依頼12〜14を ★6 の体力で（v0.5）
 - `node tools/plan_route.js [m5|m6] [GS|GT|ST] [-v]` … 依頼5・依頼6を、想定攻略手順（`tools/plans_lib.js`）どおりにルールだけで通す
-- `node tools/boar_plan.js [GS|GT|...] [-v] [--full]` … 依頼14を、手番ごとに組み立てる想定攻略手順（設計の型1〜5）で、六つの編成で通す（v0.5。ボットは「ねらう→突進」の二拍子を読めないため）
+- `node tools/boar_plan.js [GS|GT|...] [-v] [--full] [--seeds=N]` … 依頼14を、手番ごとに組み立てる想定攻略手順（設計の型1〜5）で、六つの編成で通す（v0.5。ボットは「ねらう→突進」の二拍子を読めないため）。v0.10：手順が手づまりになる盤面では、立ち位置の選び方をずらして組みなおす（`--seeds` は、ずらす回数の上限。既定 12）
+- `node tools/v10_routes.js [依頼 編成 G0|STD|ALL] [--explain]` … v0.10 の固定手順（`tools/v10_plans.json`。手ごたえのある三つの依頼 × 六つの編成 × 二つの装備条件と、ボットで通せなかった組）を、ルールだけで再生する。`search`・`searchall`・`merge`・`markdown` で、探しなおし・まとめ・表の書き出し
+- `node tools/v10_stamp13.js` … v0.10 の、任意の高難度の依頼の印①の手順（`tools/v10_stamp13.json`）を再生する
+- `tools/v10_rules.js` … v0.10 の決まり（種ごとの数値が一つであること・依頼ごとの敵の顔ぶれ・新しい特性）の確認。`node tools/rules_test.js` の中で実行される
+- `python tools/v10_check.py` … v0.10 の画面（見こみ＝結果・新しく置いた魔物・歩く前の「気づかれる」の予告・依頼の途中の保存と再開・v0.9.1 の保存からの引きつぎ・通常と評価の保存の分離）を、ブラウザで確かめる。記録は `verification/v10/`
+- `python tools/v10_regress091.py [input|switches|controls|missions|panels|hall|boss]` … v0.9.1 の画面の確認（`tools/v091_*.py`）を、いまの本体でもう一度走らせる。記録は `verification/v10/regress091/` に書く（`verification/v091/` の当時の記録は上書きしない）
 - `node tools/compare.js [依頼] [方針] [--up=gauntlet,...]` … 同じ依頼を編成ごと（最大6組）に攻略し、使った手を比べる
 - `node tools/replay_pairs.js [依頼] [二人...] [--full|--both] [--up=fan] [--depth=8] [--cap=20000]` … 受けなおしの編成で、探索で主目的まで届くかを幅優先で調べる（v0.3.3）。結果は「見つかった（手順）」「探しつくして見つからない」「上限で打ち切り（不可能とは言えない）」の三つ。「見つからない」と出ても、記録の前に手順で確かめる
 - `python tools/playthrough.py [--fast] [--test [倍率]] [--reload] [--order m1:GS,...] [--replay m1:ST] [--ch2 m7:GT,m8:ST] [--nagi-replay m4:TN] [--shots DIR]` … タイトルから第一章の結末、受けなおし、第二章の二つの依頼、新しい仲間を入れた受けなおしまで、本物のクリックとキーで通す（Playwright＋Edge）
@@ -215,6 +227,16 @@ node tools/v08_stamp13.js --explain
 | 台詞・画面の見た目・一つの依頼の中の直し | `node tools/rules_test.js`、関係する依頼だけを `python tools/playthrough.py --fast --test --from m7 --run m8:ST` のように通す | 依頼一つで 30 秒ほど |
 | ルール・地図・ギルドの進み具合・保存 | 上に加えて `v06_plans.js`（m12・m13 の想定攻略手順）・`solve_check.js`（物語の持ち物と `--full` の二通り）・`plan_route.js`・`boar_plan.js`、全体の通しを `--fast --test` で。編成・同行の条件・距離の切りかえ・まだ気づいていない敵にかかわる直しなら `python tools/v033_check.py DIR` も。峠の三つの依頼・二段目の道具にかかわる直しなら `python tools/v04_check.py DIR` と `--from m8 --run m9:TN,m10:GT,m11:SN` も。第二章の後半にかかわる直しなら `python tools/v05_check.py` と `--from trio2 --run m12:GS,m14:ST,m13:GT` も | 全体の通しで 5〜6 分ほど |
 | 版を出すとき | 上のすべてと、`--test` なしの通し（ふつうの速さでも同じに動くか）、保存の移行の確認（`migrate_test.py`・`migrate_v02_test.py`・`migrate_v033_test.py`・`migrate_v041_test.py`） | 全体の通しで 12 分ほど |
+
+## 過去の研究の再現
+
+v0.10 から、本体の戦闘バランスは一つ（`V10`）だけです。v0.7〜v0.9.1 の比較用モデル（R・Rn・R7）と、その固定手順・比較の道具（`tools/v07_*`・`tools/v08_*`・`design/data/balance_v07/` など）は、当時の記録として書きかえずに残しています。当時の数値で動かすときは、v0.9.1 のコミットを別のフォルダーへ取り出して、その中で実行します（旧 SHA との対応は `migration/commit-map.tsv`）。
+
+```powershell
+git archive --format=zip -o guildward-v091.zip 676bf12
+```
+
+展開した先で `node tools/v08_routes.js`・`node tools/v08_stamp13.js --explain`、または `index.html?eval` を開くと、当時の比較を再現できます。v0.10 の本体でこれらの道具を実行すると、この案内を表示して終わります。
 
 ## 素材
 
