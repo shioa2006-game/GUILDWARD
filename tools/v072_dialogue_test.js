@@ -1,8 +1,8 @@
 // UI-015。保存Cから敵を減らさずに第5敵手番まで進め、同じ岩人形・同じ升で比較する。
 'use strict';
 module.exports = function (S, D, C, ok) {
-  const prof = C.evaluationProfile('C', 'Rn', 'standard');
-  const create = (id, party) => S.create(D.MAPS[id], { ...C.carry(prof, party, id), model: 'Rn' });
+  const prof = C.evaluationProfile('C', S.OFFICIAL_MODEL, 'standard');
+  const create = (id, party) => S.create(D.MAPS[id], { ...C.carry(prof, party, id), model: S.OFFICIAL_MODEL });
   const st = create('m13', ['gard', 'tobi']);
   const edge = st.edgeSay.say[0][1];
   const count = evs => evs.filter(e => e.k === 'say' && e.who === 'gard' && e.text === edge).length;
@@ -22,20 +22,24 @@ module.exports = function (S, D, C, ok) {
   move(st, 'riko', 3, 12);
   act(st, 'tobi', { k: 'blast', x: 9, y: 11 });
   S.endPlayerPhase(st);
-  ok(st.turn === 5 && S.unitById(st, 'gard').hp === 8 && !st.said.edgeSay, 'UI-015 共通の第5手番・ガルドHP8・未発言');
+  ok(st.turn === 5 && !S.unitById(st, 'gard').ko && !st.said.edgeSay, 'UI-015 共通の第5手番・ガルド生存・未発言');
+  // v0.10：敵の数値と配置が変わり、成りゆきでは同じ升へ来なくなった。ほかの敵を凍らせて止め、同じ岩人形 e4 を同じふちの升 (7,12) に置いて、三つの状態を比べる。
+  //   戦闘不能：ガルドの体力を1にして、となりの雪狼 e2 だけを動かす（同じ敵の手番の中で倒れる）
   for (const state of ['生存', '行動済み', '戦闘不能']) {
     const board = S.clone(st);
-    if (state !== '戦闘不能') move(board, 'riko', 4, 12);
     if (state === '行動済み') {
       act(board, 'gard', { k: 'push', ref: { u: 'e2' }, dir: 3 });
       ok(S.unitById(board, 'gard').acted, 'UI-015 押した直後のガルドは行動済み');
     }
+    for (const e of S.liveEnemies(board)) e.frozen = 3;
+    Object.assign(S.unitById(board, 'e4'), { x: 7, y: 12, z: S.surface(board, 7, 12).z });
+    if (state === '戦闘不能') { S.unitById(board, 'gard').hp = 1; S.unitById(board, 'e2').frozen = 0; }
     const before = JSON.stringify(board);
     S.intents(board);
     ok(before === JSON.stringify(board), 'UI-015 予告は未発言の盤面を保つ ' + state);
     const evs = S.endPlayerPhase(board);
     const g = S.unitById(board, 'gard'), e = S.unitById(board, 'e4');
-    ok(e.x === 9 && e.y === 12 && g.ko === (state === '戦闘不能'), 'UI-015 岩人形e4が(9,12)・ガルド' + state);
+    ok(e.x === 7 && e.y === 12 && g.ko === (state === '戦闘不能'), 'UI-015 岩人形e4が(7,12)・ガルド' + state);
     ok(count(evs) === (g.ko ? 0 : 1) && !!board.said.edgeSay === !g.ko, 'UI-015 発言数と発言済みフラグ ' + state);
     const next = S.endPlayerPhase(board);
     ok(count(next) === 0, 'UI-015 次の敵手番で繰り返さない ' + state);
@@ -51,7 +55,7 @@ module.exports = function (S, D, C, ok) {
   // 敵をその場に留め、発言直後の保存でも「ふちにいる」という条件を続けて満たす。
   const waiting = S.clone(st);
   for (const e of S.liveEnemies(waiting)) e.frozen = 3;
-  Object.assign(S.unitById(waiting, 'e4'), { x: 9, y: 12, z: S.surface(waiting, 9, 12).z });
+  Object.assign(S.unitById(waiting, 'e4'), { x: 7, y: 12, z: S.surface(waiting, 7, 12).z });
   ok(count(S.endPlayerPhase(waiting)) === 1, 'UI-015 ふちの岩人形を見て一度発言');
   const resumed = JSON.parse(JSON.stringify(waiting));
   ok(count(S.endPlayerPhase(resumed)) === 0 && !S.unitById(resumed, 'gard').ko &&
@@ -59,7 +63,7 @@ module.exports = function (S, D, C, ok) {
 
   // 出会いの会話と戦闘ヒントで同じ台詞処理を使っても、各行の種類を保つ。
   const ko = S.clone(st);
-  S.endPlayerPhase(ko);
+  Object.assign(S.unitById(ko, 'gard'), { hp: 0, ko: true });   // v0.10：ガルドが倒れている盤面を、じかに作る（敵の成りゆきに頼らない）
   const story = [];
   S.sayLines(ko, [['gard', '物語の会話'], ['narr', '状況説明']], story, true);
   ok(story.length === 2 && story.every(e => e.queued && !e.tactical), 'UI-015 必須会話・語りは順番どおり');

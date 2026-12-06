@@ -7,7 +7,10 @@
 //   目を回している間：みんなで大猪を攻める（型5の雪玉・ふちから押し落とす・爆心・矢・霜）
 //   それ以外の手：取りまきの相手（ボット）。ナギは、手が空けば風鳴り石を鳴らす
 // ボットは「ねらう→突進」の二拍子を読めないので、この手順の通しを主にする（10 2.1）。
-//   node tools/boar_plan.js [GS|GT|...] [-v] [--full]   … 六つの編成で通す（--full：店の品を全部買った持ち物）
+//   node tools/boar_plan.js [GS|GT|...] [-v] [--full] [--seeds=N]   … 六つの編成で通す（--full：店の品を全部買った持ち物）
+// v0.10：この手順は、同じ列を行き来して手づまりになることがある（柱を使いきったあと、えさの升の先にぶつける物がない往復）。
+//   そのときは、えさの升の選び方を「ずらしの番号（seed）」で少しずらして、はじめから組みなおす（seed 0＝ずらさない＝v0.9.1 までと同じ手順）。
+//   ずらしは、番号・手番・升から決まる（乱数の列を持たない）ので、同じ番号なら、いつも同じ手順になる。ページの中でも、手番ごとに同じ番号を渡せば同じ手順
 'use strict';
 (function () {
 const IN_PAGE = typeof window !== 'undefined' && window.S21;
@@ -64,6 +67,13 @@ function botPick(st, hero, still) {
     if (sc > bs) { bs = sc; best = p; }
   }
   return best;
+}
+// v0.10：えさの升の点数に足す、小さなずらし（seed 0 は 0）
+function jitter(opts, st, x, y, amp) {
+  const seed = (opts && opts.seed) | 0; if (!seed) return 0;
+  let h = (Math.imul(seed, 2654435761) ^ Math.imul(st.turn | 0, 40503) ^ Math.imul(x + 1, 73856093) ^ Math.imul(y + 1, 19349663)) >>> 0;
+  h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995) >>> 0; h ^= h >>> 15;
+  return (h % 1000) / 1000 * amp;
 }
 function onPath(ch, x, y) { return !!ch && ch.path.some((q, k) => k > 0 && q[0] === x && q[1] === y); }
 // 大猪に入る傷が多い手（目を回している間）。ふちから落とす・雪玉もふくめて、写しで試す
@@ -150,6 +160,7 @@ function turnActions(st0, opts) {
         const inc = S.intents(c).filter(r => r.target === baitId).reduce((a, r) => a + r.dmg, 0);
         sc -= inc * 4 + (inc >= S.unitById(c, baitId).hp ? 200 : 0);
         sc -= (cd.p ? cd.p.cost : 0) * 0.1;
+        { const at = cd.p ? cd.p.stand : [bait.x, bait.y]; sc += jitter(opts, st, at[0], at[1], 30); }
         if (sc > bs) { bs = sc; best = cd.p; }
       }
       // 一手で良い升へ行けないときは、二手番かけて「列の先にぶつける物がある升」へ向かう（升ごとに、そこにいたらどうなるかを写しで調べる）
@@ -168,7 +179,7 @@ function turnActions(st0, opts) {
             const d = Math.min(...goods.map(g => Math.abs(g[0] - p.stand[0]) + Math.abs(g[1] - p.stand[1]) - g[2] * 0.3));
             const c = S.clone(st); S.apply(c, p);
             const inc = S.intents(c).filter(r => r.target === baitId).reduce((a, r) => a + r.dmg, 0);
-            const sc = d + inc * 1.5 + (inc >= S.unitById(c, baitId).hp ? 100 : 0);
+            const sc = d + inc * 1.5 + (inc >= S.unitById(c, baitId).hp ? 100 : 0) + jitter(opts, st, p.stand[0], p.stand[1], 3);
             if (sc < b2) { b2 = sc; best2 = p; }
           }
           if (best2) best = best2;
@@ -222,7 +233,7 @@ function turnActions(st0, opts) {
   return out;
 }
 // ルールだけで通す（記録つき）
-function fight(st, verbose, maxTurns) {
+function fight(st, verbose, maxTurns, opts) {
   const log = [];
   const flips = [];
   let taken = 0, charges = 0, hits = 0;
@@ -230,7 +241,7 @@ function fight(st, verbose, maxTurns) {
   for (let guard = 0; guard < (maxTurns || 30) && st.mode === 'combat' && !st.lost; guard++) {
     const f = fc(st);
     const line = ['T' + st.turn + ' 大猪' + (boss(st) ? boss(st).hp : 0) + (boss(st) && boss(st).flipped ? '(すき' + boss(st).flipped + ')' : '') + (boss(st) && boss(st).frozen ? '(凍)' : '') + ' 予告:' + (f ? (f.charge ? '突進→' + f.charge.kind + '「' + f.charge.text + '」' : f.line ? 'ねらう→' + (f.aimAt || '') + '（' + f.line.text + '）' : f.rest ? '休む' : f.frozen ? '凍って休む' : '-') : '-')];
-    for (const a of turnActions(st)) {
+    for (const a of turnActions(st, opts)) {
       if (st.mode !== 'combat') break;
       const p = S.plan(st, a.hero, a.intent);
       if (!p.ok) { line.push('  NG ' + a.hero + ' ' + JSON.stringify(a.intent) + ' ' + p.why); continue; }
@@ -259,7 +270,21 @@ function fight(st, verbose, maxTurns) {
   if (verbose) console.log(log.join('\n'));
   return { win: st.mode !== 'combat' && !st.lost, lost: !!st.lost, bossTurn: st.stats.bossTurn || 0, flips, taken, charges, chargeHits: hits, turns: st.turn, furOff: !!st.flags.furOff, bossFall: !!st.stats.bossFall, log };
 }
-const API = { turnActions, fight, beyond, chargeValue };
+// v0.10：ずらしの番号を 0 から順に試し、はじめに勝てた手順を返す（make は、戦いの始めの盤面を作る関数。毎回、新しい盤面で試す）
+function solve(make, opts) {
+  opts = opts || {};
+  const n = opts.seeds === undefined ? 12 : opts.seeds;
+  let first = null;
+  for (let seed = 0; seed <= n; seed++) {
+    const st = make();
+    const r = fight(st, false, opts.maxTurns || 40, { seed });
+    r.seed = seed; r.st = st;
+    if (r.win && (!opts.accept || opts.accept(r, st))) { if (opts.verbose) console.log(r.log.join(String.fromCharCode(10))); return r; }
+    if (!first) first = r;
+  }
+  return first;
+}
+const API = { turnActions, fight, solve, beyond, chargeValue };
 if (IN_PAGE) { window.BOAR21 = API; return; }
 module.exports = API;
 
@@ -276,11 +301,11 @@ if (require.main === module) {
   for (const pk of Object.keys(PARTY)) {
     if (args[0] && args[0] !== pk) continue;
     const up = FULL ? ALL : { rope2: true, hook: true };
-    const st = S.create(D.MAPS.m14, { party: ['riko'].concat(PARTY[pk]), up, hpb: 5 });
-    S.startCombat(st, 1, []);
-    const r = fight(st, verbose, 40);
+    const seeds = +((process.argv.find(a => a.startsWith('--seeds=')) || '').slice(8) || 12);
+    const r = solve(() => { const st = S.create(D.MAPS.m14, { party: ['riko'].concat(PARTY[pk]), up, hpb: 5 }); S.startCombat(st, 1, []); return st; }, { seeds, verbose });
+    const st = r.st;
     if (!r.win) all = false;
-    console.log((r.win ? 'OK ' : 'NG ') + 'm14 ' + pk + (FULL ? '（全部買った）' : '（最低限）') + '　大猪を倒した手番 ' + (r.bossTurn || '-') + '　戦いの手番 ' + r.turns + '　目を回した ' + r.flips.length + '回（' + r.flips.join(' ') + '）　突進 ' + r.charges + '回（仲間に当たった ' + r.chargeHits + '）　受けた傷 ' + r.taken + (r.furOff ? '　毛皮がはがれた' : '') + (r.bossFall ? '　くぼ地へ落ちた' : ''));
+    console.log((r.win ? 'OK ' : 'NG ') + 'm14 ' + pk + (FULL ? '（全部買った）' : '（最低限）') + (r.seed ? '〔ずらし ' + r.seed + '〕' : '') + '　倒れた仲間 ' + (st.stats.downs || 0) + '　大猪を倒した手番 ' + (r.bossTurn || '-') + '　戦いの手番 ' + r.turns + '　目を回した ' + r.flips.length + '回（' + r.flips.join(' ') + '）　突進 ' + r.charges + '回（仲間に当たった ' + r.chargeHits + '）　受けた傷 ' + r.taken + (r.furOff ? '　毛皮がはがれた' : '') + (r.bossFall ? '　くぼ地へ落ちた' : ''));
   }
   console.log(all ? '六つの編成で通せた' : '通せないものがある');
   process.exit(all ? 0 : 1);

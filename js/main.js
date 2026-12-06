@@ -92,12 +92,18 @@
       if (!s || !s.prof) return null;
       if (evaluating !== !!s.prof.evaluation) return null;
       const save = C.migrate(s);
-      if (save && save.play) {
-        const model = evaluating ? save.prof.evaluation.model : S.OFFICIAL_MODEL;
+      if (!save) return save;
+      // v0.10：戦闘のモデルは正式な一つ（S.OFFICIAL_MODEL）。評価用の保存が v0.9.1 までのモデル（R・Rn・R7）のときは、
+      // 記録（達成・道具・ランク）はそのまま、モデルだけを正式なものにする。前のモデル名は legacyModel に残して、入口で知らせる
+      if (evaluating && save.prof.evaluation.model !== S.OFFICIAL_MODEL) {
+        save.legacyModel = save.prof.evaluation.model;
+        save.prof.evaluation = { ...save.prof.evaluation, model: S.OFFICIAL_MODEL };
+      }
+      if (save.play) {
         const p = save.play;
-        // 通常の保存（v0.8）：v0.7.2 までに始めた依頼の盤面はモデル R（モデルのない盤面も R）。
-        // その依頼は、始めたときの敵のまま続けて完了できる（戦いの途中で敵を足さない）。次に受けた依頼から正式なモデル
-        const fits = board => { const m = board.model || 'R'; return m === model || (!evaluating && m === 'R'); };
+        // v0.9.1 までに始めた依頼の盤面（モデル R・Rn・R7、モデルのない盤面）は、敵の数値と配置が違う。
+        // ギルドの記録はそのまま、依頼の途中の盤面だけを捨てて、ギルドで受けなおす（地図の版でも同じことをしている：campaign.js の revCheck）
+        const fits = board => board.model === S.OFFICIAL_MODEL;
         if ([p.st, p.entry, p.combat, p.phaseStart, ...(p.undo || [])].some(board => board && !fits(board))) {
           save.play = null;
           save.migratedPlay = true;
@@ -3315,7 +3321,7 @@
         const it=G.intents.find(i=>i.id===e.id);
         if (it) lines.unshift(['次の敵手番：'+boarNext(e,it)+(it.charge?'（'+it.charge.text+'）':''), '#ffc8b8']);
       }
-      lines.unshift([E.name + '　体力 ' + e.hp + '/' + e.mhp + (E.fly ? '　飛ぶ' : '') + (E.iceBody ? '　凍らない' : '') + (E.heavy ? '　重い' : '') + (E.ranged ? '　弓 ' + E.range : '') + (E.raid ? '　米倉へ一直線' : '') + (E.armor ? (e.k === 'boar' ? (e.furOff ? '　毛皮の霜がはがれた（攻撃が通る）' : '　凍った毛皮（目を回させると攻撃が通る）') : '　甲羅（ひっくり返すと攻撃が通る）') : '') + (E.climb ? '　段を2段のぼる・群れ' : E.snow ? '　雪でも遅くならない' : ''), '#ffb8a0']);
+      lines.unshift([E.name + '　体力 ' + e.hp + '/' + e.mhp + (E.fly ? '　飛ぶ' : '') + (E.iceBody ? '　凍らない' : '') + (E.heavy ? '　重い' : '') + (E.ranged ? '　弓 ' + E.range : '') + (E.raid ? '　米倉へ一直線' : '') + (E.armor ? (e.k === 'boar' ? (e.furOff ? '　毛皮の霜がはがれた（攻撃が通る）' : '　凍った毛皮（目を回させると攻撃が通る）') : '　甲羅（ひっくり返すと攻撃が通る）') : '') + (E.climb ? '　段を2段のぼる・群れ' : E.snow ? '　雪でも遅くならない' : '') + (E.soft ? '　矢がのまれる（矢の傷は' + S.balance(st).softArrow + '）・凍らせると氷のかたまり' : '') + (E.swim ? '　水の中だけを動く' : ''), '#ffb8a0']);
     }
     if (hv.target && hv.target.team === 'e' && G.intents.some(it => it.id === hv.target.id && it.staying)) lines.push(['行き場がない。待っている', '#f2d59d']);
     if (hv.behind) lines.push(['（手前の' + (hv.behind.team ? S.info(hv.behind).name : S.objName(hv.behind)) + 'の絵の奥の升。F で切りかえ）', '#c8c0e0']);
@@ -3383,7 +3389,7 @@
       ['トビ「発破」', 'ひび割れた岩を砕く（がれきは足場）。敵や物のとなりの升を押すと、そこで発破：上下左右の物・敵が外へ吹き飛ぶ。重い相手も動く'],
       ['働きかける', '物や敵を指すと、だれが・どこに立って・どうなるかが先に見える。押すとその場所まで歩いて行う'],
       ['戦い', '敵に気づかれると手番制。みんなそれぞれ「動いて、一つ行動」。赤い線は手番を終えたときの敵の動き'],
-      ['地形で倒す', '崖・谷・水のそばへ押しだすと一押しで倒せる。高い所から射ると強い'],
+      ['地形で倒す', '崖・谷・水のそばへ押しだすと一押しで倒せる。高い所から射ると強い。敵を指すと、性質（矢がのまれる・凍らない・重い など）が出る'],
       ['戻す・回す', 'Z（右クリック）で一つ前に戻す（戦いは手番の中だけ）。Q・E で見る向きを回す。ホイールで拡大・縮小、右ドラッグで見わたす'],
       ['依頼を終える', '目的を果たすと「依頼達成」。右上の「ギルドへ帰る」で帰還。寄り道してから帰ってもいい'],
       ['困ったら', 'H でヒント（場所に光る印が出る）。やり直しはメニュー（Esc）'],
@@ -3425,7 +3431,8 @@
   let titleSt = null;
   let evalChoice = null;
   function gearLabel(gear) { return gear === 'first' ? '一段目のみ' : '標準装備'; }
-  function evaluationLabel(c) { return '評価用｜保存 ' + c.slot + '｜モデル ' + c.model + '｜' + gearLabel(c.gear); }
+  // v0.10：戦闘のバランスは通常プレイと同じ一つ。版の名前で書く（v0.9.1 までの「モデル R・Rn・R7」と混ざらないように）
+  function evaluationLabel(c) { return '評価用｜保存 ' + c.slot + '｜v0.10 のバランス｜' + gearLabel(c.gear); }
   function openEvaluation() {
     evalChoice = { ...(G.prof && G.prof.evaluation || { slot: 'A', model: S.OFFICIAL_MODEL, gear: 'standard' }) };
     G.scene = 'title'; G.confirmNew = 0;
@@ -3444,7 +3451,7 @@
     if (!evalChoice) evalChoice = { ...(sv ? sv.prof.evaluation : { slot: 'A', model: S.OFFICIAL_MODEL, gear: 'standard' }) };
     ctx.fillStyle = '#181524'; ctx.fillRect(0, 0, 1280, 720);
     panel(130, 52, 1020, 614, 0.98, '#a88b5d');
-    txt('GUILDWARD　比較プレイ', 185, 123, 36, '#ffe6aa');
+    txt('GUILDWARD　評価プレイ', 185, 123, 36, '#ffe6aa');
     txt('評価のために用意した状態です。ふつうに遊んで手に入れた物ではありません。', 186, 168, 18, '#ddd6eb');
     function choices(key, title, values, names, y) {
       txt(title, 186, y + 31, 19, '#ebdfc4');
@@ -3452,8 +3459,11 @@
         () => { evalChoice[key] = value; G.confirmNew = 0; }, { bg: value === evalChoice[key] ? '#63503a' : '#302b40' }));
     }
     choices('slot', '評価用セーブ', ['A','B','C'], ['A　m8 達成後','B　m11 達成後','C　m12 達成後'], 203);
-    // v0.8：Rn が通常プレイの正式なバランス。R・R7 は v0.7 の比較のために残す（定義は変えない）
-    choices('model', '戦闘モデル', ['R','Rn','R7'], ['R　敵を減らした案','Rn　正式（通常と同じ）','R7　押す・霜を比較'], 278);
+    // v0.10：戦闘のバランスは一つ（通常プレイと同じ）。v0.7・v0.8 の比較用のモデル R・Rn・R7 は、v0.9.1 までの版で再現する
+    evalChoice.model = S.OFFICIAL_MODEL;
+    txt('戦闘バランス', 186, 278 + 31, 19, '#ebdfc4');
+    txt('v0.10（通常プレイと同じ。敵の数値・配置は一つだけ）', 366, 278 + 24, 18, '#e8e0f8', 'left', 'normal');
+    txt('v0.9.1 までの比較用モデル R・Rn・R7 は、この版にはありません（当時の版で再現できます）。', 366, 278 + 46, 14, '#a8a0bc', 'left', 'normal');
     choices('gear', '購入装備', ['standard','first'], ['標準装備','一段目のみ'], 353);
     const reset = () => {
       if (sv && !G.confirmNew) { G.confirmNew = 1; return; }
@@ -3462,24 +3472,20 @@
     };
     button('eval_start', sv ? 'はじめの状態にもどす' : '新しく評価を始める', 185, 444, 400, 52, reset);
     if (sv) {
-      const old = sv.prof.evaluation;
-      const changeModel = evalChoice.slot === old.slot && evalChoice.gear === old.gear && evalChoice.model !== old.model;
+      // v0.9.1 までのモデルで作った評価用の記録：達成・道具・ランクはそのまま、v0.10 のバランスで続ける（途中の依頼は受けなおし）
+      const legacy = sv.legacyModel;
       const resume = () => {
         A.init();
-        if (changeModel) {
-          sv.prof.evaluation.model = evalChoice.model;
-          sv.play = null;
-        }
         resumeSave(sv);
-        if (changeModel) save();
+        if (legacy) save();
       };
-      button('cont', changeModel ? '選んだモデルでギルドへ' : '評価用の記録から続ける', 615, 444, 460, 52, resume);
-      if (changeModel && sv.play && !G.confirmNew) txt('モデルを変えると、途中の依頼はギルドで受けなおします。', 188, 591, 17, '#ffe09a');
-      if (sv.migratedPlay && !G.confirmNew) txt('前の版の途中の依頼は、ギルドで受けなおせます。', 188, 591, 17, '#ffe09a');
-      txt('記録中　' + evaluationLabel(sv.prof.evaluation), 188, 539, 17, '#cec7da');
+      button('cont', legacy ? 'v0.10 のバランスでギルドへ' : '評価用の記録から続ける', 615, 444, 460, 52, resume);
+      if (legacy && !G.confirmNew) txt('この記録は、前の版のモデル ' + legacy + ' で作ったものです。達成・道具はそのまま、v0.10 のバランスで続けます。', 188, 591, 17, '#ffe09a');
+      else if (sv.migratedPlay && !G.confirmNew) txt('前の版の途中の依頼は、ギルドで受けなおせます。', 188, 591, 17, '#ffe09a');
+      txt('記録中　' + evaluationLabel(sv.prof.evaluation) + (legacy ? '（もとは 前の版のモデル ' + legacy + '）' : ''), 188, 539, 17, '#cec7da');
       if (G.confirmNew) txt('もう一度押すと、評価用の記録を上の条件で作り直し、ギルドへ戻ります。', 188, 591, 17, '#ffe09a');
     }
-    txt('v0.9.1', 1095, 637, 15, '#a8a0bc', 'right');
+    txt('v0.10', 1095, 637, 15, '#a8a0bc', 'right');
   }
   function drawTitle() {
     if (evaluating) return drawEvaluation();
@@ -3531,7 +3537,7 @@
     y += sv && sv.revDropped && !(G.confirmNew && G.t - G.confirmNew < 4) ? 148 : 96;
     button('sound', '音：' + (G.opt.on ? 'あり' : 'なし'), bx, y, 180, 44, toggleSound);
     txt('マウスで遊ぶ。キーボードも使える（遊んでいる間に ？ で操作の一覧）', 114, 690, 15, '#a8a0c8', 'left', 'normal');
-    txt('GUILDWARD　v0.9.1', 1260, 700, 14, '#8a84a8', 'right', 'normal');
+    txt('GUILDWARD　v0.10', 1260, 700, 14, '#8a84a8', 'right', 'normal');
   }
   let titleDirty = false;
   function resumeSave(sv) {

@@ -1,4 +1,5 @@
 // 段階8。予測で盤面を変えず、確定・保存を通っても同じ数値を使うことを確かめる。
+// v0.10：期待値を、正式なバランス（S.OFFICIAL_MODEL＝V10）の数値に合わせた。v0.7 の三つのモデル（R・Rn・R7）での期待値は、v0.9.1 までの版に残る。
 'use strict';
 module.exports = function (S, D, ok) {
   const C = globalThis.C21;
@@ -6,11 +7,11 @@ module.exports = function (S, D, ok) {
     for (const [id, small, full] of [['m10',13,16], ['m12',10,13], ['m13',12,14]]) {
       const def = D.MAPS[id], st = S.create(def,{model});
       const count = S.enemies(st).length + (st.hidden || []).length + st.waves.reduce((n,w)=>n+w.units.length,0);
-      ok(count === (model === 'Rn' ? full : small), model+' '+id+' 初期＋波 '+count);
-      ok(st.waves.every((w,i)=>w.units.length===def.waves[i].units.filter(e=>model==='Rn'||!e.lite).length), id+' 各波の内訳');
+      ok(count === full && small < full, model+' '+id+' 初期＋波 '+count);
+      ok(st.waves.every((w,i)=>w.units.length===def.waves[i].units.length), id+' 各波の内訳');
     }
     const boss = S.create(D.MAPS.m14,{model});
-    ok(boss.waves.every(w=>w.units.every(e=>e.hp===3)), model+' 大猪の取り巻き');
+    ok(boss.waves.every(w=>w.units.every(e=>e.hp===undefined)) && S.MODELS[model]===S.BAL, model+' 大猪の取り巻きに、体力の例外を書かない');
     function probe(kind, hero, action, up, expected, high=false) {
       const st = S.create({id:'probe',W:7,H:3,hmap:['2222222',(high?'4':'2')+'222222','2222222'],
         start:[[0,1],[1,0],[1,2]],enemies:[{k:kind,x:3,y:1}],objective:{k:'kill'}},
@@ -28,7 +29,7 @@ module.exports = function (S, D, ok) {
       ok(JSON.stringify(st)===JSON.stringify(predicted.state),label+' 実行した盤面');
     }
     for(const k of ['wolf','snowgob']) {
-      ok(S.ENEMY[k].hp===4,k+' 体力4');
+      ok(S.ENEMY[k].hp===(k==='wolf'?5:4),k+' 体力'+S.ENEMY[k].hp);
       probe(k,'riko','shoot',{bow:true,bow2:true},3);
       probe(k,'riko','shoot',{bow:true},4,true);
       probe(k,'gard','push',{},model==='R7'?2:1);
@@ -48,13 +49,16 @@ module.exports = function (S, D, ok) {
     }
   }
   for(const [id,previous] of [['m7',1],['m8',1],['m10',1],['m12',2],['m13',2],['m14',1]]) {
-    const p=C.evaluationProfile('C','R','standard');
+    const p=C.evaluationProfile('C',S.OFFICIAL_MODEL,'standard');
     delete p.evaluation;
     p.stamps.m10=['m10a']; p.equip.riko='c_hawk';
     const raw=JSON.stringify(p), play={req:id,rev:previous,st:{model:undefined,units:[{hp:2,mhp:3}]}};
     const sv=C.migrate({v:2,prof:p,play});
     ok(JSON.stringify(sv.prof)===raw,id+' 旧版の財布・購入・報酬・仲間・印');
-    ok(id==='m7'||id==='m8'?sv.play===play:!sv.play&&sv.migratedPlay,id+' 地図版');
+    // v0.10：どの地図も版を上げた。前の版の途中の盤面は、どの依頼も受けなおし
+    ok(!sv.play&&sv.migratedPlay,id+' 地図版');
+    const now={req:id,rev:D.MAPS[id].rev,st:{model:S.OFFICIAL_MODEL,units:[{hp:2,mhp:3}]}};
+    ok(C.migrate({v:2,prof:JSON.parse(raw),play:now}).play===now,id+' いまの地図版の途中の盤面は、そのまま');
   }
   for (const [row, ground, sides, sentence] of [
     ['22200','fffwf','00000','木箱が水に沈んで、飛び石になった'],
@@ -73,8 +77,8 @@ module.exports = function (S, D, ok) {
   }
   // 地形で与える一撃と残る体力を、本体の行動・予測の両方で照合する。
   for (const enemy of ['snowgob', 'wolf', 'icegolem']) {
-    for (const [kind, size, damage] of [['icicle', 0, 4], ['boulder', 0, 4],
-      ['snowball', 1, 3], ['snowball', 2, 4], ['snowball', 3, 5]]) {
+    for (const [kind, size, damage] of [['icicle', 0, 5], ['boulder', 0, 5],
+      ['snowball', 1, 3], ['snowball', 2, 5], ['snowball', 3, 6]]) {
       const falling = kind === 'icicle';
       const st = S.create({id:'terrain',W:8,H:3,hmap:Array(3).fill('00000000'),
         start:[[0,0],[0,1],[0,2]],enemies:[{k:enemy,x:5,y:1,active:true}],
@@ -102,7 +106,7 @@ module.exports = function (S, D, ok) {
     const e=S.unitById(st,'e1'), before=e.hp, predicted=S.preview(st,p);
     S.apply(st,p);
     const fd=predicted.evs.find(ev=>ev.k==='dmg'&&ev.why==='fall');
-    ok(p.ok && fd && fd.n===(drop===2?1:drop===3?4:99),drop+'段の落下の傷（押す傷と別）');
+    ok(p.ok && fd && fd.n===(drop===2?1:drop===3?5:99),drop+'段の落下の傷（押す傷と別）');
     ok(e.falls===1 && !st.said.triple && e.ko===(drop===4) && before===8,drop+'段、初めての落下と台詞');
     ok(JSON.stringify(st)===JSON.stringify(predicted.state),drop+'段の落下の結果と予測');
   }
@@ -124,19 +128,21 @@ module.exports = function (S, D, ok) {
     S.startCombat(st,1,[]);
     const trial=S.clone(st), e=S.unitById(st,'e1');
     S.apply(st,S.plan(st,'sena',{k:'freeze',ref:{u:e.id}}));
-    ok(e.hp===3 && e.frozen>0,enemy+' 霜で3残る');
+    const hp0=S.ENEMY[enemy].hp;   // v0.10：雪小鬼4・雪狼5
+    ok(e.hp===hp0-1 && e.frozen>0,enemy+' 霜で'+(hp0-1)+'残る');
     S.apply(st,S.plan(st,'riko',{k:'shoot',ref:{u:e.id}}));
-    ok(e.hp===0 && e.ko,enemy+' 凍った相手を基本弓で倒す');
+    ok(e.hp===hp0-4 && e.ko===(hp0===4),enemy+' 凍った相手を基本弓で射る（雪小鬼は倒れ、雪狼は1残る）');
     const blast=S.plan(trial,'tobi',{k:'blast',x:3,y:1});
-    ok(blast.ok && S.preview(trial,blast).state.units.find(u=>u.id==='e1').hp===1,enemy+' 大玉の爆心で1残る');
+    ok(blast.ok && S.preview(trial,blast).state.units.find(u=>u.id==='e1').hp===hp0-3,enemy+' 大玉の爆心で'+(hp0-3)+'残る');
   }
 
   // 一度傷を受けたあと、戦闘に勝って全回復。比較結果の合計は回復前の実損を保持する。
   {
-    const profile=C.evaluationProfile('A','R','first');
+    const profile=C.evaluationProfile('A',S.OFFICIAL_MODEL,'first');
+    // v0.10：地図の敵の hp は読まない。基本の矢の一矢で倒れる骨の射手（体力2）で確かめる
     const st=S.create({id:'m10',W:5,H:3,hmap:['22222','22222','22222'],start:[[1,1],[0,0],[0,2]],
-      enemies:[{k:'snowgob',x:2,y:1,hp:1}],objective:{k:'kill'}},{party:['riko','gard','sena'],model:'R'});
-    st.evaluation={slot:'A',model:'R',gear:'first',rank:5,up:{},charms:{}};
+      enemies:[{k:'archer',x:2,y:1}],objective:{k:'kill'}},{party:['riko','gard','sena'],model:S.OFFICIAL_MODEL});
+    st.evaluation={slot:'A',model:S.OFFICIAL_MODEL,gear:'first',rank:5,up:{},charms:{}};
     S.startCombat(st,1,[]);S.endPlayerPhase(st);
     const lost=S.heroes(st).reduce((n,h)=>n+h.mhp-h.hp,0);
     ok(lost>0 && st.stats.damageTaken===lost,'敵の手の前後の体力差');

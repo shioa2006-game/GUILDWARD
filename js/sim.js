@@ -7,22 +7,22 @@
   const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
   // 冒険者。verbs はその人ができる働きかけ（行動の判定は名前ではなく、これで行う）
   // 戦闘の共通値。予測も実行も、その盤面の表を参照する。
+  // v0.10（モンスターバランス刷新。design/REVIEW_v0.10_MONSTER_BALANCE.md）：
+  //   仕掛けの傷（3段の落下・転がる大岩・上から落ちる物）を 4 → 5、雪玉を 3・4・5 → 3・5・6。
+  //   雪狼の体力を 5 にしたので、「仕掛けは軽い敵を一撃で倒す」を保つために、いっしょに動かした（08 の指針：仕掛けの傷と軽い敵の体力は組）。
+  //   敵の体力は、この表ではなく ENEMY に一つだけ書く（同じ種類の敵は、どの依頼でも同じ体力）。
   const BAL = Object.freeze({
-    snowgobHp: 4, wolfHp: 4,
     arrow: 2, bow: 1, bow2Heavy: 1, bowRange: 1, high: 1, frozenArrow: 1,
+    softArrow: 1,   // 粘体（soft）に当たった矢の傷。長弓・高所・牙の上のせは効かない（v0.10。05 4.1）
     armorGap: 1, bow2Gap: 1, blast: 2, bigBlast: 1, frozenBlast: 1,
     blastDist: 1, bigDist: 2, side: 1, push: 1, bearPush: 2, frost: 1,
-    fall2: 1, fall3: 4, rock: 4, drop: 4, snow: Object.freeze([0, 3, 4, 5]),
+    fall2: 1, fall3: 5, rock: 5, drop: 5, snow: Object.freeze([0, 3, 5, 6]),
   });
-  // 比較用の三つのモデル（v0.7）。R・R7 は m10・m12・m13 の lite の敵を出さない。Rn は出す（v0.6 と同じ数）。
-  // 定義は、過去の比較結果を再現するために変えない。
-  const MODELS = Object.freeze({
-    R: BAL, Rn: BAL, R7: Object.freeze({ ...BAL, push: 2, bearPush: 3, frost: 2 }),
-  });
-  // 通常プレイの正式なバランス（v0.8）。人の比較プレイで、m10・m12・m13 の三つとも、敵の数を減らさない Rn が選ばれた
-  // （design/11 の 1.4・REVIEW_v0.8_FINAL_BALANCE.md）。通常の依頼・既定の検証は、ここを読む。
-  const OFFICIAL_MODEL = 'Rn';
-  const FULL_COUNT = Object.freeze({ Rn: true });   // lite の敵も出すモデル
+  // 戦闘のモデルは、正式な一つだけ（v0.10）。v0.7・v0.8 の比較用のモデル R・Rn・R7 と、その敵の数（lite）は、
+  // v0.9.1 までのコミットに残っている（当時の比較は、そのコミットを取り出して再現する。README の「過去の研究の再現」）。
+  // v0.10 は敵の数値と配置が変わったので、同じ名前のモデルを残すと、過去の比較と意味が変わってしまう。名前ごと新しくした。
+  const OFFICIAL_MODEL = 'V10';
+  const MODELS = Object.freeze({ V10: BAL });
   function balance(st) { return st.tuning || MODELS[st.model] || BAL; }
   const HERO = {
     // 「引く」は引き鉤（up.hook）を持っているときだけ（v0.3。can・heroWith で見る）
@@ -38,17 +38,18 @@
     goblin: { name: '小鬼', hp: 3, mov: 3, atk: 2, range: 1 },
     raider: { name: '盗っ人小鬼', hp: 3, mov: 4, atk: 1, range: 1, raid: true },
     archer: { name: '骨の射手', hp: 2, mov: 2, atk: 1, range: 4, ranged: true },
-    slime: { name: '粘体', hp: 4, mov: 2, atk: 1, range: 1 },
+    // soft（v0.10）：矢がぶよぶよの体にのまれる（矢の傷は 1 に固定）。凍らせると氷のかたまりになるのは、いままでどおり
+    slime: { name: '粘体', hp: 4, mov: 2, atk: 2, range: 1, soft: true },
     bat: { name: '洞コウモリ', hp: 2, mov: 4, atk: 1, range: 1, fly: true },
-    golem: { name: '岩人形', hp: 7, mov: 2, atk: 2, range: 1, heavy: true },
+    golem: { name: '岩人形', hp: 7, mov: 2, atk: 3, range: 1, heavy: true },
     wisp: { name: '水霊', hp: 3, mov: 3, atk: 2, range: 3, ranged: true, swim: true },
     turtle: { name: '岩喰い大亀', hp: 22, mov: 2, atk: 3, range: 1, heavy: true, armor: true, slam: true, big: true },
     // 第二章（v0.3）。snow: 深い雪でも遅くならない
-    snowgob: { name: '雪小鬼', hp: BAL.snowgobHp, mov: 3, atk: 2, range: 1, snow: true },
+    snowgob: { name: '雪小鬼', hp: 4, mov: 3, atk: 3, range: 1, snow: true },
     // climb: のぼり下りできる段（2段）／pack: ねらった相手のとなりに、ほかの雪狼がいれば傷+1（05 4.3）
-    wolf: { name: '雪狼', hp: BAL.wolfHp, mov: 5, atk: 2, range: 1, snow: true, climb: 2, pack: 1 },
+    wolf: { name: '雪狼', hp: 5, mov: 5, atk: 2, range: 1, snow: true, climb: 2, pack: 1 },
     // 第二章（v0.4）：氷の岩人形。凍らない（iceBody）・重い。倒れると氷のかたまりが残る（05 4.4）
-    icegolem: { name: '氷の岩人形', hp: 8, mov: 2, atk: 3, range: 1, heavy: true, iceBody: true },
+    icegolem: { name: '氷の岩人形', hp: 8, mov: 2, atk: 4, range: 1, heavy: true, iceBody: true },
     // 第二章（v0.5）：雪喰い大猪（05 4.6）。凍った毛皮（armor：甲羅と同じ）・重い・大きい。「ねらう」と「突進」を一手番ずつ交互に（charge：突進の傷）
     // atk は牙ではらう傷。風鳴り石を三つ鳴らすと毛皮の霜がはがれる（furOff。以後、毛皮は効かない）
     boar: { name: '雪喰い大猪', hp: 30, mov: 2, atk: 2, range: 1, heavy: true, armor: true, big: true, charge: 4 },
@@ -201,8 +202,7 @@
     let n = 1;
     // 合図で起きる組（hide。v0.5。05 4.8 の3）：合図まで地図に出さない。升には、ねぐらの印だけを置く
     const hidden = [];
-    const appears = e => !e.lite || !!FULL_COUNT[st.model];
-    for (const e of (def.enemies || []).filter(appears)) {
+    for (const e of (def.enemies || [])) {
       const u = makeEnemy(st, e, 'e' + (n++));
       if (!e.hide) { st.units.push(u); continue; }
       hidden.push(u);
@@ -236,7 +236,6 @@
     if (def.edgeSay !== undefined) st.edgeSay = clone(def.edgeSay);
     st.drains = clone(def.drains || []);
     st.waves = clone(def.waves || []);
-    for (const wave of st.waves) wave.units = wave.units.filter(appears);
     // 波のねぐらの印（v0.6・S1。05 4.8 の5）：den のある波は、地図のはじめから、出る升に印を置く（立てる・ふさがない）。波が出たら消える
     let dn = 0;
     st.waves.forEach((w, wi) => {
@@ -290,7 +289,8 @@
   }
   function makeEnemy(st, e, id) {
     const E = ENEMY[e.k];
-    const hp = e.hp ?? balance(st)[e.k + 'Hp'] ?? E.hp;
+    // v0.10：体力は種類ごとに一つ（ENEMY）。地図の敵に hp を書いても読まない（依頼ごとの例外を作らない。05 7.2）
+    const hp = E.hp;
     return { id, k: e.k, team: 'e', x: e.x, y: e.y, z: e.z === undefined ? 0 : e.z, zz: e.z, hp, mhp: hp, mv: E.mov, acted: false, frozen: 0, flipped: 0, ko: false, face: e.face === undefined ? 1 : e.face, grp: e.grp || 1, active: !!e.active, wake: e.wake === undefined ? 5 : e.wake, boss: !!e.boss };
   }
   function placeZ(st, u, def) {
@@ -1888,6 +1888,9 @@
       if (high) n += balance(st).high;
       const shatter = t.frozen > 0;
       if (shatter) { n += balance(st).frozenArrow; if (t.frozenBy === 'sena') addWho(credit, 'sena'); }
+      // 粘体（soft。v0.10）：矢は、ぶよぶよの体にのまれる。どこから・どの弓で射ても傷は softArrow
+      const soft = !!ENEMY[t.k].soft;
+      if (soft) n = Math.min(n, balance(st).softArrow);
       evs.push({ k: 'act', id: r.id, verb: 'shoot', tx: t.x, ty: t.y, tz: t.z });
       evs.push({ k: 'arrow', from: [r.x, r.y, r.z], to: [t.x, t.y, t.z], hit: true });
       hurt(st, t, n, high ? 'arrowHigh' : 'arrow', evs, credit);
@@ -1898,6 +1901,15 @@
       }
       if (credit.clang) { credit.text = '矢は甲羅にはじかれた。ひっくり返せば効く（2段上からなら、すきまに傷' + (balance(st).armorGap + (st.up.bow2 ? balance(st).bow2Gap : 0)) + '）'; return; }
       if (credit.gap && !(t.flipped > 0)) { credit.text = t.ko ? '高所からの矢が、甲羅のすきまに刺さった。倒れた' : 'すきまに刺さった（傷' + (balance(st).armorGap + (st.up.bow2 ? balance(st).bow2Gap : 0)) + '）。ひっくり返せば、もっと通る'; return; }
+      if (soft) {
+        if (!t.ko && !st.said.softArrow) {
+          const ally = st.party.slice(1).find(id => canAdvise(unitById(st, id)));
+          const replies = { gard: '押せば動く。水か、段のふちへ', sena: '凍らせます。氷のかたまりになりますよ', tobi: '発破なら、まとめて吹っ飛ぶっす', nagi: '軽いんやったら、うちが運ぶ。水でも、崖でも' };
+          sayTactics(st, [['riko', '矢が、ぶよぶよにのまれた…！ 粘体に、矢はほとんど効かないや']].concat(ally ? [[ally, replies[ally]]] : []), evs, 'softArrow');
+        }
+        credit.text = ENEMY[t.k].name + 'を射た（矢は、ぶよぶよの体にのまれる。傷' + balance(st).softArrow + '）' + (t.ko ? '。倒れた' : '');
+        return;
+      }
       credit.text = ENEMY[t.k].name + 'を射た' + (high ? '（高所から）' : '') + (shatter ? '（凍って砕けやすい）' : '') + (t.flipped > 0 && ENEMY[t.k].armor ? '（お腹に通った）' : '') + (t.ko ? '。倒れた' : '');
       return;
     }
@@ -3191,7 +3203,7 @@
     futureCaption,
     DIRS, HERO, COMPANIONS, ENEMY, NPC, RANGE, OBJ_H, PUSHABLE, PULLABLE, ICICLE_Z, PULL_MAX, CHARM_FX, STUCK, movOf, speaker,
     verbsOf, verbLabel, pullInfo, snowCost, waftInfo, waftDest, waftDist, waftD, WAFTABLE, leverCrack,
-    BAL, MODELS, OFFICIAL_MODEL, FULL_COUNT, balance, ROLLERS, SNOW_DMG, SNOW_MAX, DRY, floorCells, plateTakes, chainFront,
+    BAL, MODELS, OFFICIAL_MODEL, balance, ROLLERS, SNOW_DMG, SNOW_MAX, DRY, floorCells, plateTakes, chainFront,
     clone, idx, inside, inRange, create, addNewObjs, surface, standZ, canStep, reach, pathTo, partyReach,
     plan, apply, preview, options, intents, endPlayerPhase, startCombat, wakeCheck, triggersAt, objective, nextWave, fightWaves, runeCount,
     unitById, objById, unitAt, heroes, npcs, enemies, liveEnemies, freezeCells, pushInfo, objName, whyNot, isHero, isNpc, isFoe, fly, faceTo,

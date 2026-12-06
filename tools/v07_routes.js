@@ -1,4 +1,5 @@
-// 引数なしで固定手順を再生する。方針名を渡すと本体ルールで新しい手順を試す。
+// 依頼を一本、本体のルールで通す道具（run）。方針名を渡すと、新しい手順を試す。v0.10 の固定手順の探索・再生（tools/v10_routes.js）も、この run を使う。
+// v0.7 の固定手順（v07_plans.json・v07_stamp.json。モデル R）は、v0.9.1 までの版の記録。再生は、当時のコミットを取り出して行う（README）。
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -14,10 +15,10 @@ const policies = require('../design/data/balance_v07/battle_policies.js');
 const study = require('../design/data/balance_v07/lib.js');
 const defaults = path.join(__dirname, 'v07_plans.json');
 
-// v0.7 の比較の道具。固定手順（v07_plans.json）はモデル R のもの。正式なモデル Rn の手順は tools/v08_routes.js
+// 既定のモデルは、正式なもの（v0.10：S.OFFICIAL_MODEL）
 function run(id, pair, options = {}) {
-  const model = options.model || 'R';
-  if (!Object.hasOwn(S.MODELS, model)) throw new Error('モデルが不明 ' + model);
+  const model = options.model || S.OFFICIAL_MODEL;
+  if (!Object.hasOwn(S.MODELS, model)) throw new Error('モデルが不明 ' + model + '（v0.10 のモデルは ' + S.OFFICIAL_MODEL + ' だけ）');
   for (const [key,value] of Object.entries(options.tuning || {})) {
     const valid=value=>Number.isFinite(value)&&value>=0;
     if (!Object.hasOwn(S.BAL,key) || (key==='snow' ? !Array.isArray(value)||value.length!==4||!value.every(valid) : !valid(value)))
@@ -119,7 +120,7 @@ if (require.main === module) {
   const args = process.argv.slice(2);
   const [id,pair,policy] = args.filter(a=>!a.startsWith('--') || a==='--battle');
   const flag = name => args.find(a=>a.startsWith('--'+name+'='))?.split('=').slice(1).join('=');
-  const model = flag('model') || 'R';
+  const model = flag('model') || S.OFFICIAL_MODEL;
   const tuning=flag('tuning-file') ? fs.readFileSync(flag('tuning-file'),'utf8').replace(/^\uFEFF/,'') : flag('tuning');
   const options = {model, gear:flag('gear'), tuning:tuning ? JSON.parse(tuning) : undefined};
   const explain = args.includes('--explain');
@@ -137,15 +138,19 @@ if (require.main === module) {
     const gear = study.gear;
     const boar = require('./boar_plan.js');
     for (const [pair,party] of Object.entries(V.PARTY)) for (const equipment of ['G0','G2','G3']) {
-      const st = S.create(D.MAPS.m14, {party,hpb:5,model,...gear('m14',equipment,pair)});
-      S.startCombat(st,1,[]);
-      const result = boar.fight(st,false,40);
-      console.log(pair,equipment,result.win,result.bossTurn,result.taken);
+      // v0.10：手づまりの盤面では、えさの升の選び方をずらして組みなおす（boar_plan.js の solve）
+      const result = boar.solve(() => { const st = S.create(D.MAPS.m14, {party,hpb:5,model,...gear('m14',equipment,pair)}); S.startCombat(st,1,[]); return st; }, {seeds:12});
+      console.log(pair,equipment,result.win,result.bossTurn,result.taken,'倒れた'+(result.st.stats.downs||0),result.seed?'ずらし'+result.seed:'');
       if (!result.win) process.exitCode = 1;
     }
   } else if (id === '--battle') {
     console.log(JSON.stringify(battlePlan(JSON.parse(fs.readFileSync(0, 'utf8')))));
-  } else if(args.includes('--stamp')) {
+  } else if(args.includes('--stamp') || !policy) {
+    // v0.7 の固定手順・印の手順は、モデル R（v0.9.1 までの版）のもの。v0.10 の数値・配置では再生できない
+    console.log('v0.7 の固定手順（tools/v07_plans.json・v07_stamp.json）は、v0.9.1 までの版の記録です。');
+    console.log('再生するには、当時のコミットを取り出して実行します（README の「過去の研究の再現」）。');
+    console.log('v0.10 の固定手順は： node tools/v10_routes.js');
+  } else if(args.includes('--stamp-legacy')) {
     const r=run('m13','ST',{...options,...require('./v07_stamp.json'),up:V.ALL_UP});
     if(explain) r.details.forEach(d=>console.log(describe(d)));
     console.log(r.stamps,r.turns,r.golems);

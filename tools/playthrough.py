@@ -50,6 +50,21 @@ PRESET_JS = '''(preset) => {
   window.APP21.save();
   return { roster: p.roster, coins: p.coins, rank: C.rankInfo(p).star, up: Object.keys(p.up).join(','), charms: p.charms.join(',') };
 }'''
+# v0.10：本体が確定した手（S.apply）を、一手順ごとに記録する（その人の働きかけが済んだか・戦いが始まったか）
+STEP_JS = '''(() => {
+  window.stepLog = [];
+  if (window.STEP21) return;
+  window.STEP21 = true;
+  const game = G21.S, apply = game.apply;
+  game.apply = function(board, plan) {
+    const events = apply(board, plan);
+    if (board === G21.state()) {
+      const flat = []; const walk = (l) => { for (const e of l) { if (e.k === 'group') walk(e.evs); else flat.push(e); } }; walk(events);
+      window.stepLog.push({ hero: plan.hero, k: plan.intent && plan.intent.k, act: flat.some(e => e.k === 'act' && e.id === plan.hero), combat: flat.some(e => e.k === 'combat') });
+    }
+    return events;
+  };
+})()'''
 # 手順をとばす条件（solve_check.js と同じ判定。v0.4）と、物の番号 '@x,y'（その升の物）
 SKIP_JS = '''window.SKIP21 = (c) => {
   const S = G21.S, st = G21.state();
@@ -65,7 +80,7 @@ SKIP_JS = '''window.SKIP21 = (c) => {
   if (k === 'gone') { const o = S.objById(st, a); return !o || !!o.gone; }
   return !!st.flags[c];
 };
-window.REF21 = (ref) => { if (!ref || typeof ref.o !== 'string' || ref.o[0] !== '@') return ref; const st = G21.state(); const [x, y] = ref.o.slice(1).split(',').map(Number); const o = st.objs.find(q => !q.gone && q.x === x && q.y === y && G21.S.PUSHABLE.includes(q.k)); return { o: o ? o.id : 'none' }; };'''
+window.REF21 = (ref) => { if (!ref || typeof ref.o !== 'string' || ref.o[0] !== '@') return ref; const st = G21.state(); const [x, y] = ref.o.slice(1).split(',').map(Number); const o = st.objs.filter(q => !q.gone && q.x === x && q.y === y && G21.S.PUSHABLE.includes(q.k)).sort((a, b) => (b.z || 0) - (a.z || 0))[0]; return { o: o ? o.id : 'none' }; };'''
 DEFAULT_ORDER = 'm1:GS,m2:GS,m3:GS,m4:ST,m5:GT,m6:GS'
 # 依頼5・依頼6の想定手順は「道具なし」で書いてあるので、道具は第一章のあとに買う。お守りは石切り場のあとに買い、受けなおしで持たせる
 BUY_AFTER = {'m3': ['c_plate'], 'm6': ['bow', 'gauntlet']}
@@ -462,6 +477,11 @@ def main():
                       cells:G21.G.ovl?.cands?.map(h=>[h.unit?.id,h.obj?.id,h.cell,h.moveOnly])}}""",intent)
                     record([pg.evaluate('G21.state().sec'),'fallback',json.dumps(diag,ensure_ascii=False)])
                 stats['fallback'] += 1
+                # 画面から打てなかった手が、ルールの上ではどうだったか（発破は、爆風が何かに当たるかも）を残す
+                print('    口で代行：ルールの上では', pg.evaluate('''(a) => { const [hero, intent] = a, st = G21.state(), S = G21.S, p = S.plan(st, hero, intent);
+                  const out = { ok: !!p.ok, why: p.why || null, stand: p.stand || null };
+                  if (intent.k === 'blast') out.blastAny = !!S.blastSet(st, intent.x, intent.y).any;
+                  return JSON.stringify(out); }''', [hero, intent]))
                 r = pg.evaluate(f"JSON.stringify(G21.act('{hero}', {json.dumps(intent)}))")
                 if '"ok":false' in r:
                     print('  !! 口からも失敗', r)
@@ -500,10 +520,16 @@ def main():
                 schedule = json.loads(subprocess.check_output(['node', 'tools/v07_routes.js', '--battle'],
                     cwd=ROOT, input=raw.encode('utf-8')))
             use_boar = mid == 'm14'
+            boar_seed = 0
+            if use_boar:
+                # v0.10：想定攻略手順が手づまりになる盤面では、えさの升の選び方をずらした手順（tools/boar_plan.js の solve）を、戦いの前に写しで探す
+                boar_seed = pg.evaluate("(() => { const r = BOAR21.solve(() => G21.S.clone(G21.state()), { seeds: 12 }); return r.win ? r.seed : -1; })()")
+                if boar_seed < 0:
+                    raise RuntimeError(mid + ' ' + str(pk) + ' 大猪の想定攻略手順が見つからない')
             if use_plan:
                 print(f'  {mid} {pk}: 想定攻略手順で戦う（本物のクリック）')
             if use_boar:
-                print(f'  {mid} {pk}: 大猪の想定攻略手順（tools/boar_plan.js）で戦う（本物のクリック）')
+                print(f'  {mid} {pk}: 大猪の想定攻略手順（tools/boar_plan.js。ずらし {boar_seed}）で戦う（本物のクリック）')
             while pg.evaluate('G21.state().mode') == 'combat' and n < 40:
                 if kinu_route:
                     encounters.append(pg.evaluate('''() => {const st=G21.state(); return [st.grp,st.turn,
@@ -525,7 +551,7 @@ def main():
                 elif use_plan:
                     acts = json.loads(pg.evaluate(f"JSON.stringify(PLAN21.turnActions(G21.state(), '{pk}'))"))
                 elif use_boar:
-                    acts = json.loads(pg.evaluate("JSON.stringify(BOAR21.turnActions(G21.state()))"))
+                    acts = json.loads(pg.evaluate("JSON.stringify(BOAR21.turnActions(G21.state(), { seed: %d }))" % boar_seed))
                     # 赤い帯（予告）と、突進の結果を、あとでくらべる
                     fc = pg.evaluate("(() => { const st = G21.state(); const b = st.units.find(u => u.boss && !u.ko); const it = b && G21.S.intents(st).find(r => r.id === b.id); return it && it.charge ? it.charge.kind + '@' + it.to.join(',') : ''; })()")
                 else:
@@ -743,14 +769,37 @@ def main():
                 assert pg.evaluate("G21.state().party.join() === 'riko,sena,tobi' && !Object.values(G21.prof().equip).some(Boolean)")
             if pg.evaluate('G21.state().units.some(u => u.guestHero)'):
                 print('  同行のゲスト:', pg.evaluate("G21.state().units.filter(u => u.team === 'h').map(u => u.id).join(',')"))
+            def resolve(raw):
+                if raw.get('ref') and str(raw['ref'].get('o', '')).startswith('@'):
+                    return dict(raw, ref=pg.evaluate(f"window.REF21({json.dumps(raw['ref'])})"))
+                return raw
             for k, step in enumerate(rt):
                 hero, intent = step[0], step[1]
                 skip = step[2] if len(step) > 2 else None
                 if skip and pg.evaluate(skip_js(skip)):
                     continue
-                if intent.get('ref') and str(intent['ref'].get('o', '')).startswith('@'):
-                    intent = dict(intent, ref=pg.evaluate(f"window.REF21({json.dumps(intent['ref'])})"))
+                raw_intent = intent
+                intent = resolve(raw_intent)
+                # v0.10：歩く途中で眠っていた敵に気づかれると、その升で止まって戦いになり、働きかけが済まないことがある（m4・m7・m11 の水霊など）。
+                # 本体が確定した手を記録しておき、済んでいなければ、戦いのあとで同じ手をもう一度（tools/solve_check.js と同じ考え）
+                pg.evaluate(STEP_JS)
                 do(hero, intent)
+                interrupted = pg.evaluate('''(a) => { const [hero, intent] = a; const u = G21.S.unitById(G21.state(), hero), log = window.stepLog || [];
+                  const reached = intent.k === 'move' ? !!u && u.x === intent.x && u.y === intent.y : log.some(r => r.hero === hero && r.act);
+                  return log.some(r => r.combat) && !reached; }''', [hero, intent])
+                if interrupted and pg.evaluate('G21.state().mode') == 'combat':
+                    print(f'  {mid} {pk}: {hero} の {intent["k"]} の途中で気づかれて、戦いに（戦いのあとで、同じ手をもう一度）')
+                    fight(f'{12 + idx * 10}_{mid}_fight{k}w', pk)
+                    idle()
+                    wait(1500)
+                    if skip and pg.evaluate(skip_js(skip)):
+                        continue
+                    intent = resolve(raw_intent)
+                    # 歩くだけの手順は、行き先に仲間が立っていたら、やりなおさない（その升を押すと、仲間を選ぶことになる）
+                    if pg.evaluate('''(a) => { const [hero, intent] = a, st = G21.state();
+                      if (intent.k === 'move') { const occ = G21.S.unitAt(st, intent.x, intent.y); if (occ && occ.id !== hero) return false; }
+                      return G21.S.plan(st, hero, intent).ok; }''', [hero, intent]):
+                        do(hero, intent)
                 if kinu_route and k == len(rt)-1:
                     print('キヌ側の発見直後', pg.evaluate('''() => {const st=G21.state();
                       return [st.mode, st.grp, st.turn, st.units.filter(u=>u.team!=='e').map(u=>[u.id,u.x,u.y,u.found,u.safe]),

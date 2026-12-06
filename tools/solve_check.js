@@ -2,6 +2,7 @@
 // 探索は tools/routes.js の手順、戦いはボット（tools/bot.js）が戦う。
 'use strict';
 const path = require('path');
+const fs = require('fs');
 const S = require(path.join(__dirname, '..', 'js', 'sim.js'));
 require(path.join(__dirname, '..', 'js', 'data.js'));
 const D = globalThis.D21;
@@ -12,9 +13,9 @@ const BP = require(path.join(__dirname, 'boar_plan.js'));   // m14 の想定攻�
 const PARTY = { GS: ['riko', 'gard', 'sena'], GT: ['riko', 'gard', 'tobi'], ST: ['riko', 'sena', 'tobi'], GN: ['riko', 'gard', 'nagi'], SN: ['riko', 'sena', 'nagi'], TN: ['riko', 'tobi', 'nagi'] };
 
 const args = process.argv.slice(2).filter(a => !a.startsWith('--') && a !== '-v');
-// 既定は通常プレイの正式なモデル（v0.8：S.OFFICIAL_MODEL）。--model=R・R7 で比較用のモデル
+// 戦闘のモデルは、正式な一つだけ（v0.10：S.OFFICIAL_MODEL）。v0.8 までの --model=R・R7 は、v0.9.1 までのコミットで再現する
 const model = process.argv.find(a => a.startsWith('--model='))?.slice(8) || S.OFFICIAL_MODEL;
-if (!Object.hasOwn(S.MODELS,model)) throw Error('モデルが不明 ' + model);
+if (!Object.hasOwn(S.MODELS,model)) throw Error('モデルが不明 ' + model + '（v0.10 のモデルは ' + S.OFFICIAL_MODEL + ' だけ。R・Rn・R7 は v0.9.1 までのコミットで）');
 const only = args[0];
 const policy = args[1] || 'greedy';
 const verbose = process.argv.includes('-v');
@@ -62,19 +63,21 @@ for (const id of Object.keys(ROUTES)) {
     // m12 の ':none' は「近道を一つも作らない」手順なので、木箱・大岩・雪玉は外さない（v0.6。v0.5 の「近道なしで負け」は、三つを外した地図での結果だった）
     const def1 = pk.endsWith(':none') && id !== 'm12' ? Object.assign({}, def, { objs: def.objs.filter(o => !['snowball', 'boulder', 'crate'].includes(o.k)) }) : def;
     // 標準の重点18編成は検証済みの固定手順。購入品・近道・旧来のボットの比較も従来どおり実行できる。
-    // 固定手順：R は v0.7 の手順（tools/v07_plans.json）、正式なモデル Rn は v0.8 の手順（tools/v08_plans.json の購入装備なし G0）
-    const fixed = model === 'R' ? require('./v07_plans.json') : model === S.OFFICIAL_MODEL ? (require('./v08_plans.json').G0 || {}) : null;
-    if (!CALM && !FULL && !extra && fixed && fixed[id]?.[pair] && !pk.includes(':') &&
-        !process.argv.includes('--bot') && !process.argv.some(a=>a.startsWith('--hpb=')) && ['m10','m12','m13'].includes(id)) {
+    // 固定手順（v0.10）：tools/v10_plans.json の「購入装備なし G0」。v0.7・v0.8 の手順（v07_plans.json・v08_plans.json）は、当時の版の記録
+    // --full（店の品を全部）は、ボットで通せなかった組だけ固定手順（v10_plans.json の ALL。tools/v10_extra.json）。ほかは、いままでどおりボットで
+    const plans10 = fs.existsSync(path.join(__dirname, 'v10_plans.json')) ? require('./v10_plans.json') : null;
+    const fixed = plans10 ? ((FULL ? plans10.ALL : plans10.G0) || {}) : null;
+    if (!CALM && !extra && fixed && fixed[id]?.[pair] && !pk.includes(':') &&
+        !process.argv.includes('--bot') && !process.argv.some(a=>a.startsWith('--hpb=')) && (FULL || ['m10','m12','m13'].includes(id))) {
       const {run} = require('./v07_routes.js');
-      const r=run(id,pair,{steps:fixed[id][pair],hpb:HPB[id],model});
-      console.log((r.ok?'OK ':'NG ')+id+' '+def.name+' '+pk+' 固定手順 '+r.turns+'手番・被害'+r.damage+'・護衛'+r.escort+'・印 '+r.stamps.join(','));
+      const r=run(id,pair,FULL ? {steps:fixed[id][pair],up:Object.assign({},ALL_UP),charms:{},hpb:HPB[id],model} : {steps:fixed[id][pair],hpb:HPB[id],model});
+      console.log((r.ok?'OK ':'NG ')+id+' '+def.name+' '+pk+' 固定手順'+(FULL?'（店の品を全部）':'')+' '+r.turns+'手番・被害'+r.damage+'・護衛'+r.escort+'・印 '+r.stamps.join(','));
       if(!r.ok) allOk=false;
       continue;
     }
     // m13（v0.6）：一つの巣になったので、ボット（一手番先しか読まない）では倒しきれない組がある。想定攻略手順（tools/v06_plans.js）で通し、
     // 通らないとき（店の品で敵の倒れる順が変わるなど）は、いままでどおりボットで（m14 の boar_plan と同じ考え）
-    if (id === 'm13' && model === 'R' && !CALM && !pk.includes(':')) {
+    if (id === 'm13' && model === 'R' && !CALM && !pk.includes(':')) {   // v0.10 では通らない枝（R は v0.9.1 までのモデル）
       const V6 = require('./v06_plans.js');
       const pl = V6.PLANS.m13[pair];
       if (pl) {
@@ -117,8 +120,12 @@ for (const id of Object.keys(ROUTES)) {
       if (id === 'm14') {
         const ref = BOT.fight(S.clone(st), policy, 40, false);
         log.push('（参考：ボットだけ）' + ref.result + ' 手番' + ref.turns + ' 受けた' + ref.taken + ' 倒れた' + ref.downs);
-        const r = BP.fight(st, verbose, 40);
-        log.push('戦い（想定攻略手順）:' + (r.win ? 'win' : r.lost ? 'lose' : 'timeout') + ' 大猪を倒した手番' + r.bossTurn + ' 目を回した' + r.flips.length + '回（' + r.flips.join(' ') + '） 突進' + r.charges + '回 受けた' + r.taken + (r.furOff ? ' 毛皮がはがれた' : '') + (r.bossFall ? ' くぼ地へ落ちた' : ''));
+        // v0.10：手順が手づまりになる盤面では、えさの升の選び方をずらして組みなおす（tools/boar_plan.js の solve。ずらし 0 は、v0.9.1 までと同じ手順）
+        const st0 = S.clone(st);
+        const r = BP.solve(() => S.clone(st0), { seeds: 12, verbose });
+        for (const k of Object.keys(st)) delete st[k];
+        Object.assign(st, r.st);
+        log.push('戦い（想定攻略手順' + (r.seed ? '・ずらし ' + r.seed : '') + '）:' + (r.win ? 'win' : r.lost ? 'lose' : 'timeout') + ' 大猪を倒した手番' + r.bossTurn + ' 目を回した' + r.flips.length + '回（' + r.flips.join(' ') + '） 突進' + r.charges + '回 受けた' + r.taken + (r.furOff ? ' 毛皮がはがれた' : '') + (r.bossFall ? ' くぼ地へ落ちた' : ''));
         return r.win;
       }
       if (id === 'm5' && ['GS', 'GT', 'ST'].includes(pk)) {
@@ -158,8 +165,21 @@ for (const id of Object.keys(ROUTES)) {
         p = S.plan(st, hero, intent);
       }
       if (!p.ok) { log.push('NG ' + hero + ' ' + JSON.stringify(intent) + ' → ' + p.why); ok = false; break; }
-      const evs = S.apply(st, p);
+      let evs = S.apply(st, p);
       const flat = []; const w = (l) => { for (const e of l) { if (e.k === 'group') w(e.evs); else flat.push(e); } }; w(evs);
+      // v0.10：歩く途中で眠っていた敵に気づかれると、その升で止まって戦いになり、働きかけ（凍らせる・引く・歩く先）が済まないことがある
+      // （m4・m11 の池の水霊など）。人は戦いのあとで同じ手をやりなおすので、ここでも、戦って、同じ手順をもう一度
+      const u0 = S.unitById(st, hero);
+      const reached = intent.k === 'move' ? (u0 && u0.x === intent.x && u0.y === intent.y) : flat.some(e => e.k === 'act' && e.id === hero);
+      if (flat.some(e => e.k === 'combat') && !reached) {
+        log.push(hero + ':' + intent.k + '（途中で気づかれて、戦いに。戦いのあとで、もう一度）');
+        if (!fightNow()) { ok = false; break; }
+        // 戦いの中で、その手の目的が済んでいることもある（木箱が沈んで飛び石になった、など）。とばす条件を、もう一度見る
+        if (skipIf && skipped(st, skipIf)) { log.push('（' + skipIf + ' は、戦いの中で済んだ）'); continue; }
+        const again = S.plan(st, hero, SKIP.resolveRef(S, st, intent0));
+        if (again.ok) { evs = S.apply(st, again); w(evs); }
+        else if (intent.k !== 'move' && !skipIf) { log.push('NG ' + hero + ' ' + JSON.stringify(intent) + ' → ' + again.why); ok = false; break; }
+      }
       const b = flat.find(e => e.k === 'bloom');
       const cap = flat.find(e => e.k === 'caption');
       const extraEv = flat.filter(e => ['safe', 'rune', 'runesDone', 'cleared', 'collect', 'found', 'combat', 'flip', 'shatter'].includes(e.k)).map(e => e.k + (e.id ? ':' + e.id : '') + (e.item ? ':' + e.item : '') + (e.coins ? ':' + e.coins : ''));

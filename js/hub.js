@@ -1114,7 +1114,7 @@
   function drawComparison() {
     const a = app(), { D, S, panel, txt, button } = a, r = H.res, c = r.evaluation;
     panel(180, 65, 920, 585, 0.98, '#c9a25c');
-    txt(r.req.title + '　比較結果', 224, 128, 31, '#ffe49c');
+    txt(r.req.title + '　評価の結果', 224, 128, 31, '#ffe49c');
     txt(a.evaluationLabel(c) + '　出発時 ★' + c.rank, 224, 181, 20, '#dbd6eb');
     const gear = D.SHOP.filter(s => c.up[s.id]).map(s => s.name);
     const members = ['riko', ...r.party];

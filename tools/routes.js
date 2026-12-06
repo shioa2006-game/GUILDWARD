@@ -330,10 +330,14 @@ module.exports = {
     // 壇の足場：木箱 c1 を北へ（(5,8) から2升で (5,5)、大うちわの3升では (5,4)）。戦いで c1 を使ってしまったら、
     // 壇のすぐ下のつらら ic2 を射て、氷のかたまり (4,6) を足場にする（v0.4 の検証で足した別の手）
     const step = [['riko', { k: 'shoot', ref: { o: 'ic2' } }, 'r5|reach:4,5|gone:ic2'], ['nagi', { k: 'move', x: 4, y: 5 }, 'r5'], ['nagi', { k: 'waft', ref: { o: 'cm' } }, 'r5']];
-    const nagi = [['nagi', { k: 'waft', ref: { o: 'c1' }, dir: 3 }, 'r5|reach:4,5|gone:c1']].concat(step);
-    const nagi2 = [['nagi', { k: 'waft', ref: { o: 'c1' }, dir: 3, d: 2 }, 'r5|reach:4,5|gone:c1']].concat(step);
+    // v0.10：戦いの爆風などで c1 が列 x=5 から動いていたら、あおがない（北へ運ぶと壇の升そのものにのってしまう）。つららの足場を使う
+    const nagi = [['nagi', { k: 'waft', ref: { o: 'c1' }, dir: 3 }, 'r5|reach:4,5|gone:c1|!ox:c1:5']].concat(step);
+    const nagi2 = [['nagi', { k: 'waft', ref: { o: 'c1' }, dir: 3, d: 2 }, 'r5|reach:4,5|gone:c1|!ox:c1:5']].concat(step);
     // 東の坂 (11,10) の上で岩人形が倒れて氷のかたまりが残ったら、坂がふさがる。リコが引き鉤で北へ引けば、段の足場になる（v0.4）
-    const gardP = [['riko', { k: 'pull', ref: { o: '@11,10' }, dir: 3 }, 'r6|free:11,10'], ['gard', { k: 'push', ref: { o: 'bk' }, dir: 2 }, 'r6']];
+    // v0.10：戦いの爆風で石のブロック bk が段の北へ飛ばされていたら（列 y=12 から外れたら）、西へ押して床へ下ろし、南へ押して重さの床 (8,12) へ
+    const gardP = [['riko', { k: 'pull', ref: { o: '@11,10' }, dir: 3 }, 'r6|free:11,10'],
+      ['gard', { k: 'push', ref: { o: 'bk' }, dir: 2 }, 'r6|oxle:bk:8'],
+      ['gard', { k: 'push', ref: { o: 'bk' }, dir: 1 }, 'r6|!oyle:bk:11'], ['gard', { k: 'push', ref: { o: 'bk' }, dir: 1 }, 'r6|!oyle:bk:11']];
     const tobiP = [['tobi', { k: 'blast', x: 10, y: 12 }, 'r6']];
     const end = [['riko', { k: 'move', x: 7, y: 1 }], ['riko', { k: 'move', x: 9, y: 2 }]];   // 二枚目の石板・銀貨70
     const R = (...xs) => fight.concat(riko, ...xs, end);

@@ -4,6 +4,13 @@
 // 研究の計画型の探索（battle_policies.js の plan）は「地形で倒した敵」を全部数えるので、雪狼を落としても点になる。
 // ここでは、印の判定と同じく「氷の岩人形が、段から落ちて（fall）か谷へ（void）倒れた数」だけを重く見る。
 'use strict';
+// v0.10：この道具は、v0.8〜v0.9.1 の正式バランス（モデル Rn）の記録。v0.10 は敵の数値・配置が違うので、ここでは再生しない。
+// 再生は、当時のコミット（v0.9.1：migration/commit-map.tsv・README の「過去の研究の再現」）を取り出して行う。
+if (require('../js/sim.js').OFFICIAL_MODEL !== 'Rn') {
+  console.log('v0.8 の m13 の印①の手順（tools/v08_stamp13.json。正式モデル Rn）は、v0.9.1 までの版の記録です。');
+  console.log('再生するには、当時のコミットを取り出して実行します（README の「過去の研究の再現」）。v0.10 では： node tools/v10_stamp13.js');
+  if (require.main === module) process.exit(0);
+}
 const fs = require('fs');
 const path = require('path');
 const S = require('../js/sim.js');

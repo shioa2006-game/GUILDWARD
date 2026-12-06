@@ -1,10 +1,10 @@
 // m12 の発見順。実地図で一手を確定し、発見・会話・出現・帰還を別々に数える。
 'use strict';
 module.exports = function (S, D, C, ok) {
-  for (const model of ['R', 'Rn', 'R7']) {
+  for (const model of [S.OFFICIAL_MODEL]) {   // v0.10：モデルは正式な一つ（v0.9.1 までは R・Rn・R7 の三つで確かめた）
     const prof = C.evaluationProfile('B', model, 'standard');
     const create = () => S.create(D.MAPS.m12, {...C.carry(prof, ['sena', 'tobi'], 'm12'), model});
-    const initial = model === 'Rn' ? 5 : 4, wave = model === 'Rn' ? 3 : 2;
+    const initial = 5, wave = 3;
     function act(st, hero, intent) {
       const p = S.plan(st, hero, intent);
       if (!p.ok) throw Error(JSON.stringify(intent) + ' ' + p.why);
@@ -80,8 +80,8 @@ module.exports = function (S, D, C, ok) {
     }
   }
   // 旧版で二人を発見し、まだ荷馬車へ帰れていない場合も、未発見時と区別する。
-  const prof = C.evaluationProfile('B', 'Rn', 'standard');
-  const st = S.create(D.MAPS.m12, {...C.carry(prof, ['sena', 'tobi'], 'm12'), model:'Rn'});
+  const prof = C.evaluationProfile('B', S.OFFICIAL_MODEL, 'standard');
+  const st = S.create(D.MAPS.m12, {...C.carry(prof, ['sena', 'tobi'], 'm12'), model:S.OFFICIAL_MODEL});
   for (const u of S.escorts(st)) u.found = true;
   const raw = JSON.stringify(prof);
   const save = C.migrate({v:2, prof, play:{req:'m12', rev:D.MAPS.m12.rev, st}});

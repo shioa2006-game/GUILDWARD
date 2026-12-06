@@ -24,7 +24,8 @@ function skipped(S, st, c) {
 function resolveRef(S, st, intent) {
   if (!(intent.ref && typeof intent.ref.o === 'string' && intent.ref.o[0] === '@')) return intent;
   const [x, y] = intent.ref.o.slice(1).split(',').map(Number);
-  const o = st.objs.find(q => !q.gone && q.x === x && q.y === y && S.PUSHABLE.includes(q.k));
+  // 重なっているときは、いちばん上の物（下の物は「上に物がのっている」で動かせない。v0.10：粘体の氷のかたまりが重なることがある）
+  const o = st.objs.filter(q => !q.gone && q.x === x && q.y === y && S.PUSHABLE.includes(q.k)).sort((a, b) => (b.z || 0) - (a.z || 0))[0];
   return Object.assign({}, intent, { ref: { o: o ? o.id : 'none' } });
 }
 module.exports = { skipped, resolveRef };
