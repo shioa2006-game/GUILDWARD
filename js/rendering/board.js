@@ -75,11 +75,12 @@
         if (!clip) continue;
         const factor=(e.spriteScale ?? (e.team==='h'?scale:1))*zoom, pos=P(e.x,e.y,e.z);
         const row=R.imageRow(cam.k,e.heading), frame=e.frame ?? R.frameAt(clip,e.ms);
-        const [w,h]=clip.cell, box=spriteBox(pos,clip,factor);
+        const bodyPos=game ? game.spritePosition(e,clip,row,pos,factor) : pos;
+        const [w,h]=clip.cell, box=spriteBox(bodyPos,clip,factor);
         if (mask.width<box[2]) mask.width=box[2];
         if (mask.height<box[3]) mask.height=box[3];
         const [x0,y0]=pos, wide=(e.team?e.k==='wolf'?8:5.5:8)*factor, high=(clip.pickHeight ?? heights[e.k] ?? 16)*factor;
-        const rect=game ? game.rect(e,clip,pos,box,factor,row) : [x0-wide,y0-high,wide*2,high+2*factor];
+        const rect=game ? game.rect(e,clip,bodyPos,box,factor,row) : [x0-wide,y0-high,wide*2,high+2*factor];
         const itemHits=[], type=e.team?'unit':'object';
         if (game && e.support) {
           for (const [x,y,z] of e.support) itemHits.push(gridHit(x,y,z,face(x,y,z)));
@@ -92,7 +93,7 @@
           if (im) c.drawImage(im,(clip.static?row:frame)*w,(clip.static?0:row)*h,w,h,...box);
           else if (!game) {c.fillStyle='#d58688';c.fillRect(...rect);label(c,'?',x0,y0-3,'white');}
         }
-        const sprite={id:e.id,e,clip,row,frame,pos,box,rect,hits:itemHits,image,paint(c) {
+        const sprite={id:e.id,e,clip,row,frame,pos,bodyPos,box,rect,hits:itemHits,image,paint(c) {
           if (e.team) {
             const [rx,ry]=game?game.shadow(e):[7,3];
             c.fillStyle='rgba(28,31,32,.28)';c.beginPath();c.ellipse(x0,y0,rx*factor,ry*factor,0,0,7);c.fill();

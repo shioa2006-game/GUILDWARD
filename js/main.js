@@ -483,7 +483,16 @@
         break;
       }
       case 'freezeCells': A.sfx('frost'); e._done = {}; break;
-      case 'freezeUnit': { A.sfx('crack'); const u = U(e.id); if (u) { u.frozen = 2; burst(u.x, u.y, u.z + 1, 10, '#c8f4ff', 1.5); } break; }
+      case 'freezeUnit': {
+        A.sfx('crack');
+        const u = U(e.id);
+        if (u) {
+          if (S.fly(u)) u.freezeLanding = 0;
+          u.frozen = 2;
+          burst(u.x, u.y, u.z + 1, 10, '#c8f4ff', 1.5);
+        }
+        break;
+      }
       case 'freezeFall': A.sfx('frost'); break;
       case 'crystal': { A.sfx('frost'); const pos=R.socket(G.vs,O(e.o),'focus'); if(pos) burst(...pos,20,'#dff8ff',2); break; }
       case 'rune': if(e.id){G.vs.flags[e.id]=true;G.vs.runeBy=G.vs.runeBy||{};G.vs.runeBy[e.id]=G.st.runeBy?.[e.id];} A.sfx('rune', { n: e.n }); G.banner = { text: (G.sec.runeName || '門の灯') + '　' + e.n + ' / ' + ((G.st.obj && G.st.obj.need) || 3), t: 0, life: 1.4, col: '#a8e8ff', small: true }; break;
@@ -814,6 +823,11 @@
         const [dx, dy] = S.DIRS[e.dir];
         const k = Math.sin(p * Math.PI) * 0.18;
         d.x = e.x + dx * k; d.y = e.y + dy * k; d.z = e.z;
+        break;
+      }
+      case 'freezeUnit': {
+        const u = U(e.id);
+        if (u?.freezeLanding !== undefined) u.freezeLanding = p * p;
         break;
       }
       case 'dmg': { const d = G.disp[e.id]; if (d) d.flash = 1 - p; break; }
@@ -2943,6 +2957,10 @@
         const [sx,head]=toScreen(d.x,d.y,d.z+hpZ*R.spriteScale(u.k)/8);
         const width=u.boss?48:Math.max(17,Math.min(30,24*R.zoom));
         let sy=head-7;
+        if (u.frozen && S.ENEMY[u.k].fly) {
+          const sprite=R.frame.sprites.find(s=>s.id===u.id);
+          if (sprite) sy+=2*(sprite.bodyPos[1]-sprite.pos[1]);
+        }
         while(bars.some(b=>Math.abs(b.x-sx)<(width+b.w)/2+2 && Math.abs(b.y-sy)<8))sy-=8;
         bars.push({x:sx,y:sy,w:width});
         ctx.fillStyle='#251f2c';ctx.fillRect(sx-width/2-1,sy-2,width+2,7);

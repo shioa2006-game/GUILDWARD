@@ -70,6 +70,12 @@
       const tint=view.tint?.[i];
       if (tint) {c.save();c.globalAlpha=tint.a;R.polygon(c,poly,tint.c);c.restore();}
     },
+    spritePosition(e,clip,row,pos,scale) {
+      if (!e.frozen || !S.ENEMY[e.k]?.fly || !clip.static) return pos;
+      // 飛行高度は絵に含まれる。向き別の不透明画素の下端を地面の原点へ下ろす。
+      const gap = clip.anchor[1] - clip.portraits[row][3];
+      return [pos[0], pos[1] + gap * scale * (e.freezeLanding ?? 1)];
+    },
     shadow(e){
       const data=A.data(e.asset),r=data.clips.idle.geometry?.shadow_radii_xy;
       if(r)return r;
@@ -280,7 +286,9 @@
     if(!clip)return;
     const im=A.image(e.asset,e.motion);if(!im)return;
     const cam=W.frame.camera,row=R.imageRow(cam.k,e.heading),f=e.frame??R.frameAt(clip,e.ms);
-    const box=R.spriteBox(R.project(cam,e.x,e.y,e.z),clip,cam.zoom*e.spriteScale),[w,h]=clip.cell;
+    const scale=cam.zoom*e.spriteScale;
+    const pos=game.spritePosition(e,clip,row,R.project(cam,e.x,e.y,e.z),scale);
+    const box=R.spriteBox(pos,clip,scale),[w,h]=clip.cell;
     c.save();c.globalAlpha*=d.alpha??1;c.drawImage(im,(clip.static?row:f)*w,(clip.static?0:row)*h,w,h,
       ...box);c.restore();
   }
